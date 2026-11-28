@@ -176,7 +176,7 @@ function show(){
   const cta=`<a class="cta" href="#offer">Vrei barul ăsta la evenimentul tău? <span>Cere ofertă →</span></a>`;
   $("#hero").innerHTML=(name?`<h1>Bun venit la <em>${esc(name)}</em></h1><p class="lead">Barul e deschis. Spune-i barmanului ce îți dorești.</p>`
     :`<h1>Cocktailuri <em>de poveste</em></h1><p class="lead">Bar mobil de cocktailuri pentru nunți, botezuri și evenimente. Din Sibiu, oriunde în țară.</p>`)+cta;
-  let M=(info&&info.menu)||[];
+  let M=((info&&info.menu)||[]).filter(x=>x&&x.id!=="kiwi-passion"&&!/kiwi/i.test(x.name||""));   // Kiwi Passion scos din meniu (nov. 2026)
   if(ev&&Array.isArray(ev.menu)&&ev.menu.length){const S=new Set(ev.menu);M=M.filter(x=>S.has(x.id))}
   if(M.length){$("#menuS").classList.remove("hide");
     const ingTxt=x=>{const L=(x.ing||[]).map(t=>String(t).replace(/\s*\(.*?\)/g,"")).filter(t=>!/^premix|^ap[ăa] minerala?|^apă minerală/i.test(t));return (L.length?L:["rețetă de casă"]).slice(0,3).map(t=>t===t.toUpperCase()?t.toLowerCase():t).join(", ")};
