@@ -24,6 +24,7 @@ rep("</style>\n</head>",""".ct-ocr input{background:#FFF4C2!important;color:#162
 .ct-opt{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
 .ev-list>.ct-opt:first-child{border-top:0}
 .ct-opt>input{width:20px;height:20px;flex:none}
+.ct-opt .ct-pct{width:56px;padding:4px 6px;margin:0 4px;text-align:right;display:inline-block}
 .ct-opt span{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .ct-mini{width:60px!important;padding:6px!important}
 .ct-opt select{padding:6px 8px;border:1.5px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink)}

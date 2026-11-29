@@ -312,6 +312,8 @@ test("Contract: tipul ofertei pune singur prețul (All you can drink pe persoan�
   await page.selectOption('#v-contracte [data-f="barmani"]', "3");
   await page.waitForFunction(() => document.querySelector('#v-contracte [data-f="pret"]').value === "690");
   assert.equal(await page.$eval('#v-contracte [data-cb="c5"]', e => e.checked), true);
+  assert.equal(await page.$eval('#v-contracte [data-cb="c6"]', e => e.checked), true, "suplimentul pentru băutura adusă de client se bifează la barmani");
+  assert.equal(await page.$eval('#v-contracte [data-f="supl"]', e => e.value), "30");
   await page.fill('#v-contracte [data-f="pret"]', "600");
   await page.selectOption('#v-contracte [data-f="barmani"]', "2");
   await page.waitForSelector('#v-contracte [data-f="barmani"]');
