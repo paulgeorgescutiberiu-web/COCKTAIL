@@ -203,6 +203,7 @@ async function saveMeniu(){
   const c={...(list.find(y=>y.id===f.id)||{}),...x,id:f.id};f=null;mode="list";render();
   await portalPublish(c,false);
 }
+const MORE=new Set();
 function viewList(){
   const qq=q.trim().toLowerCase(),now=today();
   const L=list.filter(c=>!qq||[c.nume,c.locatie].some(v=>String(v||"").toLowerCase().includes(qq)))
@@ -222,19 +223,29 @@ function viewList(){
   L.forEach(c=>{const past=(c.dataEv||"")<now;
     if(past!==lastPast){h+=`<h2 class="ev-h2">${past?"Trecute":"Următoarele"}</h2>`;lastPast=past}
     if(c.doarMeniu){h+=menuCard(c);return}
+    /* cardul arată starea dintr-o privire și 3 butoane; restul e la „Mai mult” (rămâne deschis cât lucrezi pe el) */
+    const st=[c.signedId?`<span class="ct-chip on">✓ Semnat</span>`:`<span class="ct-chip">Nesemnat</span>`,
+      c.avansPlatit?`<span class="ct-chip on">✓ Avans</span>`:`<span class="ct-chip">Avans neîncasat</span>`,
+      c.restPlatit?`<span class="ct-chip on">✓ Diferență</span>`:"",
+      c.portalResp&&c.portalResp.menuIds?`<span class="ct-chip on">✓ Meniu ales</span>`:c.portalTok?`<span class="ct-chip">Portal trimis</span>`:""].join("");
     h+=`<div class="ct-card"><div class="ct-h"><b>${esc(c.nume||"Fără nume")}</b><span>${esc(shortDate(c.dataEv))}${c.locatie?" · "+esc(c.locatie):""}</span></div>
       <div class="ct-m">${esc(c.pret||"")} ${esc(c.moneda||"")} ${esc(c.unitate==="TOTAL"?"total":"/ persoană")} · avans ${esc(c.avans||"—")} ${esc(c.monedaAvans||"")} · diferența la ${esc(shortDate(c.dataRest)||"—")}</div>
-      ${rcvRow(c)}
-      <div class="ct-b"><button class="ct-chip ${c.restPlatit?"on":""}" data-tog="restPlatit" data-id="${c.id}">${c.restPlatit?"✓ Diferență încasată":"Diferență neîncasată"}</button></div>
-      <div class="ct-b ct-sg">${c.signedId?`<a class="ct-chip on" href="https://drive.google.com/file/d/${esc(c.signedId)}/view" target="_blank" rel="noopener">✓ Semnat de client${c.signedAt?" · "+esc(shortDate(c.signedAt)):""} · vezi</a>`:`<span class="ct-chip">Nesemnat de client</span>`}
-      <label class="btn${c.signedId?"":" primary"} ct-up">${c.signedId?"Înlocuiește contractul semnat":"Încarcă contractul semnat de client"}<input type="file" accept="application/pdf,image/*" data-sgn="${c.id}" hidden></label></div>
-      ${invRow(c)}
+      <div class="ct-b ct-st">${st}</div>
+      <div class="ct-b"><button class="btn" data-ed="${c.id}">Editează</button><button class="btn" data-fisa="${c.id}">Fișă eveniment</button><button class="btn${MORE.has(c.id)?" on":""}" data-more="${c.id}" aria-expanded="${MORE.has(c.id)}">${MORE.has(c.id)?"Mai puțin ▴":"Mai mult ▾"}</button></div>
+      ${MORE.has(c.id)?`<div class="ct-more">
+      <h4>Client</h4>
       ${portalRow(c)}
       ${detRow(c)}
+      <div class="ct-b ct-sg">${c.signedId?`<a class="ct-chip on" href="https://drive.google.com/file/d/${esc(c.signedId)}/view" target="_blank" rel="noopener">✓ Semnat de client${c.signedAt?" · "+esc(shortDate(c.signedAt)):""} · vezi</a>`:`<span class="ct-chip">Nesemnat de client</span>`}
+      <label class="btn${c.signedId?"":" primary"} ct-up">${c.signedId?"Înlocuiește contractul semnat":"Încarcă contractul semnat de client"}<input type="file" accept="application/pdf,image/*" data-sgn="${c.id}" hidden></label></div>
+      <h4>Bani</h4>
+      ${rcvRow(c)}
+      <div class="ct-b"><button class="ct-chip ${c.restPlatit?"on":""}" data-tog="restPlatit" data-id="${c.id}">${c.restPlatit?"✓ Diferență încasată":"Diferență neîncasată"}</button></div>
+      ${invRow(c)}
       ${c.rent&&c.rent.calc?`<div class="ct-m">Rentabilitate: venit ${lei(c.rent.calc.venit)} · profit <b>${lei(c.rent.calc.profit)}</b> (${pct(c.rent.calc.marja)})</div>`:""}
-      <div class="ct-b"><button class="btn" data-fisa="${c.id}">Fișă eveniment</button><button class="btn" data-rent="${c.id}">Rentabilitate</button><button class="btn" data-notes="${c.id}">Notițe${(c.notes||[]).length?` (${c.notes.length})`:""}</button></div>
-      <div class="ct-b"><button class="btn" data-pdf="${c.id}">PDF</button><button class="btn${c.calId?"":" primary"}" data-gs="${c.id}">${c.calId?"✓ Actualizează Drive + calendar":"Drive + calendar"}</button><button class="btn" data-ed="${c.id}">Editează</button><button class="btn" data-dup="${c.id}">Copie</button>
-      <button class="btn st-del" data-del="${c.id}">${confirmDel===c.id?"Sigur? Șterge":"Șterge"}</button></div></div>`});
+      <h4>Contract</h4>
+      <div class="ct-b"><button class="btn" data-pdf="${c.id}">PDF</button><button class="btn${c.calId?"":" primary"}" data-gs="${c.id}">${c.calId?"✓ Actualizează Drive + calendar":"Drive + calendar"}</button><button class="btn" data-rent="${c.id}">Rentabilitate</button><button class="btn" data-notes="${c.id}">Notițe${(c.notes||[]).length?` (${c.notes.length})`:""}</button><button class="btn" data-dup="${c.id}">Copie</button>
+      <button class="btn st-del" data-del="${c.id}">${confirmDel===c.id?"Sigur? Șterge":"Șterge"}</button></div></div>`:""}</div>`});
   return h;
 }
 function viewFirma(){
@@ -286,7 +297,7 @@ function grab(){if((mode!=="form"&&mode!=="meniu")||!f)return;V.querySelectorAll
 const clean=x=>{const o={...x};delete o.id;delete o.ocr;delete o.pretAuto;if(o.pachetTip===PACH_AI||o.pachetTip===PACH_BAR)o.unitate=o.pachetTip===PACH_BAR?"TOTAL":"/ PERSOANĂ";if(o.pachetTip!==PACH_BAR)delete o.barmani;["nume","strada","localitate","judet","serie","locatie","obiect"].forEach(k=>o[k]=k==="strada"?String(o[k]||"").trim():up(o[k]));o.cnp=String(o.cnp||"").replace(/\D/g,"");o.at=new Date().toISOString();return o};
 async function save(){
   const data=clean(f);
-  try{if(f.id)await F.fs.doc(`${F.base}/contracte/${f.id}`).set(data);else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}return true}
+  try{if(f.id)await F.fs.doc(`${F.base}/contracte/${f.id}`).set(data);else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}MORE.add(f.id);return true}
   catch(e){toast(e&&e.code==="permission-denied"?"Nu am drept să salvez contractul. Verifică regulile din Firebase (contracte).":"Contractul nu s-a salvat. Verifică internetul.");return false}
 }
 
@@ -1228,6 +1239,7 @@ V.addEventListener("click",async e=>{
   const gs=t.closest("[data-gs]");if(gs){const c=list.find(x=>x.id===gs.dataset.gs);if(c){G.pick=null;gsync(c,gs)}return}
   const gp=t.closest("[data-gp]");if(gp&&G.pick){const v=gp.dataset.gp,c=G.pick.c;if(v==="__cancel"){G.pick=null;render();return}gsync(c,gp,v==="__new"?null:v);return}
   const pd=t.closest("[data-pdf]");if(pd){const c=list.find(x=>x.id===pd.dataset.pdf);if(c)downloadPDF(c,pd);return}
+  const mo=t.closest("[data-more]");if(mo){const id=mo.dataset.more;MORE.has(id)?MORE.delete(id):MORE.add(id);render();return}
   const ed=t.closest("[data-ed]");if(ed){const c=list.find(x=>x.id===ed.dataset.ed);if(c&&c.doarMeniu){f={...c};mode="meniu";render();window.scrollTo(0,V.offsetTop-10);return}if(c){f={...BLANK(),...c,ocr:{}};errs=[];ocrMsg="";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
   const du=t.closest("[data-dup]");if(du){const c=list.find(x=>x.id===du.dataset.dup);if(c){f={...BLANK(),...c,id:null,ocr:{},portalTok:"",portalResp:null,portalSaved:false,payOrder:null,driveId:"",calId:"",signedId:"",signedName:"",signedMime:"",signedAt:"",clientSig:null,dataContract:today(),dataEv:"",dataRest:"",avansPlatit:false,restPlatit:false};errs=[];ocrMsg="Copie după contractul existent: completează data evenimentului și verifică restul.";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
   const de=t.closest("[data-del]");if(de){const id=de.dataset.del;if(confirmDel!==id){confirmDel=id;render();setTimeout(()=>{if(confirmDel===id){confirmDel=null;if(mode==="list")render()}},4000);return}
