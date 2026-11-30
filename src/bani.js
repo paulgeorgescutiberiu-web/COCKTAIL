@@ -124,7 +124,8 @@ async function render(){
 async function xls(){
   try{const keys=[];for(let i=11;i>=0;i--)keys.push(shift(month,-i));await Promise.all(keys.map(loadMonth));
     const rows=keys.flatMap(list).sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(x=>({Data:x.data,Tip:x.tip==="in"?"Încasare":"Cheltuială",Categorie:x.cat,Suma:x.suma,Moneda:x.moneda,"Suma în lei":inLei(x)??"",Plata:x.met,Firma:x.firma,Nota:x.nota}));
-    if(!window.XLSX){toast("Excelul nu e disponibil acum.");return}
+    try{if(window.needXLSX)await window.needXLSX()}catch(e){}
+    if(!window.XLSX){toast("Excelul nu e disponibil acum. Verifică internetul.");return}
     const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Încasări și cheltuieli");
     XLSX.writeFile(wb,`Bani Cocktail Philosophy ${keys[0]} - ${month}.xlsx`)}catch(e){toast("Nu am putut face Excelul.")}}
 V.addEventListener("click",async e=>{const b=e.target.closest("[data-bn]");if(!b)return;const a=b.dataset.bn;

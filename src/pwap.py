@@ -12,5 +12,8 @@ rep('<title>Cocktail Philosophy · Rețetar și evenimente</title>\n<link rel="p
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cocktail Ph.">
 <link rel="preconnect" href="https://fonts.googleapis.com">''')
+# fără internet: aplicația se deschide din memoria telefonului (sw.js); se pune înaintea ultimului </body>
+SW='<script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>\n'
+j=h.rindex('</body>');h=h[:j]+SW+h[j:]
 open("base2.html","w",encoding="utf-8").write(h)
 print("pwa ok")

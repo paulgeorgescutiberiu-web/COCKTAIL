@@ -14,7 +14,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>/* cititorul de Excel (~900 KB) se încarcă doar când e nevoie: la încărcarea fișei sau la export */
+window.needXLSX=function(){if(window.XLSX)return Promise.resolve(window.XLSX);if(window.__xlsxP)return window.__xlsxP;
+  window.__xlsxP=new Promise(function(res,rej){var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload=function(){window.XLSX?res(window.XLSX):rej(new Error("xlsx"))};s.onerror=function(){window.__xlsxP=null;rej(new Error("xlsx"))};document.head.appendChild(s)});
+  return window.__xlsxP};</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -55,6 +59,7 @@ header .leafdeco.two{right:auto;left:-70px;top:70px;width:170px;height:190px;tra
 .brand{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.15rem;letter-spacing:.04em;color:var(--gold)}
 .themebtn{background:none;border:1px solid rgba(243,245,236,.3);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--on-leaf);cursor:pointer}
 h1{position:relative;max-width:980px;margin:14px auto 18px;font-size:clamp(3.2rem,13vw,6.4rem);font-weight:400;text-transform:uppercase}
+@media (max-width:600px){h1{font-size:clamp(2.1rem,9.5vw,3.2rem);margin:8px auto 12px}}
 h1 .yr{display:block;color:var(--sun)}
 nav.tabs{position:relative;display:flex;gap:4px;max-width:980px;margin:0 auto}
 nav.tabs button{flex:1 1 0;background:transparent;border:0;border-radius:12px 12px 0 0;padding:12px 8px;font-weight:600;color:rgba(243,245,236,.75);cursor:pointer}
@@ -2527,7 +2532,8 @@ $("#evCal").onclick=()=>ciOpen(0);
 $("#evNec").onclick=()=>ncOpen();
 $("#evInput").onchange=async ev=>{
   const f=ev.target.files[0];ev.target.value="";if(!f)return;
-  if(typeof XLSX==="undefined"){showErr("Cititorul de Excel nu s-a încărcat. Verifică internetul și reîncarcă pagina.");return}
+  try{if(window.needXLSX)await window.needXLSX()}catch(e){}
+  if(typeof XLSX==="undefined"){showErr("Cititorul de Excel nu s-a încărcat. Verifică internetul și încearcă din nou.");return}
   let next;
   try{
     const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
@@ -6238,7 +6244,8 @@ async function render(){
 async function xls(){
   try{const keys=[];for(let i=11;i>=0;i--)keys.push(shift(month,-i));await Promise.all(keys.map(loadMonth));
     const rows=keys.flatMap(list).sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(x=>({Data:x.data,Tip:x.tip==="in"?"Încasare":"Cheltuială",Categorie:x.cat,Suma:x.suma,Moneda:x.moneda,"Suma în lei":inLei(x)??"",Plata:x.met,Firma:x.firma,Nota:x.nota}));
-    if(!window.XLSX){toast("Excelul nu e disponibil acum.");return}
+    try{if(window.needXLSX)await window.needXLSX()}catch(e){}
+    if(!window.XLSX){toast("Excelul nu e disponibil acum. Verifică internetul.");return}
     const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Încasări și cheltuieli");
     XLSX.writeFile(wb,`Bani Cocktail Philosophy ${keys[0]} - ${month}.xlsx`)}catch(e){toast("Nu am putut face Excelul.")}}
 V.addEventListener("click",async e=>{const b=e.target.closest("[data-bn]");if(!b)return;const a=b.dataset.bn;
@@ -6324,6 +6331,7 @@ window.__rez={html,calc,publish};
  if(msg){toast(msg);if(id)openRecipe(id)}}
 })();
 </script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script id="boot">
 (async function(){
 /* ---------- Cocktail Philosophy · conectare la Firebase ---------- */
@@ -6368,6 +6376,8 @@ if(!window.firebase){
 
 firebase.initializeApp(CFG);
 const auth=firebase.auth(), fs=firebase.firestore();
+/* datele rămân în memoria telefonului: fără semnal la eveniment se văd fișele și bifele, iar ce scrii se trimite când revine internetul */
+try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const base=`echipe/${T}`;
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),ms))]);
 

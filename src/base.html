@@ -44,6 +44,7 @@ header .leafdeco.two{right:auto;left:-70px;top:70px;width:170px;height:190px;tra
 .brand{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.15rem;letter-spacing:.04em;color:var(--gold)}
 .themebtn{background:none;border:1px solid rgba(243,245,236,.3);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--on-leaf);cursor:pointer}
 h1{position:relative;max-width:980px;margin:14px auto 18px;font-size:clamp(3.2rem,13vw,6.4rem);font-weight:400;text-transform:uppercase}
+@media (max-width:600px){h1{font-size:clamp(2.1rem,9.5vw,3.2rem);margin:8px auto 12px}}
 h1 .yr{display:block;color:var(--sun)}
 nav.tabs{position:relative;display:flex;gap:4px;max-width:980px;margin:0 auto}
 nav.tabs button{flex:1 1 0;background:transparent;border:0;border-radius:12px 12px 0 0;padding:12px 8px;font-weight:600;color:rgba(243,245,236,.75);cursor:pointer}
@@ -1072,7 +1073,8 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("clic
 $("#evUpload").onclick=()=>$("#evInput").click();
 $("#evInput").onchange=async ev=>{
   const f=ev.target.files[0];ev.target.value="";if(!f)return;
-  if(typeof XLSX==="undefined"){showErr("Cititorul de Excel nu s-a încărcat. Verifică internetul și reîncarcă pagina.");return}
+  try{if(window.needXLSX)await window.needXLSX()}catch(e){}
+  if(typeof XLSX==="undefined"){showErr("Cititorul de Excel nu s-a încărcat. Verifică internetul și încearcă din nou.");return}
   let next;
   try{
     const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});

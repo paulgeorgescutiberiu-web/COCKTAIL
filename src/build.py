@@ -3,7 +3,12 @@ h=open("base2.html",encoding="utf-8").read()
 boot=open("boot.js",encoding="utf-8").read()
 fbv="10.12.5"
 sdk="".join(f'<script src="https://www.gstatic.com/firebasejs/{fbv}/firebase-{m}-compat.js"></script>\n' for m in ["app","auth","firestore"])
-h=h.replace('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>\n','<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>\n'+sdk,1)
+LOADER='''<script>/* cititorul de Excel (~900 KB) se încarcă doar când e nevoie: la încărcarea fișei sau la export */
+window.needXLSX=function(){if(window.XLSX)return Promise.resolve(window.XLSX);if(window.__xlsxP)return window.__xlsxP;
+  window.__xlsxP=new Promise(function(res,rej){var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload=function(){window.XLSX?res(window.XLSX):rej(new Error("xlsx"))};s.onerror=function(){window.__xlsxP=null;rej(new Error("xlsx"))};document.head.appendChild(s)});
+  return window.__xlsxP};</script>\n'''
+h=h.replace('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>\n',LOADER+sdk,1)
 css="""
 #fbScreen{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:16px;background:var(--paper,#f6f1e7);color:var(--ink,#1d2a22);font-family:Barlow,system-ui,sans-serif}
 #fbScreen .fb-box{max-width:380px;width:100%;text-align:center}
