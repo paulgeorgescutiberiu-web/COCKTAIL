@@ -402,3 +402,21 @@ test("Stoc: „Tot depozitul” arată toate articolele, „Numărătoare de la 
   await page.uncheck("#v-stoc [data-nxall]");
   assert.deepEqual(errors, []);
 });
+
+test("Săptămâna: pașii pe evenimente, bife automate și manuale, lista Metro", async () => {
+  await tab("sapt");
+  await page.waitForSelector("#v-sapt .sp-ev");
+  const t = await page.$eval("#v-sapt", e => e.innerText);
+  assert.match(t, /Pentru toată săptămâna/);
+  assert.match(t, /Comanda la furnizor trimisă/);
+  assert.match(t, /Grup WhatsApp creat/);
+  // echipa trecută în fișă se bifează singură (dacă există), iar barul se scrie de mână
+  const bar = await page.$('#v-sapt .sp-in[data-st$=":bar"]');
+  await bar.fill("Barul alb");
+  await page.locator("#v-sapt h3").first().click();
+  await page.waitForFunction(() => [...window.__STORE.keys()].some(k => k.includes("/privat/sapt-") && Object.values(window.__STORE.get(k).txt || {}).includes("Barul alb")), null, { timeout: 5000 });
+  await page.click('#v-sapt [data-sk="w:premix"]');
+  await page.waitForFunction(() => [...window.__STORE.keys()].some(k => k.includes("/privat/sapt-") && (window.__STORE.get(k).checks || {})["w:premix"]));
+  assert.match(await page.$eval("#v-sapt", e => e.innerText), /\d+%/);
+  assert.deepEqual(errors, []);
+});

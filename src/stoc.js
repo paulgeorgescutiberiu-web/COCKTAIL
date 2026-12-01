@@ -261,10 +261,10 @@ V.addEventListener("click",async e=>{
     buildOrder(fluxLipsa()).then(x=>{ord=x;if(mode==="comanda")render()}).catch(e=>{console.warn(e);toast("Nu am putut face comanda. Verifică internetul.")});return}
   if(act==="ordadd"){grabOrder();const g=n=>{const i=V.querySelector(`[data-on=${n}]`);return i?i.value.trim():""};const t=g("tip");if(!t){toast("Scrie produsul.");return}
     const q=pnum(g("q"));ord.lines.push({cat:g("cat")||"alcool",k:K(t),label:t,tip:t,brand:"",unit:g("unit")||"buc",pret:null,need:0,q:q==null||isNaN(q)?1:q,manual:true});render();return}
-  if(act==="ordcopy"){grabOrder();const txt=orderText();
+  if(act==="ordcopy"){grabOrder();const txt=orderText();if(window.__saptMark)window.__saptMark("comanda");
     try{await navigator.clipboard.writeText(txt);toast("Comanda e copiată. Lipește-o în WhatsApp la furnizor.")}
     catch(x){window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")}return}
-  if(act==="ordxl"){grabOrder();await orderExcel(b);return}
+  if(act==="ordxl"){grabOrder();await orderExcel(b);if(window.__saptMark)window.__saptMark("comanda");return}
   if(act==="cancel"){ord=null;mode="flux";render();return}
 });
 
@@ -273,6 +273,6 @@ let loaded=false;
 function start(){if(started)return;started=true;mode="flux";if(loaded){render();return}V.innerHTML=`<p class="ev-file">Se încarcă stocul…</p>`;subscribe()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="stoc")start()}));
 if(store.get("tab","retete")==="stoc")start();
-window.__stocRefresh=()=>{if(started&&mode==="flux")render()};
+window.__stocRefresh=()=>{if(started&&mode==="flux")render();if(window.__saptRefresh)window.__saptRefresh()};
 if(F&&F.isAdmin)setTimeout(subscribe,1500);
 })();
