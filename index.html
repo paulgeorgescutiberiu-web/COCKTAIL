@@ -6321,7 +6321,7 @@ function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administrat
   load();render();paintChat()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="sapt")start()}));
 window.__saptRefresh=()=>{if(started){load();render()}};
-if(/[?&]sapt\b/.test(location.search)){document.documentElement.classList.add("only-sapt");const b=document.querySelector('nav.tabs button[data-view="sapt"]');if(b)setTimeout(()=>{b.click()},0)}
+if(/[?&]sapt\b/.test(location.search)){document.documentElement.classList.add("only-sapt");const ml=document.querySelector('link[rel="manifest"]');if(ml)ml.href="saptamana.webmanifest";document.title="Săptămâna · Cocktail Philosophy";const at=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(at)at.content="Săptămâna";const b=document.querySelector('nav.tabs button[data-view="sapt"]');if(b)setTimeout(()=>{b.click()},0)}
 else if(store.get("tab","evenimente")==="sapt")start();
 })();
 
