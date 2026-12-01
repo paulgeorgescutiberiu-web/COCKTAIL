@@ -281,3 +281,30 @@ test("Gemini nu are modelul dat: Sofia cere un bilet pentru alt model și porne�
   assert.deepEqual(errors, [], errors.join("\n"));
   await ctx.close();
 });
+
+test("Săptămâna: chatul bifează, adaugă de făcut și notează ce a intervenit", async () => {
+  const { page, errors, ctx } = await open("telefon");
+  await page.click('nav.tabs button[data-view="sapt"]');
+  await page.waitForSelector("#v-sapt .sp-ev");
+  const evId = await page.$eval("#v-sapt [data-se]", d => d.dataset.se);
+  await page.evaluate(id => { window.__SCRIPT = [
+    { calls: [{ name: "stare", args: {} }] },
+    { calls: [{ name: "bifeaza", args: { pasi: ["w:metro", id + ":wa"] } },
+              { name: "adauga_de_facut", args: { text: "Sună furnizorul de gheață", eveniment_id: id } },
+              { name: "noteaza", args: { text: "Clientul vrea 20 de invitați în plus", eveniment_id: id } }] },
+    { chunks: ["Am bifat Metro și grupul de WhatsApp, ", "am pus gheața pe listă și am notat schimbarea."] }]; }, evId);
+  await page.fill("#spIn", "Am fost la Metro și am făcut grupul; clientul vrea 20 în plus, trebuie să sun pentru gheață");
+  await page.click("#spGo");
+  await page.waitForFunction(() => /am notat schimbarea/.test(document.getElementById("spLog").innerText), null, { timeout: 8000 });
+  const t = await page.$eval("#v-sapt", e => e.innerText);
+  assert.match(t, /Sună furnizorul de gheață/);
+  assert.match(t, /Clientul vrea 20 de invitați în plus/);
+  await page.waitForFunction(id => { const k = [...window.__STORE.keys()].find(k => k.includes("/privat/sapt-")); const d = k && window.__STORE.get(k);
+    return d && d.checks["w:metro"] && d.checks[id + ":wa"] && (d.todo || []).length === 1 && (d.note || []).length === 1 && (d.chat || []).length === 2; }, evId, { timeout: 5000 });
+  // a doua oară: Gemini primește în sistem conversația de până acum; pașii adăugați se pot bifa de mână
+  await page.click('#v-sapt [data-sk^="t:"]');
+  await page.waitForFunction(() => { const k = [...window.__STORE.keys()].find(k => k.includes("/privat/sapt-")); const d = window.__STORE.get(k);
+    return Object.keys(d.checks).some(c => c.startsWith("t:") && d.checks[c]); });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

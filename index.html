@@ -588,6 +588,16 @@ a.btn.primary{color:var(--on-leaf)}
 .sp-metro{margin:8px 0 4px;padding-top:6px;border-top:1px solid var(--line)}.sp-metro summary{cursor:pointer;font-weight:600}.sp-metro ul{margin:8px 0 10px;padding-left:20px;line-height:1.6}
 .sp-sep{margin-top:16px}
 html.only-sapt nav.tabs{display:none!important}
+.sp-x{border:0;background:none;color:var(--muted);font-size:1.1rem;line-height:1;padding:2px 6px;cursor:pointer;align-self:flex-start}
+.sp-note{display:flex;gap:8px;align-items:baseline;margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}.sp-note small{color:var(--muted);margin-left:auto;white-space:nowrap}
+.sp-chat-h{display:flex;justify-content:space-between;align-items:center}.sp-clr{font-size:.8rem}
+.sp-log{max-height:42vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:6px 0}
+.sp-m{margin:0;padding:8px 12px;border-radius:14px;max-width:85%;white-space:pre-wrap;line-height:1.4}
+.sp-eu{align-self:flex-end;background:#2F7253;color:#fff;border-bottom-right-radius:4px}.sp-ea{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
+.sp-act{align-self:center;color:var(--muted);font-size:.85rem;background:none;text-align:center}.sp-wait{opacity:.7}
+.sp-form{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.sp-form textarea{flex:1;resize:none;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;min-height:44px}
+.sp-mic{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;width:44px;height:44px;font-size:1.2rem;cursor:pointer;flex:none}.sp-mic.on{background:#A3321F;border-color:#A3321F}
+.sp-go{height:44px;flex:none}
 .tabs [role=tab]{position:relative}
 .rz-s{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;cursor:pointer;padding:2px 0;list-style:none}.rz-s::-webkit-details-marker{display:none}
 .rz-s b{font-size:1.05rem}.rz-s span{color:var(--muted);font-size:.86rem}.rz-s::after{content:"▾";margin-left:auto;color:var(--muted)}.rz[open] .rz-s::after{content:"▴"}
@@ -6070,13 +6080,13 @@ const EV=[
   {g:"După",k:"thx",t:"Mulțumire și recenzie"},
 ];
 
-let D=null,ds="",CT=[],ST={checks:{},txt:{}},RET={},subs=[],stSub=null,retSub=null,started=false,saving=null;
+let BODY=null,D=null,ds="",CT=[],ST={checks:{},txt:{}},RET={},subs=[],stSub=null,retSub=null,started=false,saving=null;
 const stRef=()=>F.fs.doc(`${F.base}/privat/sapt-${ds}`);
 
 function load(){
   try{const e=window.__cp.evd();D=e&&e.aoa?window.__cp.parseAOA(e.aoa,e.fileName):null;const nds=e&&e.fileName?dsKey(e.fileName):"";
-    if(nds!==ds){ds=nds;if(stSub)stSub();if(retSub)retSub();stSub=retSub=null;ST={checks:{},txt:{}};RET={};
-      if(ds){stSub=stRef().onSnapshot(s=>{if(!saving){ST=s.exists?{checks:{},txt:{},...s.data()}:{checks:{},txt:{}};render()}},()=>{});
+    if(nds!==ds){ds=nds;if(stSub)stSub();if(retSub)retSub();stSub=retSub=null;ST={checks:{},txt:{}};RET={};CH.chat=null;
+      if(ds){stSub=stRef().onSnapshot(s=>{if(!saving&&!CH.busy){ST=s.exists?{checks:{},txt:{},...s.data()}:{checks:{},txt:{}};render();paintChat()}},()=>{});
         retSub=F.fs.collection(`${F.base}/retur/${ds}/events`).onSnapshot(s=>{RET={};s.forEach(d=>{const x=d.data()||{};if(Object.keys(x).length)RET[d.id]=x});render()},()=>{})}}
   }catch(x){D=null}
 }
@@ -6112,18 +6122,27 @@ function row(key,t,o={}){
   const a=o.auto;const on=a&&a.ok||done(key);const lock=a&&a.ok;
   return `<label class="sp-row${on?" ok":""}"><input type="checkbox" data-sk="${esc(key)}"${on?" checked":""}${lock?" disabled":""}>
     <span><b>${esc(t)}</b>${o.in?`<input class="sp-in" data-st="${esc(key)}" value="${esc(ST.txt[key]||"")}" placeholder="${esc(o.in)}">`:""}
-    ${a&&a.why?`<small class="${a.ok?"":"sp-no"}">${lock?"✓ din aplicație · ":""}${esc(a.why)}</small>`:lock?`<small>✓ din aplicație</small>`:o.h?`<small>${esc(o.h)}</small>`:""}</span></label>`;
+    ${o.del?`<button class="sp-x" data-sdt="${esc(o.del)}" aria-label="Șterge">×</button>`:""}${a&&a.why?`<small class="${a.ok?"":"sp-no"}">${lock?"✓ din aplicație · ":""}${esc(a.why)}</small>`:lock?`<small>✓ din aplicație</small>`:o.h?`<small>${esc(o.h)}</small>`:""}</span></label>`;
 }
+/* ce a adăugat Paul (sau asistentul) în plus: de făcut și ce a intervenit */
+function extra(ev,cnt){
+  const T=(ST.todo||[]).filter(x=>(x.ev||null)===ev),N=(ST.note||[]).filter(x=>(x.ev||null)===ev);let h="";
+  if(T.length){h+=`<p class="sp-g">De făcut în plus</p>`;T.forEach(x=>{const key="t:"+x.id;cnt(done(key));h+=row(key,x.t,{del:x.id})})}
+  if(N.length)h+=`<p class="sp-g">Ce a intervenit</p>`+N.map(x=>`<p class="sp-note">${esc(x.t)}<small>${esc(when(x.at))}</small><button class="sp-x" data-sdn="${esc(x.id)}" aria-label="Șterge">×</button></p>`).join("");
+  return h;
+}
+const when=a=>{try{const d=new Date(a);return `${ZI[d.getDay()]} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`}catch(e){return ""}};
 function render(){
   if(!started)return;
   if(document.activeElement&&V.contains(document.activeElement)&&document.activeElement.matches(".sp-in"))return;
-  if(!D){V.innerHTML=`<div class="ev-alert">Nu e încărcată fișa săptămânii. Fă-o sau încarc-o la <b>Evenimente</b>, apoi revino.</div>`;return}
+  if(!D){BODY.innerHTML=`<div class="ev-alert">Nu e încărcată fișa săptămânii. Fă-o sau încarc-o la <b>Evenimente</b>, apoi revino.</div>`;return}
   const evs=D.events.slice().sort((a,b)=>(a.date||0)-(b.date||0));
   let tot=0,ok=0;const cnt=(on)=>{tot++;if(on)ok++};
   let h="";
   /* săptămâna */
   let w=`<div class="sp-card"><h3>Pentru toată săptămâna</h3>`;
   WEEK.forEach(s=>{const key="w:"+s.k;cnt(done(key));w+=row(key,s.t,{h:s.h})});
+  w+=extra(null,cnt);
   const ML=metroList();
   if(ML.length)w+=`<details class="sp-metro"><summary>Lista pentru Metro (${ML.length})</summary><ul>${ML.map(x=>`<li>${esc(x.label)}: <b>${esc([x.q?num(x.q):"",...x.txt].filter(Boolean).join(" + "))}</b></li>`).join("")}</ul><button class="btn" data-sa="metro">Copiază lista</button></details>`;
   w+=`</div>`;
@@ -6132,6 +6151,7 @@ function render(){
   evs.forEach(e=>{const c=matchC(e);let rows="",g="",eo=0,et=0;
     EV.forEach(s=>{if(s.only&&!s.only(c))return;const key=e.id+":"+s.k,a=auto(s.k,e,c),on=a&&a.ok||done(key);cnt(on);et++;if(on)eo++;
       if(s.g!==g){g=s.g;rows+=`<p class="sp-g">${esc(g)}</p>`}rows+=row(key,s.t,{auto:a,in:s.in})});
+    rows+=extra(e.id,on=>{cnt(on);et++;if(on)eo++});
     const open=ST.open?ST.open[e.id]!==false:true;
     ev+=`<details class="sp-card sp-ev"${open?" open":""} data-se="${esc(e.id)}"><summary><span><b>${esc(e.name)}</b><small>${esc([zi(e.date),e.persons?e.persons+" pers.":"",e.time||""].filter(Boolean).join(" · "))}${c?"":" · fără contract găsit"}</small></span>
       <span class="sp-pr${eo===et?" ok":""}">${eo}/${et}</span></summary>${rows}</details>`});
@@ -6139,7 +6159,7 @@ function render(){
   h=`<div class="sp-top"><div><p class="ev-sub">Săptămâna</p><p class="ev-file">${esc(D.title&&D.title.big||"")} · ${evs.length} ${evs.length===1?"eveniment":"evenimente"}</p></div>
     <div class="sp-big"><b>${pct}%</b><small>${ok} din ${tot} pași</small></div></div><div class="sp-bar"><i style="width:${pct}%"></i></div>`+w+ev+
     (/[?&]sapt\b/.test(location.search)?"":`<p class="ev-file sp-sep">O poți deschide și separat, ca aplicație pe telefon: <a href="${esc(location.pathname+"?sapt"+location.hash)}" target="_blank" rel="noopener">deschide doar Săptămâna</a>, apoi „Adaugă pe ecranul principal”.</p>`);
-  V.innerHTML=h;
+  BODY.innerHTML=h;
 }
 function save(){clearTimeout(saving);saving=setTimeout(async()=>{try{await stRef().set({...ST,at:new Date().toISOString()})}catch(e){window.toast&&toast("Nu s-a salvat bifa. Verifică internetul.")}saving=null},400)}
 V.addEventListener("change",e=>{const k=e.target.dataset.sk;if(k){ST.checks={...ST.checks,[k]:e.target.checked};save();render()}});
@@ -6147,13 +6167,158 @@ V.addEventListener("input",e=>{const k=e.target.dataset.st;if(k){ST.txt={...ST.t
   if(has!==done(k)){ST.checks={...ST.checks,[k]:has};const cb=e.target.closest(".sp-row").querySelector("[data-sk]");if(cb)cb.checked=has}save()}});
 V.addEventListener("focusout",e=>{if(e.target.matches(".sp-in"))setTimeout(render,50)});
 V.addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-se]");if(d&&e.target===d){ST.open={...(ST.open||{}),[d.dataset.se]:d.open};save()}},true);
-V.addEventListener("click",async e=>{const b=e.target.closest("[data-sa]");if(!b)return;
+V.addEventListener("click",async e=>{
+  const dt=e.target.closest("[data-sdt]"),dn=e.target.closest("[data-sdn]");
+  if(dt||dn){e.preventDefault();if(dt){delTodo(dt.dataset.sdt)}else{ST.note=(ST.note||[]).filter(x=>x.id!==dn.dataset.sdn)}save();render();return}
+  const b=e.target.closest("[data-sa]");if(!b)return;
   if(b.dataset.sa==="metro"){try{await navigator.clipboard.writeText(metroText());toast("Lista pentru Metro e copiată.")}catch(x){toast("Nu am putut copia.")}}});
 /* comanda trimisă din Stoc bifează singură pasul săptămânii */
 window.__saptMark=k=>{if(!ds)load();if(!ds)return;ST.checks={...ST.checks,["w:"+k]:true};save()};
+
+/* ---------- Chat: îi spui ce ai făcut, ce mai e de făcut, ce a intervenit; ea bifează și notează ----------
+   Gemini (serviciul AI al aplicației, ca la facturi și Sofia), cu funcții doar pentru Săptămâna. Conversația stă în privat/sapt-<fișa>. */
+const CH={busy:false,chat:null,model:null,live:"",status:""};
+const rid=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);
+function delTodo(id){ST.todo=(ST.todo||[]).filter(x=>x.id!==id);const c={...ST.checks};delete c["t:"+id];ST.checks=c}
+function evById(id){return D&&id?D.events.find(e=>e.id===id):null}
+function stare(){
+  if(!D)return {eroare:"Nu e încărcată fișa săptămânii."};
+  const step=(id,t,a,extra)=>({id,pas:t,facut:!!(a&&a.ok)||done(id),...(a&&a.ok?{automat:true}:{}),...(a&&a.why?{detaliu:a.why}:{}),...(ST.txt[id]?{text:ST.txt[id]}:{}),...extra});
+  const ex=ev=>({de_facut:(ST.todo||[]).filter(x=>(x.ev||null)===ev).map(x=>({id:"t:"+x.id,pas:x.t,facut:done("t:"+x.id)})),
+    a_intervenit:(ST.note||[]).filter(x=>(x.ev||null)===ev).map(x=>({id:"n:"+x.id,text:x.t,cand:when(x.at)}))});
+  return {saptamana:D.title&&D.title.big||"",
+    pentru_toata_saptamana:{pasi:WEEK.map(s=>step("w:"+s.k,s.t)),...ex(null)},
+    evenimente:D.events.slice().sort((a,b)=>(a.date||0)-(b.date||0)).map(e=>{const c=matchC(e);
+      return {eveniment_id:e.id,nume:e.name,zi:zi(e.date),ora:e.time||"",persoane:e.persons||"",echipa:e.team,contract_gasit:!!c,
+        pasi:EV.filter(s=>!s.only||s.only(c)).map(s=>step(e.id+":"+s.k,s.t,auto(s.k,e,c),s.in?{se_completeaza_cu_text:s.in}:{})),...ex(e.id)}}),
+    lista_metro:metroList().map(x=>`${x.label}: ${[x.q?num(x.q):"",...x.txt].filter(Boolean).join(" + ")}`)};
+}
+function lockedWhy(id){
+  const m=/^(.+):([a-z]+)$/.exec(id);if(!m||m[1]==="w"||m[1]==="t")return null;const e=evById(m[1]);if(!e)return null;
+  const a=auto(m[2],e,matchC(e));return a&&a.ok?"se bifează singur din aplicație":null;
+}
+const okId=id=>/^t:/.test(id)?(ST.todo||[]).some(x=>"t:"+x.id===id):/^w:/.test(id)?WEEK.some(s=>"w:"+s.k===id):(()=>{const m=/^(.+):([a-z]+)$/.exec(id);return !!(m&&evById(m[1])&&EV.some(s=>s.k===m[2]))})();
+const TOOLS={
+  stare,
+  bifeaza({pasi,facut}){const L=[].concat(pasi||[]).map(String),ok=[],nu=[];const f=facut!==false;
+    L.forEach(id=>{if(!okId(id)){nu.push({id,motiv:"nu există; cheamă stare pentru id-uri"});return}
+      const w=lockedWhy(id);if(w&&!f){nu.push({id,motiv:w+", nu se poate debifa de aici"});return}
+      if(w){ok.push(id);return}
+      ST.checks={...ST.checks,[id]:f};ok.push(id)});
+    save();render();return {ok:true,bifate:f?ok:[],debifate:f?[]:ok,...(nu.length?{nereusite:nu}:{})}},
+  completeaza({id,text}){if(!/:(bar|transport)$/.test(String(id))||!okId(id))return {eroare:"Doar pașii Bar și Transport se completează cu text."};
+    const t=String(text||"").trim();ST.txt={...ST.txt,[id]:t};ST.checks={...ST.checks,[id]:!!t};save();render();return {ok:true}},
+  adauga_de_facut({text,eveniment_id}){const t=String(text||"").trim();if(!t)return {eroare:"Ce anume?"};
+    if(eveniment_id&&!evById(eveniment_id))return {eroare:"Nu găsesc evenimentul; cheamă stare."};
+    const x={id:rid(),t,ev:eveniment_id||null,at:new Date().toISOString()};ST.todo=[...(ST.todo||[]),x];save();render();return {ok:true,id:"t:"+x.id}},
+  noteaza({text,eveniment_id}){const t=String(text||"").trim();if(!t)return {eroare:"Ce să notez?"};
+    if(eveniment_id&&!evById(eveniment_id))return {eroare:"Nu găsesc evenimentul; cheamă stare."};
+    const x={id:rid(),t,ev:eveniment_id||null,at:new Date().toISOString()};ST.note=[...(ST.note||[]),x];save();render();return {ok:true,id:"n:"+x.id}},
+  sterge({id}){id=String(id||"");if(/^t:/.test(id)){if(!okId(id))return {eroare:"Nu există."};delTodo(id.slice(2))}
+    else if(/^n:/.test(id)){const n=(ST.note||[]).length;ST.note=(ST.note||[]).filter(x=>"n:"+x.id!==id);if(ST.note.length===n)return {eroare:"Nu există."}}
+    else return {eroare:"Se pot șterge doar pașii adăugați în plus (t:…) și notițele (n:…)."};save();render();return {ok:true}}
+};
+const P=(type,description,extra)=>({type,description,...extra});
+const DECL=[
+  {name:"stare",description:"Tot ce e în Săptămâna: pașii pe săptămână și pe fiecare eveniment (id, făcut sau nu, dacă e automat), ce e de făcut în plus, ce a intervenit, lista Metro. Cheam-o înainte să bifezi, ca să ai id-urile.",parameters:P("object","",{properties:{}})},
+  {name:"bifeaza",description:"Bifează (facut=true) sau debifează (facut=false) unul sau mai mulți pași, după id-urile din stare.",
+    parameters:P("object","",{properties:{pasi:P("array","id-urile pașilor",{items:P("string","")}),facut:P("boolean","true = făcut")},required:["pasi"]})},
+  {name:"completeaza",description:"Scrie textul la pașii Bar sau Transport ai unui eveniment (id …:bar sau …:transport), de ex. „barul alb + 2 mese”, „Dacia, Andra conduce, plecăm 15:00”.",
+    parameters:P("object","",{properties:{id:P("string",""),text:P("string","")},required:["id","text"]})},
+  {name:"adauga_de_facut",description:"Adaugă un pas nou de făcut (cu bifă), la un eveniment sau, fără eveniment_id, pentru toată săptămâna.",
+    parameters:P("object","",{properties:{text:P("string","Ce e de făcut, scurt, ca pe o listă"),eveniment_id:P("string","opțional")},required:["text"]})},
+  {name:"noteaza",description:"Notează ceva ce a intervenit (o schimbare, o problemă, ce a cerut clientul), la un eveniment sau pentru toată săptămâna.",
+    parameters:P("object","",{properties:{text:P("string",""),eveniment_id:P("string","opțional")},required:["text"]})},
+  {name:"sterge",description:"Șterge un pas adăugat în plus (t:…) sau o notiță (n:…).",parameters:P("object","",{properties:{id:P("string","")},required:["id"]})}
+];
+function sys(){
+  const z=new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const hist=(ST.chat||[]).filter(m=>m.w!=="act").slice(-14).map(m=>(m.w==="eu"?"Paul: ":"Tu: ")+m.t).join("\n");
+  return `Ești asistenta de săptămână a lui Paul, patronul Cocktail Philosophy (bar mobil de cocktailuri la evenimente, Sibiu). Azi e ${z}.
+Ții lista de pași pentru evenimentele săptămânii (secțiunea Săptămâna din aplicație). Paul îți scrie ca unui coleg: ce a făcut, ce mai e de făcut, ce a intervenit.
+Reguli:
+- Răspunzi DOAR în română, scurt și direct (una-trei propoziții), fără markdown și fără emoji.
+- Înainte să schimbi ceva, chemi stare ca să ai id-urile; nu inventa pași, evenimente sau date.
+- „Am făcut / am trimis / am luat / e gata …” = bifeaza pașii potriviți (pot fi mai mulți, la mai multe evenimente). Dacă nu există un pas potrivit, adaugi unul cu adauga_de_facut și îl bifezi.
+- „Trebuie să… / mai am de… / nu uita…” = adauga_de_facut (la evenimentul despre care e vorba, altfel pe săptămână).
+- „A intervenit / s-a schimbat / clientul a zis / a apărut o problemă…” = noteaza la evenimentul respectiv; dacă din asta rezultă ceva de făcut, adaugi și pasul.
+- Bar și Transport se completează cu text (completeaza).
+- Pașii automați (contract, meniu, echipă, retur, diferență, mulțumire, comanda) se bifează singuri din aplicație; dacă Paul zice că i-a făcut dar nu sunt bifați, îi spui ce lipsește în aplicație (de ex. contractul nesemnat sau avansul nemarcat).
+- Dacă nu e clar despre care eveniment e vorba, întrebi scurt.
+- „Ce mai am de făcut?” = din stare spui ce nu e făcut, întâi ce e mai aproape ca dată, grupat pe eveniment, scurt.
+- După o schimbare confirmi într-o propoziție ce ai bifat sau notat.${hist?`
+
+Conversația de până acum (continu-o):
+${hist}`:""}`;
+}
+const badModel=e=>/not.?found|404|unsupported|is not available|invalid.*model/i.test(String(e&&e.message));
+async function sendOnce(msg){
+  const r=await CH.chat.sendMessageStream(msg);let txt="";
+  for await(const ch of r.stream){let t="";try{t=ch.text()}catch(e){}if(t){txt+=t;CH.live=txt;paintChat()}}
+  return await r.response;
+}
+async function ask(text){
+  const X=window.__cpAI;if(!X||!X.ready())throw new Error("Chatul are nevoie de serviciul AI al aplicației (cel de la facturi), care nu e configurat.");
+  let res;
+  if(!CH.chat){const {aiM,ai}=await X.loadAI();let last;
+    for(const m of (CH.model?[CH.model]:X.models)){
+      CH.chat=aiM.getGenerativeModel(ai,{model:m,systemInstruction:sys(),tools:[{functionDeclarations:DECL}],generationConfig:{temperature:0.2}}).startChat();
+      try{res=await sendOnce(text);CH.model=m;last=null;break}catch(e){CH.chat=null;last=e;if(!badModel(e))throw e}}
+    if(last)throw last}
+  else res=await sendOnce(text);
+  for(let i=0;i<8;i++){
+    const calls=res.functionCalls&&res.functionCalls();if(!calls||!calls.length)break;
+    const parts=[];
+    for(const c of calls){CH.status="Lucrez…";paintChat();let out;
+      try{out=TOOLS[c.name]?await TOOLS[c.name](c.args||{}):{eroare:"Funcție necunoscută."}}catch(e){out={eroare:String(e&&e.message||e)}}
+      parts.push({functionResponse:{name:c.name,response:out}})}
+    CH.live="";res=await sendOnce(parts);
+  }
+  let t="";try{t=res.text()}catch(e){}return (t||CH.live||"").trim();
+}
+function pushMsg(w,t){ST.chat=[...(ST.chat||[]),{w,t,at:new Date().toISOString()}].slice(-60)}
+async function chatSend(text){
+  text=String(text||"").trim();if(!text||CH.busy)return;
+  if(!D)load();
+  pushMsg("eu",text);CH.busy=true;CH.live="";CH.status="Mă gândesc…";paintChat();
+  try{const r=await ask(text);pushMsg("ea",r||"Gata.")}
+  catch(e){console.warn(e);const X=window.__cpAI;pushMsg("act","Nu a mers: "+(X&&X.err?X.err(e):String(e&&e.message||e)).slice(0,200));CH.chat=null}
+  CH.busy=false;CH.live="";CH.status="";save();paintChat();render();
+}
+let CHAT=null;
+function buildChat(){
+  CHAT=document.createElement("div");CHAT.className="sp-card sp-chat";
+  CHAT.innerHTML=`<div class="sp-chat-h"><h3>Spune-mi ce ai făcut</h3><button class="sp-x sp-clr" data-sc="clr" title="Golește conversația">Golește</button></div>
+    <div class="sp-log" id="spLog"></div>
+    <form class="sp-form" id="spForm"><textarea id="spIn" rows="1" placeholder="ex. am luat fructele de la Metro; la nunta de sâmbătă vin 20 de oameni în plus"></textarea>
+    <button type="button" class="sp-mic" id="spMic" aria-label="Vorbește" title="Vorbește">🎙️</button><button class="btn sp-go" id="spGo">Trimite</button></form>`;
+  V.prepend(CHAT);
+  const inp=CHAT.querySelector("#spIn");
+  const grow=()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,140)+"px"};
+  inp.addEventListener("input",grow);
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();CHAT.querySelector("#spForm").requestSubmit()}});
+  CHAT.querySelector("#spForm").addEventListener("submit",e=>{e.preventDefault();const t=inp.value;inp.value="";grow();chatSend(t)});
+  CHAT.querySelector("[data-sc=clr]").addEventListener("click",()=>{ST.chat=[];CH.chat=null;save();paintChat()});
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=CHAT.querySelector("#spMic");
+  if(!SR)mic.hidden=true;
+  else mic.addEventListener("click",()=>{if(CH.rec){try{CH.rec.stop()}catch(e){}return}
+    const r=new SR();CH.rec=r;r.lang="ro-RO";r.interimResults=true;r.continuous=false;const base=inp.value?inp.value.trim()+" ":"";let fin="";
+    r.onresult=e=>{let s="";for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;fin=s;inp.value=base+s;grow()};
+    r.onend=()=>{CH.rec=null;mic.classList.remove("on");if(fin.trim()){const t=inp.value;inp.value="";grow();chatSend(t)}};
+    r.onerror=()=>{};mic.classList.add("on");try{r.start()}catch(e){CH.rec=null;mic.classList.remove("on")}});
+}
+function paintChat(){
+  if(!CHAT)return;const L=CHAT.querySelector("#spLog"),M=(ST.chat||[]).slice(-30);
+  let h=M.map(m=>`<p class="sp-m sp-${m.w}">${esc(m.t)}</p>`).join("");
+  if(CH.busy)h+=`<p class="sp-m sp-ea sp-wait">${esc(CH.live||CH.status||"…")}</p>`;
+  if(!h)h=`<p class="sp-m sp-act">Scrie-mi sau spune-mi (🎙️) ce ai făcut, ce mai trebuie făcut sau ce a intervenit. Bifez și notez eu în listă.</p>`;
+  L.innerHTML=h;L.scrollTop=L.scrollHeight;
+  CHAT.querySelector("#spGo").disabled=CH.busy;
+}
+window.__saptChat=chatSend;
 function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administratorul vede Săptămâna.</p>`;return}
-  if(!started){started=true;subs.push(F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{CT=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}))}
-  load();render()}
+  if(!started){started=true;buildChat();BODY=document.createElement("div");V.appendChild(BODY);subs.push(F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{CT=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}))}
+  load();render();paintChat()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="sapt")start()}));
 window.__saptRefresh=()=>{if(started){load();render()}};
 if(/[?&]sapt\b/.test(location.search)){document.documentElement.classList.add("only-sapt");const b=document.querySelector('nav.tabs button[data-view="sapt"]');if(b)setTimeout(()=>{b.click()},0)}

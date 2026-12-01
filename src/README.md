@@ -18,7 +18,7 @@ Firebase (`boot.js`) și produce `index.html`, care se copiază în rădăcina r
 |---|---|
 | `base.html` | Rețetarul și evenimentele (baza aplicației) |
 | `boot.js` | Conectarea la Firebase, autentificarea, salvarea și arhiva săptămânilor |
-| `sapt.js` (+ `saptp.py`) | **Săptămâna**: pașii pentru evenimentele din fișa săptămânii (contract, meniu, echipă, bar, transport, print, WhatsApp, marfă, retur, diferență, mulțumire) cu bife automate din aplicație și manuale (`privat/sapt-<fișă>`), lista pentru Metro. Separat: `index.html?sapt#k=…` |
+| `sapt.js` (+ `saptp.py`) | **Săptămâna**: pașii pentru evenimentele din fișa săptămânii (contract, meniu, echipă, bar, transport, print, WhatsApp, marfă, retur, diferență, mulțumire) cu bife automate din aplicație și manuale (`privat/sapt-<fișă>`), lista pentru Metro; chatul „Spune-mi ce ai făcut” (Gemini, bifează, adaugă pași, notează ce a intervenit; conversația în același document). Separat: `index.html?sapt#k=…` |
 | `stoc.js`, `stoc.css` | **Stoc și comandă** (singurul ecran): evenimentele bifate din fișă dau necesarul, Paul numără depozitul („Am”, salvat în `privat/numarare`, cu „Tot depozitul” și „Numărătoare de la zero”), diferența devine comanda la furnizor (Excel/WhatsApp doar alcool, apă, sucuri). Stocul ținut din facturi/ieșiri (codul vechi `totals`, `viewList`) nu mai e folosit în interfață și nu se mai scrie automat. |
 | `cons.js` | Consumația și Excelul de consum pe eveniment |
 | `evnou.js` | „Eveniment nou”, editarea fișei, săptămâni anterioare |
