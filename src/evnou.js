@@ -534,3 +534,69 @@ async function ncClick(t){
     return true}
   return true;
 }
+
+/* ---------- Împarte în baruri: același eveniment, mai multe baruri, câte o fișă pe bar ----------
+   Coloana evenimentului devine „BAR 1”, iar barurile 2…N se adaugă la sfârșit (înainte de TOTAL), ca să nu se mute
+   coloanele celorlalte evenimente (bifele, returul și QR-urile lor rămân la locul lor).
+   Marfa și persoanele se împart egal, rotunjit în sus; echipa se împarte pe rând; data, ora, transportul și mențiunile se copiază. */
+const enSplitUp=(v,n)=>{const p=v/n;return Number.isInteger(v)?Math.ceil(p-1e-9):Math.ceil(p*2-1e-9)/2};
+function enSplitAOA(aoa,col,n){
+  const A=aoa.map(r=>(r||[]).slice()),hdr=A[0];
+  let tcol=hdr.findIndex((v,i)=>i>0&&norm(v)==="TOTAL");
+  const width=Math.max(...A.map(r=>r.length),col+1);
+  A.forEach(r=>{while(r.length<width)r.push(null)});
+  const at=tcol>0?tcol:width,base=String(hdr[col]).trim().replace(/\s*·?\s*BAR\s*\d+\s*$/i,"");
+  const cols=[col];for(let k=1;k<n;k++)cols.push(at+k-1);
+  A.forEach(r=>r.splice(at,0,...new Array(n-1).fill(null)));
+  if(tcol>0)tcol+=n-1;
+  let inNotes=false;
+  A.forEach((r,i)=>{
+    const v=r[col],put=f=>cols.forEach((c,k)=>{r[c]=f(k)});
+    if(i===0){put(k=>`${base} · BAR ${k+1}`.toUpperCase());return}
+    const L=norm(r[0]);
+    if(blank(r[0])){if(inNotes)put(()=>v);return}
+    inNotes=false;
+    if(blank(v))return;
+    if(L.startsWith("NR PERSOANE")||L==="PERSOANE"){const p=typeof v==="number"?v:parseFloat(String(v).replace(",","."));if(p>0)put(()=>Math.ceil(p/n-1e-9));else put(()=>v);return}
+    if(L.startsWith("ECHIPA")){const T=String(v).split(/[\s,;\/+]+/).filter(Boolean);put(k=>T.filter((x,j)=>j%n===k).join(" ")||null);return}
+    if(L.startsWith("MENTIUNI")){inNotes=true;put(()=>v);return}
+    if(L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="ORA"||L.startsWith("ORA ")||L.startsWith("TRANSPORT")){put(()=>v);return}
+    if(typeof v==="number"){put(()=>enSplitUp(v,n))}
+    else{const m=String(v).trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+      if(m){const q=enSplitUp(parseFloat(m[1].replace(",",".")),n);put(()=>m[2]?`${String(q).replace(".",",")} ${m[2]}`:q)}else put(()=>v)}
+    if(tcol>0){const ev=hdr.map((h,c)=>c).filter(c=>c>0&&c!==tcol&&!blank(A[0][c]));const nums=ev.map(c=>r[c]).filter(x=>typeof x==="number");
+      if(nums.length&&(typeof r[tcol]==="number"||blank(r[tcol])))r[tcol]=Math.round(nums.reduce((a,b)=>a+b,0)*100)/100}
+  });
+  return A;
+}
+let SPL=null;
+function enSplitBox(){
+  const e=D&&D.events.find(x=>x.col===SPL.col);if(!e)return "";
+  return `<div class="en-split" id="enSplit"><p><b>Împarte „${esc(e.name)}” în baruri separate</b></p>
+    <p class="ev-file">Fac câte o fișă pe bar: ${esc(e.name)} · Bar 1, Bar 2… Marfa și persoanele se împart egal (rotunjit în sus), echipa pe rând${e.team.length?` (${e.team.length} oameni)`:""}; data, ora, transportul și mențiunile se copiază. Le ajustezi apoi fiecare cu „Modifică fișa”.</p>
+    <div class="ci-wk">${[2,3,4,5,6].map(k=>`<button type="button" class="en-day${SPL.n===k?" on":""}" data-spl="n" data-k="${k}">${k} baruri</button>`).join("")}</div>
+    ${SPL.msg?`<p class="ev-alert">${esc(SPL.msg)}</p>`:""}
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0"><button type="button" class="btn" data-spl="go">Împarte în ${SPL.n} fișe</button><button type="button" class="btn" data-spl="no">Renunță</button></p></div>`;
+}
+const _enEditBtn0=enEditBtn;
+enEditBtn=function(e){const h=_enEditBtn0(e).replace(/<\/p>\s*$/,`<button class="btn" type="button" data-splopen="${e.col}">Împarte în baruri</button></p>`);
+  return h+(SPL&&SPL.col===e.col?enSplitBox():"")};
+async function enSplitGo(btn){
+  const e=D&&D.events.find(x=>x.col===SPL.col);if(!e||!EVD)return;
+  let next;try{next={fileName:EVD.fileName,aoa:enSplitAOA(EVD.aoa,e.col,SPL.n)};parseAOA(next.aoa,next.fileName)}catch(err){SPL.msg="Nu am putut împărți fișa: "+(err.message||"");render();return}
+  btn.disabled=true;btn.textContent="Se salvează…";
+  const a=await artReady,msg=`„${e.name}” e împărțit în ${SPL.n} fișe, câte una pe bar.`;
+  const done=()=>{SPL=null;EVD=next;loadData();route="ziua";store.set("evroute",route);render()};
+  if(!a||readOnly){store.set("events",next);done();toast("Salvat doar în acest browser.");return}
+  sess.set("open","");sess.set("okmsg",msg);
+  try{await a.publish(buildHTML(R,next));done();toast(msg);if(window.__stocRefresh)window.__stocRefresh();if(window.__saptRefresh)window.__saptRefresh()}
+  catch(err){sess.set("open",null);sess.set("okmsg",null);SPL.msg=err&&(err.code==="not_writer"||err.code==="not_granted")?"Doar administratorul poate salva evenimente.":"Salvarea nu a reușit. Verifică internetul și încearcă din nou.";render()}
+}
+document.addEventListener("click",ev=>{
+  const o=ev.target.closest("[data-splopen]");if(o){SPL={col:+o.dataset.splopen,n:4,msg:""};render();const b=$("#enSplit");if(b)b.scrollIntoView({block:"nearest"});return}
+  const b=ev.target.closest("[data-spl]");if(!b||!SPL)return;
+  if(b.dataset.spl==="n"){SPL.n=+b.dataset.k;render();return}
+  if(b.dataset.spl==="no"){SPL=null;render();return}
+  if(b.dataset.spl==="go")enSplitGo(b);
+});
+window.__enSplitAOA=enSplitAOA;

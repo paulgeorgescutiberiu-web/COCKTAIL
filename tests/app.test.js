@@ -420,3 +420,28 @@ test("Săptămâna: pașii pe evenimente, bife automate și manuale, lista Metro
   assert.match(await page.$eval("#v-sapt", e => e.innerText), /\d+%/);
   assert.deepEqual(errors, []);
 });
+
+test("Împarte în baruri: o fișă devine N fișe, marfa și echipa împărțite, celelalte evenimente rămân pe loc", async () => {
+  // funcția pură: 2 evenimente + TOTAL
+  const out = await page.evaluate(() => window.__enSplitAOA([
+    ["", "E.ON", "BOTEZ", "TOTAL"], ["DATA", "04.12.2026", "04.12.2026", null], ["NR PERSOANE", 400, 60, null],
+    ["ECHIPA", "Andra, Mihai, Ion, Vlad", "Dan", null], ["VODKA 1L", 7, 2, 9], ["LIME KG", 2.5, 1, 3.5], ["MENTIUNI SPECIALE", "- banner", null, null]], 1, 4));
+  assert.deepEqual(out[0], ["", "E.ON · BAR 1", "BOTEZ", "E.ON · BAR 2", "E.ON · BAR 3", "E.ON · BAR 4", "TOTAL"]);
+  assert.deepEqual(out[2].slice(1, 6), [100, 60, 100, 100, 100]);
+  assert.deepEqual(out[3].slice(1, 6), ["Andra", "Dan", "Mihai", "Ion", "Vlad"]);
+  assert.deepEqual(out[4], ["VODKA 1L", 2, 2, 2, 2, 2, 10]);
+  assert.deepEqual(out[5].slice(1, 6), [1, 1, 1, 1, 1]);
+  assert.equal(out[6][5], "- banner");
+  // din aplicație
+  await tab("evenimente");
+  const before = await page.evaluate(() => window.__cp.evd().aoa[0].length);
+  await page.click(".ev-trow >> nth=0");
+  await page.click("[data-splopen]");
+  await page.click('[data-spl="n"][data-k="2"]');
+  await page.click('[data-spl="go"]');
+  await page.waitForFunction(n => window.__cp.evd().aoa[0].length === n + 1, before, { timeout: 8000 });
+  const hdr = await page.evaluate(() => window.__cp.evd().aoa[0]);
+  assert.ok(hdr.some(h => /· BAR 1$/.test(h)) && hdr.some(h => /· BAR 2$/.test(h)), hdr.join("|"));
+  assert.equal(hdr[2], "BOTEZ IONESCU", "evenimentul de alături nu trebuie să se mute");
+  assert.deepEqual(errors, []);
+});
