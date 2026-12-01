@@ -14,8 +14,9 @@ const link=c=>BAR_URL+"?e="+encodeURIComponent(c);
 
 /* ---------- sincronizarea paginii publice (doar administratorul) ---------- */
 let CT=[],FIRMA={},lastSig="",SCANS={},LEADS=[],LEADS_OK=false,SABL={};
-function menuAll(){let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
-  return R0.filter(r=>r.sec!=="").map(r=>({id:r.id,name:r.name,zero:!!r.zero,sec:r.sec||(r.zero?"zero":"cls"),gust:r.gust||"",desc:r.desc||"",
+function menuAll(extra){let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
+  const X=new Set(extra||[]);
+  return R0.filter(r=>r.sec!==""||X.has(r.id)).map(r=>({id:r.id,name:r.name,zero:!!r.zero,sec:r.sec||(r.zero?"zero":"cls"),gust:r.gust||"",desc:r.desc||"",
     ing:r.ingM?r.ingM.split(/\s*,\s*/).filter(Boolean):(r.ing||[]).map(i=>i.n).filter(Boolean).slice(0,5)}))}
 const nrm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9 ]+/g," ").split(/\s+/).filter(w=>w.length>2);
 function matchContract(e,D){
@@ -29,10 +30,12 @@ function matchContract(e,D){
 }
 function buildInfo(){
   const D=curD(),ev={};
-  if(D)D.events.forEach(e=>{const c=matchContract(e,D),m=c&&c.portalResp&&Array.isArray(c.portalResp.menuIds)&&c.portalResp.menuIds.length?c.portalResp.menuIds:null;
-    ev[code(e,D)]={n:titleCase(e.name),d:iso(evDate(e,D)),menu:m}});
+  let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
+  const nn=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().trim(),fis=e=>(e.menu||[]).map(n=>(R0.find(r=>nn(r.name)===nn(n)||nn(r.id)===nn(n))||{}).id).filter(Boolean),extra=new Set();
+  if(D)D.events.forEach(e=>{const f=fis(e),c=matchContract(e,D),m=f.length?f:c&&c.portalResp&&Array.isArray(c.portalResp.menuIds)&&c.portalResp.menuIds.length?c.portalResp.menuIds:null;
+    f.forEach(id=>extra.add(id));ev[code(e,D)]={n:titleCase(e.name),d:iso(evDate(e,D)),menu:m}});
   const L={};if(FIRMA.leadHook)L.hook=FIRMA.leadHook;if(FIRMA.reviewUrl)L.review=FIRMA.reviewUrl;if(FIRMA.igUrl)L.ig=FIRMA.igUrl;if(FIRMA.fbUrl)L.fb=FIRMA.fbUrl;
-  return {menu:menuAll(),ev,links:L};
+  return {menu:menuAll([...extra]),ev,links:L};
 }
 async function sync(){
   if(!F.isAdmin)return;

@@ -728,6 +728,7 @@ function parseAOA(aoa,fileName){
     if(L==="ORA"||L.startsWith("ORA ")){events.forEach(e=>e.time=fmtTime(row[e.col]));continue}
     if(L.startsWith("ECHIPA")){events.forEach(e=>{if(!blank(row[e.col]))e.team=String(row[e.col]).split(/[\s,;\/+]+/).filter(Boolean).map(capL)});continue}
     if(L.startsWith("TRANSPORT")){events.forEach(e=>{if(!blank(row[e.col]))e.transport=capL(row[e.col])});continue}
+    if(L.startsWith("MENIU SERII")){events.forEach(e=>{if(!blank(row[e.col]))e.menu=String(row[e.col]).split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean)});continue}
     if(L.startsWith("MENTIUNI")){inNotes=true;events.forEach(e=>{if(!blank(row[e.col]))e.notesRaw.push(String(row[e.col]).trim())});continue}
     const known=KNOWN[L],key="i"+r+"_"+L.replace(/[^A-Z0-9]/g,"");
     const it={key,label:known?known[0]:capL(label),cat:known?known[1]:"altele",excelTotal:totalCol>=0?row[totalCol]:null};
@@ -990,11 +991,13 @@ function viewEvent(e){
   const G=groups(e),all=G.flatMap(g=>g.rows),done=all.filter(r=>isChecked(e.id,r.k)).length;
   const idx=D.events.indexOf(e),prev=D.events[idx-1],next=D.events[idx+1];
   const masa=D.items.find(it=>norm(it.label)==="MASA"),noMasa=masa&&e.values[masa.key]&&norm(e.values[masa.key].v)==="NU";
-  const noteRecs=R.filter(r=>e.notes.some(n=>norm(n).includes(norm(r.name))));
+  const noteRecs=R.filter(r=>e.notes.some(n=>norm(n).includes(norm(r.name)))&&!(e.menu||[]).some(m=>norm(m)===norm(r.name)));
+  const menuRecs=(e.menu||[]).map(m=>({m,r:R.find(r=>norm(r.name)===norm(m)||norm(r.id)===norm(m))}));
   const fact=(k,v,miss)=>`<div class="ev-fact"><div class="k">${k}</div><div class="v ${v?"":"missing"}">${v?esc(v):miss}</div></div>`;
   let h=`<div style="--c:var(${e.c})"><section class="ev-hero"><h2>${esc(e.name)}</h2><div class="ev-facts">
     ${fact("Începe la",e.time,"Ora lipsește")}${fact("Persoane",e.persons,"Lipsește")}${fact("Transport",e.transport,"Lipsește")}
     <div class="ev-fact"><div class="k">Echipa</div>${e.team.length?`<div class="ev-team">${e.team.map(n=>`<span class="ev-chip">${esc(n)}</span>`).join("")}</div>`:`<div class="v missing">Lipsește</div>`}</div></div>
+    ${menuRecs.length?`<div class="ev-note ev-menu"><div class="k">Meniul serii · ${menuRecs.length} cocktailuri</div><p>${menuRecs.map(x=>x.r?`<button class="ev-rec" data-rec="${esc(x.r.id)}">${esc(x.r.name)}</button>`:`<span class="ev-chip">${esc(x.m)}</span>`).join(" ")}</p></div>`:""}
     ${e.notes.length?`<div class="ev-note"><div class="k">Mențiuni speciale</div>${e.notes.map(n=>`<p>${esc(n)}</p>`).join("")}${noteRecs.map(r=>`<button class="ev-rec" data-rec="${esc(r.id)}">Rețetă ${esc(r.name)}</button> `).join("")}</div>`:""}
     ${noMasa?`<div class="ev-note"><div class="k">Atenție</div><p>Fără masă</p></div>`:""}</section>`;
   h+=segHTML();

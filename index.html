@@ -598,6 +598,7 @@ html.only-sapt nav.tabs{display:none!important}
 .sp-form{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.sp-form textarea{flex:1;resize:none;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;min-height:44px}
 .sp-mic{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;width:44px;height:44px;font-size:1.2rem;cursor:pointer;flex:none}.sp-mic.on{background:#A3321F;border-color:#A3321F}
 .sp-go{height:44px;flex:none}
+.en-mn{display:flex;flex-wrap:wrap;gap:6px}.ev-menu .ev-rec{margin:0 4px 6px 0}
 .en-split{margin:4px 0 14px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}.en-split p{margin:0 0 8px}
 .tabs [role=tab]{position:relative}
 .rz-s{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;cursor:pointer;padding:2px 0;list-style:none}.rz-s::-webkit-details-marker{display:none}
@@ -1369,6 +1370,7 @@ function parseAOA(aoa,fileName){
     if(L==="ORA"||L.startsWith("ORA ")){events.forEach(e=>e.time=fmtTime(row[e.col]));continue}
     if(L.startsWith("ECHIPA")){events.forEach(e=>{if(!blank(row[e.col]))e.team=String(row[e.col]).split(/[\s,;\/+]+/).filter(Boolean).map(capL)});continue}
     if(L.startsWith("TRANSPORT")){events.forEach(e=>{if(!blank(row[e.col]))e.transport=capL(row[e.col])});continue}
+    if(L.startsWith("MENIU SERII")){events.forEach(e=>{if(!blank(row[e.col]))e.menu=String(row[e.col]).split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean)});continue}
     if(L.startsWith("MENTIUNI")){inNotes=true;events.forEach(e=>{if(!blank(row[e.col]))e.notesRaw.push(String(row[e.col]).trim())});continue}
     const known=KNOWN[L],key="i"+r+"_"+L.replace(/[^A-Z0-9]/g,"");
     const it={key,excelLabel:L,label:known?known[0]:capL(label),cat:known?known[1]:"altele",excelTotal:totalCol>=0?row[totalCol]:null};
@@ -1694,11 +1696,13 @@ function viewEvent(e){
   const G=groups(e),all=G.flatMap(g=>g.rows),done=all.filter(r=>isChecked(e.id,r.k)).length;
   const idx=D.events.indexOf(e),prev=D.events[idx-1],next=D.events[idx+1];
   const masa=D.items.find(it=>norm(it.label)==="MASA"),noMasa=masa&&e.values[masa.key]&&norm(e.values[masa.key].v)==="NU";
-  const noteRecs=R.filter(r=>e.notes.some(n=>norm(n).includes(norm(r.name))));
+  const noteRecs=R.filter(r=>e.notes.some(n=>norm(n).includes(norm(r.name)))&&!(e.menu||[]).some(m=>norm(m)===norm(r.name)));
+  const menuRecs=(e.menu||[]).map(m=>({m,r:R.find(r=>norm(r.name)===norm(m)||norm(r.id)===norm(m))}));
   const fact=(k,v,miss)=>`<div class="ev-fact"><div class="k">${k}</div><div class="v ${v?"":"missing"}">${v?esc(v):miss}</div></div>`;
   let h=`<div style="--c:var(${e.c})"><section class="ev-hero"><h2>${esc(e.name)}</h2><div class="ev-facts">
     ${D.hasDate||D.days.length?fact("Data",e.date?dLong(e.date):"",e.dateRaw?"Data neclară: "+esc(e.dateRaw):"Data lipsește"):""}${fact("Începe la",e.time,"Ora lipsește")}${fact("Persoane",e.persons,"Lipsește")}${fact("Transport",e.transport,"Lipsește")}
     <div class="ev-fact"><div class="k">Echipa</div>${e.team.length?`<div class="ev-team">${e.team.map(n=>`<span class="ev-chip">${esc(n)}</span>`).join("")}</div>`:`<div class="v missing">Lipsește</div>`}</div></div>
+    ${menuRecs.length?`<div class="ev-note ev-menu"><div class="k">Meniul serii · ${menuRecs.length} cocktailuri</div><p>${menuRecs.map(x=>x.r?`<button class="ev-rec" data-rec="${esc(x.r.id)}">${esc(x.r.name)}</button>`:`<span class="ev-chip">${esc(x.m)}</span>`).join(" ")}</p></div>`:""}
     ${e.notes.length?`<div class="ev-note"><div class="k">Mențiuni speciale</div>${e.notes.map(n=>`<p>${esc(n)}</p>`).join("")}${noteRecs.map(r=>`<button class="ev-rec" data-rec="${esc(r.id)}">Rețetă ${esc(r.name)}</button> `).join("")}</div>`:""}
     ${noMasa?`<div class="ev-note"><div class="k">Atenție</div><p>Fără masă</p></div>`:""}</section>`;
   h+=enEditBtn(e)+segHTML();
@@ -1953,9 +1957,12 @@ async function savePrices(sv){grabPrices();sv.disabled=true;sv.textContent="Se s
 window.__cx={loadPrices,loadExcelJS,buildRows,dKey,getD:()=>D};
 /* ---------- Eveniment nou / modificare fișă, direct în aplicație ---------- */
 let EN=null;
-const EN_META=["NR PERSOANE","DATA","ORA INCEPERE","ECHIPA","TRANSPORT","MENTIUNI SPECIALE"];
+const EN_META=["NR PERSOANE","DATA","ORA INCEPERE","ECHIPA","TRANSPORT","MENIU SERII","MENTIUNI SPECIALE"];
+/* Meniul serii: cocktailurile evenimentului, scrise pe rândul „MENIU SERII” din fișă (le văd barmanii și apar pe QR) */
+const enMenuIdsFrom=v=>{if(blank(v))return [];const R0=enRecipes();return String(v).split(/\s*[,;]\s*/).map(n=>{const k=norm(n);const r=R0.find(x=>norm(x.name)===k||norm(x.id)===k);return r&&r.id}).filter(Boolean)};
+const enMenuRow=A=>A.findIndex((r,i)=>i>0&&r&&!blank(r[0])&&norm(r[0]).startsWith("MENIU SERII"));
 const EN_STD_NEW=["BITTER ANGOSTURA","CONDIMENT TAJIN"];   // adăugate în fișa standard (nov. 2026)
-const enIsMeta=L=>L.startsWith("NR PERSOANE")||L==="PERSOANE"||L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="ORA"||L.startsWith("ORA ")||L.startsWith("ECHIPA")||L.startsWith("TRANSPORT")||L.startsWith("MENTIUNI");
+const enIsMeta=L=>L.startsWith("NR PERSOANE")||L==="PERSOANE"||L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="ORA"||L.startsWith("ORA ")||L.startsWith("ECHIPA")||L.startsWith("TRANSPORT")||L.startsWith("MENTIUNI")||L.startsWith("MENIU SERII");
 const enISO=d=>d?dKey(d):"";
 function enTemplateRows(){
   if(EVD&&EVD.aoa&&EVD.aoa.length>1){
@@ -1985,6 +1992,7 @@ function enStart(pre){
     rows.forEach(x=>{const v=A[x.r]&&A[x.r][c];if(!blank(v))vals[x.L]=String(v)});
   }
   EN={col:pre.col??null,nume:pre.nume||"",data:pre.data||"",ora:pre.ora||"",pers:pre.pers||"",echipa:pre.echipa||"",transport:pre.transport||"",note:pre.note||"",rows,vals,target,msg:"",from:pre.from||"",del:[],menuIds:Array.isArray(pre.menuIds)&&pre.menuIds.length?pre.menuIds.slice():null};
+  if(pre.col!=null&&EVD){const mr=enMenuRow(EVD.aoa);EN.menu=mr>0?enMenuIdsFrom(EVD.aoa[mr][pre.col]):[]}
   if(EN.col==null)EN.target=(D&&EVD)?"append":"new";
   route="nou";render();const v=$("#evView");if(v)v.scrollIntoView({block:"start"});
   if(pre.auto&&EN.pers&&D)enAuto();
@@ -2020,6 +2028,12 @@ function viewNou(){
     h+=`<div class="en-tg"><label><input type="radio" name="enT" value="append"${e.target==="append"?" checked":""}> Adaug la săptămâna încărcată acum (${esc(ttl)}, ${D.events.length} ${D.events.length===1?"eveniment":"evenimente"})</label>
       <label><input type="radio" name="enT" value="new"${e.target==="new"?" checked":""}> Încep o săptămână nouă cu acest eveniment <small>(săptămâna de acum se mută în „Săptămâni anterioare”)</small></label></div>`;
   }
+  if(!Array.isArray(e.menu))e.menu=e.menuIds?e.menuIds.slice():[];
+  {const R0=enRecipes().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ro")),S=new Set(e.menu);
+    h+=`<h2 class="ev-h2">Meniul serii <span class="cnt">${e.menu.length?e.menu.length+" cocktailuri":"neales"}</span></h2>
+    <p class="ev-file">Cocktailurile acestui eveniment. Barmanii le văd în fișă, cu rețetele, și apar pe QR-ul de la bar. Un cocktail special care nu e în listă îl adaugi întâi în Rețetar.</p>
+    <div class="en-mn">${R0.map(r=>`<button type="button" class="en-day${S.has(r.id)?" on":""}" data-enact="mtog" data-id="${esc(r.id)}">${esc(r.name)}${r.zero?" · 0%":""}</button>`).join("")}</div>
+    ${e.menu.length?`<p class="ev-file" style="margin-top:6px">${e.menuIds?"":`<button type="button" class="btn" data-enact="mcalc">Calculează premixurile după meniu</button> `}<button type="button" class="btn" data-enact="mclr">Golește meniul</button></p>`:""}`}
   if(e.menuIds){const R0=enRecipes(),nm=e.menuIds.map(id=>(R0.find(r=>r.id===id)||{}).name).filter(Boolean);
     h+=`<div class="ev-ok en-menu"><b>Meniul ales de client:</b> ${esc(nm.join(", "))}. Premixurile și alcoolul de bază se calculează după el: cele din cocktailurile alese primesc mai mult, celelalte 0. <button type="button" class="btn" data-enact="nomenu">Calculează pentru tot meniul</button></div>`}
   h+=`<div class="en-acts"><button class="btn" type="button" data-enact="auto">Completează cantitățile după numărul de persoane</button></div>
@@ -2046,7 +2060,7 @@ function enCell(L,v){
 }
 function enBuild(){
   const e=EN,name=e.nume.toUpperCase(),d=e.data?new Date(e.data+"T00:00:00"):null;
-  const pers=e.pers?enCell("",e.pers):null,meta={"NR PERSOANE":pers,"DATA":d?`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`:null,"ORA INCEPERE":e.ora||null,"ECHIPA":e.echipa||null,"TRANSPORT":e.transport||null,"MENTIUNI SPECIALE":e.note?e.note.replace(/\s*\n+\s*/g," "):null};
+  const pers=e.pers?enCell("",e.pers):null,meta={"NR PERSOANE":pers,"DATA":d?`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`:null,"ORA INCEPERE":e.ora||null,"ECHIPA":e.echipa||null,"TRANSPORT":e.transport||null,"MENIU SERII":(e.menu||[]).length?(()=>{const R0=enRecipes();return e.menu.map(id=>(R0.find(r=>r.id===id)||{}).name).filter(Boolean).join(", ")})():null,"MENTIUNI SPECIALE":e.note?e.note.replace(/\s*\n+\s*/g," "):null};
   if(e.target==="new"||!EVD||!EVD.aoa){
     const rows=e.rows.filter(x=>!e.del.includes(x.L)),aoa=[["SPECIFICAȚII / ARTICOLE",name]];
     EN_META.forEach(L=>aoa.push([L,meta[L]]));
@@ -2064,7 +2078,7 @@ function enBuild(){
   A.forEach(r=>{while(r.length<=col)r.push(null)});
   A[0][col]=name;
   const findRow=test=>A.findIndex((r,i)=>i>0&&!blank(r[0])&&test(norm(r[0])));
-  const metaTest={"NR PERSOANE":L=>L.startsWith("NR PERSOANE")||L==="PERSOANE","DATA":L=>L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="DATA EVENIMENT","ORA INCEPERE":L=>L==="ORA"||L.startsWith("ORA "),"ECHIPA":L=>L.startsWith("ECHIPA"),"TRANSPORT":L=>L.startsWith("TRANSPORT"),"MENTIUNI SPECIALE":L=>L.startsWith("MENTIUNI")};
+  const metaTest={"NR PERSOANE":L=>L.startsWith("NR PERSOANE")||L==="PERSOANE","DATA":L=>L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="DATA EVENIMENT","ORA INCEPERE":L=>L==="ORA"||L.startsWith("ORA "),"ECHIPA":L=>L.startsWith("ECHIPA"),"TRANSPORT":L=>L.startsWith("TRANSPORT"),"MENIU SERII":L=>L.startsWith("MENIU SERII"),"MENTIUNI SPECIALE":L=>L.startsWith("MENTIUNI")};
   EN_META.forEach(L=>{let r=findRow(metaTest[L]);
     if(r<0){if(blank(meta[L]))return;const nr=new Array(A[0].length).fill(null);nr[0]=L;
       if(L==="DATA"&&D&&D.title.date){const td=D.title.date,ts=`${String(td.getDate()).padStart(2,"0")}.${String(td.getMonth()+1).padStart(2,"0")}.${td.getFullYear()}`;D.events.forEach(ev=>{if(ev.col!==col)nr[ev.col]=ts})}
@@ -2110,6 +2124,9 @@ function enClick(t){
   if(a==="auto"){enAuto();return true}
   if(a==="team"){enGrab();const n=b.dataset.n,cur=String(EN.echipa||"").split(/[\s,;\/+]+/).filter(Boolean);if(!cur.some(x=>norm(x)===norm(n)))cur.push(n);EN.echipa=cur.join(" ");render();return true}
   if(a==="nomenu"){enGrab();EN.menuIds=null;render();return true}
+  if(a==="mtog"){enGrab();const id=b.dataset.id,m=EN.menu||[];EN.menu=m.includes(id)?m.filter(x=>x!==id):[...m,id];render();return true}
+  if(a==="mclr"){enGrab();EN.menu=[];render();return true}
+  if(a==="mcalc"){enGrab();EN.menuIds=(EN.menu||[]).slice();toast("Premixurile și alcoolul de bază se calculează acum după meniu. Apasă „Completează cantitățile” pe câmpurile goale.");render();return true}
   if(a==="del"){enGrab();const L=b.dataset.l;if(!EN.del.includes(L))EN.del.push(L);delete EN.vals[L];render();return true}
   if(a==="undel"){enGrab();EN.del=EN.del.filter(x=>x!==b.dataset.l);render();return true}
   if(a==="add"){enGrab();const c=b.dataset.c,V=$("#evView"),ni=V.querySelector(`[data-enadd-n="${c}"]`),qi=V.querySelector(`[data-enadd-q="${c}"]`);
@@ -2513,6 +2530,7 @@ function enSplitAOA(aoa,col,n){
     if(L.startsWith("NR PERSOANE")||L==="PERSOANE"){const p=typeof v==="number"?v:parseFloat(String(v).replace(",","."));if(p>0)put(()=>Math.ceil(p/n-1e-9));else put(()=>v);return}
     if(L.startsWith("ECHIPA")){const T=String(v).split(/[\s,;\/+]+/).filter(Boolean);put(k=>T.filter((x,j)=>j%n===k).join(" ")||null);return}
     if(L.startsWith("MENTIUNI")){inNotes=true;put(()=>v);return}
+    if(L.startsWith("MENIU SERII")){put(()=>v);return}
     if(L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="ORA"||L.startsWith("ORA ")||L.startsWith("TRANSPORT")){put(()=>v);return}
     if(typeof v==="number"){put(()=>enSplitUp(v,n))}
     else{const m=String(v).trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
@@ -4460,8 +4478,9 @@ const link=c=>BAR_URL+"?e="+encodeURIComponent(c);
 
 /* ---------- sincronizarea paginii publice (doar administratorul) ---------- */
 let CT=[],FIRMA={},lastSig="",SCANS={},LEADS=[],LEADS_OK=false,SABL={};
-function menuAll(){let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
-  return R0.filter(r=>r.sec!=="").map(r=>({id:r.id,name:r.name,zero:!!r.zero,sec:r.sec||(r.zero?"zero":"cls"),gust:r.gust||"",desc:r.desc||"",
+function menuAll(extra){let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
+  const X=new Set(extra||[]);
+  return R0.filter(r=>r.sec!==""||X.has(r.id)).map(r=>({id:r.id,name:r.name,zero:!!r.zero,sec:r.sec||(r.zero?"zero":"cls"),gust:r.gust||"",desc:r.desc||"",
     ing:r.ingM?r.ingM.split(/\s*,\s*/).filter(Boolean):(r.ing||[]).map(i=>i.n).filter(Boolean).slice(0,5)}))}
 const nrm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9 ]+/g," ").split(/\s+/).filter(w=>w.length>2);
 function matchContract(e,D){
@@ -4475,10 +4494,12 @@ function matchContract(e,D){
 }
 function buildInfo(){
   const D=curD(),ev={};
-  if(D)D.events.forEach(e=>{const c=matchContract(e,D),m=c&&c.portalResp&&Array.isArray(c.portalResp.menuIds)&&c.portalResp.menuIds.length?c.portalResp.menuIds:null;
-    ev[code(e,D)]={n:titleCase(e.name),d:iso(evDate(e,D)),menu:m}});
+  let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
+  const nn=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().trim(),fis=e=>(e.menu||[]).map(n=>(R0.find(r=>nn(r.name)===nn(n)||nn(r.id)===nn(n))||{}).id).filter(Boolean),extra=new Set();
+  if(D)D.events.forEach(e=>{const f=fis(e),c=matchContract(e,D),m=f.length?f:c&&c.portalResp&&Array.isArray(c.portalResp.menuIds)&&c.portalResp.menuIds.length?c.portalResp.menuIds:null;
+    f.forEach(id=>extra.add(id));ev[code(e,D)]={n:titleCase(e.name),d:iso(evDate(e,D)),menu:m}});
   const L={};if(FIRMA.leadHook)L.hook=FIRMA.leadHook;if(FIRMA.reviewUrl)L.review=FIRMA.reviewUrl;if(FIRMA.igUrl)L.ig=FIRMA.igUrl;if(FIRMA.fbUrl)L.fb=FIRMA.fbUrl;
-  return {menu:menuAll(),ev,links:L};
+  return {menu:menuAll([...extra]),ev,links:L};
 }
 async function sync(){
   if(!F.isAdmin)return;
@@ -6168,6 +6189,7 @@ function matchC(e){
 function auto(k,e,c){
   if(k==="contract"){if(!c)return null;if(c.doarMeniu)return {ok:true,why:"fără contract (doar meniu)"};
     const s=!!(c.signedId||c.signedAt),a=!!c.avansPlatit;return s&&a?{ok:true}:{ok:false,why:[s?"":"nesemnat",a?"":"avans neîncasat"].filter(Boolean).join(", ")}}
+  if(k==="meniu"&&e.menu&&e.menu.length)return {ok:true,why:`${e.menu.length} cocktailuri în fișă`};
   if(k==="meniu"){if(!c)return null;const m=c.portalResp&&c.portalResp.menuIds;return m&&m.length?{ok:true,why:`${m.length} cocktailuri`}:{ok:false,why:c.portalTok?"portal trimis, încă nu a ales":"portalul nu e trimis"}}
   if(k==="echipa")return e.team.length?{ok:true,why:e.team.join(", ")}:{ok:false,why:"nu e trecută în fișă"};
   if(k==="retur")return RET[e.id]?{ok:true}:null;

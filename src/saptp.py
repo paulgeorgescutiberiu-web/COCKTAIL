@@ -32,6 +32,7 @@ html.only-sapt nav.tabs{display:none!important}
 .sp-form{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.sp-form textarea{flex:1;resize:none;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;min-height:44px}
 .sp-mic{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;width:44px;height:44px;font-size:1.2rem;cursor:pointer;flex:none}.sp-mic.on{background:#A3321F;border-color:#A3321F}
 .sp-go{height:44px;flex:none}
+.en-mn{display:flex;flex-wrap:wrap;gap:6px}.ev-menu .ev-rec{margin:0 4px 6px 0}
 .en-split{margin:4px 0 14px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}.en-split p{margin:0 0 8px}
 </style>
 </head>""")

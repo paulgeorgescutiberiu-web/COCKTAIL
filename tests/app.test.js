@@ -445,3 +445,27 @@ test("Împarte în baruri: o fișă devine N fișe, marfa și echipa împărțit
   assert.equal(hdr[2], "BOTEZ IONESCU", "evenimentul de alături nu trebuie să se mute");
   assert.deepEqual(errors, []);
 });
+
+test("Meniul serii: se alege în fișă, îl văd barmanii și ajunge pe QR (cu tot cu cocktailurile speciale)", async () => {
+  await tab("evenimente");
+  await page.click('.ev-trow >> nth=0');
+  await page.click("[data-enedit]");
+  const ids = await page.$$eval('[data-enact="mtog"]', b => b.slice(0, 3).map(x => x.dataset.id));
+  for (const id of ids) await page.click(`[data-enact="mtog"][data-id="${id}"]`);
+  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 3);
+  await page.click('[data-enact="save"]');
+  await page.waitForFunction(() => !document.querySelector('[data-enact="mtog"]'), null, { timeout: 8000 });
+  const row = await page.evaluate(() => window.__cp.evd().aoa.find(r => /^MENIU SERII/.test(String(r[0] || ""))));
+  assert.ok(row, "lipsește rândul MENIU SERII");
+  await page.waitForSelector(".ev-menu, .ev-trow");
+  if (!(await page.$(".ev-menu"))) await page.click('.ev-trow >> nth=0');
+  await page.waitForSelector(".ev-menu");
+  assert.equal(await page.$$eval(".ev-menu [data-rec]", b => b.length), 3);
+  await page.waitForFunction(ids => { const d = window.__STORE.get("bar/info"); return d && Object.values(d.ev || {}).some(x => x.menu && x.menu.length === 3 && ids.every(i => x.menu.includes(i)))
+    && ids.every(i => d.menu.some(m => m.id === i)); }, ids, { timeout: 20000 });
+  // la redeschidere, alegerea e păstrată
+  await page.click("[data-enedit]");
+  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 3);
+  await page.click('[data-enact="cancel"]');
+  assert.deepEqual(errors, []);
+});
