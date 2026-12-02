@@ -2553,8 +2553,36 @@ function enSplitBox(){
     <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0"><button type="button" class="btn" data-spl="go">Împarte în ${SPL.n} fișe</button><button type="button" class="btn" data-spl="no">Renunță</button></p></div>`;
 }
 const _enEditBtn0=enEditBtn;
-enEditBtn=function(e){const h=_enEditBtn0(e).replace(/<\/p>\s*$/,`<button class="btn" type="button" data-splopen="${e.col}">Împarte în baruri</button></p>`);
-  return h+(SPL&&SPL.col===e.col?enSplitBox():"")};
+enEditBtn=function(e){const h=_enEditBtn0(e).replace(/<\/p>\s*$/,`<button class="btn" type="button" data-splopen="${e.col}">Împarte în baruri</button><button class="btn" type="button" data-cpyopen="${e.col}">Copiază fișa la…</button></p>`);
+  return h+(SPL&&SPL.col===e.col?enSplitBox():"")+(CPY===e.col?enCopyBox(e):"")};
+/* ---------- Copiază fișa: marfa și meniul serii ale unui eveniment, la alt eveniment din săptămână sau la unul nou ----------
+   Nu salvează nimic singur: deschide formularul evenimentului țintă completat, verifici și apeși Salvează. */
+let CPY=null;
+function enCopyBox(e){
+  const L=D.events.filter(x=>x.col!==e.col).sort((a,b)=>(a.date||0)-(b.date||0));
+  const next=L.find(x=>(x.date||0)>=(e.date||0));
+  const lbl=x=>`${esc(x.name)}${x.date instanceof Date?` · ${x.date.toLocaleDateString("ro-RO",{weekday:"short",day:"numeric",month:"short"})}`:""}`;
+  return `<div class="en-split"><p><b>Copiază marfa și meniul serii de la „${esc(e.name)}”</b></p>
+    <p class="ev-file">Se copiază cantitățile și meniul. Numele, data, ora, persoanele, echipa și mențiunile evenimentului țintă rămân ale lui. Verifici în formular și apeși Salvează.</p>
+    <div class="en-mn">${L.map(x=>`<button type="button" class="en-day${next&&x.col===next.col?" on":""}" data-cpyto="${x.col}">${lbl(x)}${next&&x.col===next.col?" · următorul":""}</button>`).join("")}
+    <button type="button" class="en-day" data-cpyto="new">+ Eveniment nou</button></div>
+    <p style="margin:10px 0 0"><button type="button" class="btn" data-cpyto="no">Renunță</button></p></div>`;
+}
+function enCopy(src,to){
+  if(!EVD)return;const A=EVD.aoa,vals={};
+  enTemplateRows().forEach(x=>{const v=A[x.r]&&A[x.r][src];if(!blank(v))vals[x.L]=String(v)});
+  const mr=enMenuRow(A),menu=mr>0&&!blank(A[mr][src])?enMenuIdsFrom(A[mr][src]):null;
+  const s=D.events.find(x=>x.col===src);CPY=null;
+  if(to==="new")enStart({});else enFromEvent(to);
+  EN.vals=vals;if(menu)EN.menu=menu;
+  EN.msg=`Am copiat marfa${menu?" și meniul serii":""} de la „${s?s.name:""}”. Verifică și apasă Salvează.`;render();toast(EN.msg);
+}
+document.addEventListener("click",ev=>{
+  const o=ev.target.closest("[data-cpyopen]");if(o){CPY=+o.dataset.cpyopen;SPL=null;render();return}
+  const b=ev.target.closest("[data-cpyto]");if(!b||CPY==null)return;
+  const t=b.dataset.cpyto;if(t==="no"){CPY=null;render();return}
+  enCopy(CPY,t==="new"?"new":+t);
+});
 async function enSplitGo(btn){
   const e=D&&D.events.find(x=>x.col===SPL.col);if(!e||!EVD)return;
   let next;try{next={fileName:EVD.fileName,aoa:enSplitAOA(EVD.aoa,e.col,SPL.n)};parseAOA(next.aoa,next.fileName)}catch(err){SPL.msg="Nu am putut împărți fișa: "+(err.message||"");render();return}

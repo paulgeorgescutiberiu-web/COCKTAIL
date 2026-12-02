@@ -478,3 +478,19 @@ test("Meniul serii: se alege în fișă, îl văd barmanii și ajunge pe QR (cu 
   await page.click('[data-enact="cancel"]');
   assert.deepEqual(errors, []);
 });
+
+test("Copiază fișa: marfa și meniul unui eveniment ajung la alt eveniment, care își păstrează numele și data", async () => {
+  await tab("evenimente");
+  await page.click('.ev-trow >> nth=0');
+  const src = await page.$eval("[data-cpyopen]", b => +b.dataset.cpyopen);
+  await page.click("[data-cpyopen]");
+  const to = await page.$eval("[data-cpyto]:not([data-cpyto=new]):not([data-cpyto=no])", b => +b.dataset.cpyto);
+  await page.click(`[data-cpyto="${to}"]`);
+  await page.waitForSelector('[data-enact="save"]');
+  await page.click('[data-enact="save"]');
+  await page.waitForFunction(() => !document.querySelector('[data-enact="save"]'), null, { timeout: 8000 });
+  const r = await page.evaluate(([s, t]) => { const A = window.__cp.evd().aoa; const items = A.filter(r => r && typeof r[s] === "number");
+    return { hdrT: A[0][t], same: items.every(r => r[t] === r[s]), n: items.length }; }, [src, to]);
+  assert.ok(r.n > 0 && r.same, JSON.stringify(r));
+  assert.deepEqual(errors, []);
+});
