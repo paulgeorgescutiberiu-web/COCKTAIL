@@ -334,7 +334,9 @@ test("Doar meniu: link fără contract, clientul alege între minim și maxim, r
   assert.equal(doc.d.menuMin, 10); assert.equal(doc.d.menuMax, 14);
   assert.equal(doc.d.pdf, null);
   const ids = doc.d.menuOpts.map(o => o.id);
-  for (const id of ["espresso-martini", "pornstar-martini", "tonic-botanic"]) assert.ok(ids.includes(id), id);
+  // meniul de la e.ON (dec. 2026): 17 cocktailuri, în ordinea de pe meniu; Espresso Martini și Tonic Botanic rămân doar în rețetar
+  assert.deepEqual(ids, ["erasmus","harmony","platon","whiskey-sour","passiflora","cuba-libre","aperol-spritz","hugo","gin-tonic","pornstar-martini","amaretto-sour","paloma","negroni","villa-lobos","socrate","green-apple","limonada-ghimbir"]);
+  assert.deepEqual(doc.d.menuOpts.filter(o => ["passiflora","amaretto-sour"].includes(o.id)).map(o => o.name), ["Pasiflora","Disaronno Sour"]);
   assert.ok(!ids.includes("kiwi-passion"), "Kiwi Passion a fost scos din meniu");
   assert.ok(ids.length > 14);
   assert.match(await page.$eval("#v-contracte", e => e.innerText), /Doar alegerea meniului, fără contract/);

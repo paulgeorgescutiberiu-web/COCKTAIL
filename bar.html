@@ -153,19 +153,22 @@ const MENU={erasmus:["Erasmus","proaspăt · picant","vodka, ghimbir, pere, lime
   harmony:["Harmony","floral · fructat","gin, lychee, lămâie, merișoare, sirop de soc","Flori de soc și lychee, ușor acrișor."],
   platon:["Platon","herbal · citric","gin, lămâie, aloe vera, grapefruit, cimbrișor","Limpede, amărui, cu un gând de cimbrișor."],
   "whiskey-sour":["Whiskey Sour","catifelat · acrișor","whiskey, migdale, portocală, lămâie, bitter","Clasicul, rescris cu migdale și portocală."],
-  passiflora:["Pornstar Cuban","tropical · dulce-acrișor","rom, fructul pasiunii, lămâie","Soare în pahar, pe ritm cubanez."],
+  passiflora:["Pasiflora","tropical · dulce-acrișor","rom, fructul pasiunii, lămâie","Soare în pahar, pe ritm cubanez."],
   hugo:["Hugo","clasic","prosecco, soc, lime, apă minerală",""],
   paloma:["Paloma","clasic","tequila, grapefruit, lime, Tajín",""],
   negroni:["Negroni","clasic","gin, Campari, vermut",""],
   "aperol-spritz":["Aperol Spritz","clasic","Aperol, prosecco, apă minerală",""],
-  "botanical-g-t":["Botanical G&T","clasic","gin, apă tonică, ierburi & citrice",""],
+  "gin-tonic":["Botanical Gin & Tonic","clasic","gin, apă tonică, ierburi & citrice",""],
+  "pornstar-martini":["Pornstar Martini","clasic","vodka, fructul pasiunii, lime, vanilie + shot de prosecco",""],
   "cuba-libre":["Cuba Libre","clasic","rom, lime, Coca-Cola",""],
   "villa-lobos":["Villalobos","0% alcool","lychee, cranberry, lămâie","Roz, fructat, ușor acrișor."],
   socrate:["Socrate","0% alcool","aloe vera, grapefruit, lămâie","Răcoritor, cu un final amărui."],
   "green-apple":["Special Green Apple","0% alcool","mere verzi, scorțișoară & migdale, lămâie","Ca o plăcintă cu mere, dar rece."],
   "limonada-ghimbir":["Tesla","0% alcool","sirop de ghimbir, pere, lămâie, apă minerală","Spumos, cu scânteie de ghimbir."],
-  "amaretto-sour":["Amaretto Sour","clasic","Disaronno, portocală, lămâie",""]};
-const ALIAS={"limonada-cu-ghimbir":"limonada-ghimbir","whisky-sour":"whiskey-sour","villa-lobos":"villa-lobos","pornstar-cuban":"passiflora",villalobos:"villa-lobos","special-green-apple":"green-apple",tesla:"limonada-ghimbir"};
+  "amaretto-sour":["Disaronno Sour","clasic","amaretto, suc de portocale, lămâie",""]};
+/* etichetele de pe meniu (dec. 2026) */
+const TAG={"pornstar-martini":"nou","amaretto-sour":"nou",paloma:"recent adăugat",negroni:"recent adăugat"};
+const ALIAS={"limonada-cu-ghimbir":"limonada-ghimbir","whisky-sour":"whiskey-sour","villa-lobos":"villa-lobos","pornstar-cuban":"passiflora",pasiflora:"passiflora","amaretto-sour":"amaretto-sour","disaronno-sour":"amaretto-sour","botanical-g-t":"gin-tonic","botanical-gin-tonic":"gin-tonic",villalobos:"villa-lobos","special-green-apple":"green-apple",tesla:"limonada-ghimbir"};
 const mInfo=x=>{const n=sl(x.name),k=MENU[n]?n:ALIAS[n]||(MENU[x.id]&&!/^epicur/.test(x.id)?x.id:null);return k?MENU[k]:null};
 const PAL=["#C2862D","#d4a373","#9ccc65","#e8607a"];
 const sl=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -177,15 +180,15 @@ function show(){
   $("#hero").innerHTML=(name?`<h1>Bun venit la <em>${esc(name)}</em></h1><p class="lead">Barul e deschis. Spune-i barmanului ce îți dorești.</p>`
     :`<h1>Cocktailuri <em>de poveste</em></h1><p class="lead">Bar mobil de cocktailuri pentru nunți, botezuri și evenimente. Din Sibiu, oriunde în țară.</p>`)+cta;
   let M=((info&&info.menu)||[]).filter(x=>x&&x.id!=="kiwi-passion"&&!/kiwi/i.test(x.name||""));   // Kiwi Passion scos din meniu (nov. 2026)
-  if(ev&&Array.isArray(ev.menu)&&ev.menu.length){const S=new Set(ev.menu);M=M.filter(x=>S.has(x.id))}
+  if(ev&&Array.isArray(ev.menu)&&ev.menu.length){const S=new Set(ev.menu);M=M.filter(x=>S.has(x.id))}else M=M.filter(x=>!x.ev);   // cocktailurile speciale ale unui eveniment nu apar pe meniul general
   if(M.length){$("#menuS").classList.remove("hide");
     const ingTxt=x=>{const L=(x.ing||[]).map(t=>String(t).replace(/\s*\(.*?\)/g,"")).filter(t=>!/^premix|^ap[ăa] minerala?|^apă minerală/i.test(t));return (L.length?L:["rețetă de casă"]).slice(0,3).map(t=>t===t.toUpperCase()?t.toLowerCase():t).join(", ")};
-    const SIG=["erasmus","harmony","platon","whiskey-sour","passiflora"],sec=x=>{const mi=mInfo(x);if(x.zero)return 2;if(mi)return mi[1]==="clasic"?1:/alcool/.test(mi[1])?2:0;return /sour|spritz|mojito|libre|tonic|g&t|margarita/i.test(x.name)?1:0};
+    const SIG=["erasmus","harmony","platon","whiskey-sour","passiflora"],sec=x=>{const mi=mInfo(x);if(x.zero)return 2;if(x.sec==="sig")return 0;if(x.sec==="cls")return 1;if(mi)return mi[1]==="clasic"?1:/alcool/.test(mi[1])?2:0;return /sour|spritz|mojito|libre|tonic|g&t|margarita/i.test(x.name)?1:0};
     const SEC=[["Creațiile casei","Signature"],["Verificate de generații","Classics"],["Zero alcool, zero compromis","Non alcoholic"]];
     let h="",n=0;
     SEC.forEach((t,si)=>{const L=M.filter(x=>sec(x)===si);if(!L.length)return;
       h+=`<div class="mh"><small>${t[0]}</small><span>${t[1]}</span></div>`;
-      h+=L.map(x=>{const mi=mInfo(x),nm=mi?mi[0]:x.name,tg=mi&&mi[1]&&!/alcool|clasic/.test(mi[1])?mi[1]:"";
+      h+=L.map(x=>{const mi=mInfo(x),nm=mi?mi[0]:x.name,tg=TAG[x.id]||(mi&&mi[1]&&!/alcool|clasic/.test(mi[1])?mi[1]:"");
         return `<div class="ck" style="--a:${look(x)};--dl:${(n++*0.04).toFixed(2)}s"><i></i><div class="nm"><b>${esc(nm)}</b>${x.zero?'<span class="z">0% alcool</span>':""}</div>${tg?`<span class="tg">${esc(tg)}</span>`:""}<small>${esc(mi?mi[2]:ingTxt(x))}</small>${mi&&mi[3]?`<em>${esc(mi[3])}</em>`:""}<div class="cr" data-cn="${esc(nm)}" role="radiogroup" aria-label="Nota ta pentru ${esc(nm)}"><span class="crl">Nota ta</span>${[1,2,3,4,5].map(i=>`<button type="button" data-cs="${i}" role="radio" aria-checked="false" aria-label="${i} din 5">★</button>`).join("")}</div></div>`}).join("")});
     $("#menu").innerHTML=h}
   const L=(info&&info.links)||{};

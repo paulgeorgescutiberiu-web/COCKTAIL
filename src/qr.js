@@ -16,7 +16,7 @@ const link=c=>BAR_URL+"?e="+encodeURIComponent(c);
 let CT=[],FIRMA={},lastSig="",SCANS={},LEADS=[],LEADS_OK=false,SABL={};
 function menuAll(extra){let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
   const X=new Set(extra||[]);
-  return R0.filter(r=>r.sec!==""||X.has(r.id)).map(r=>({id:r.id,name:r.name,zero:!!r.zero,sec:r.sec||(r.zero?"zero":"cls"),gust:r.gust||"",desc:r.desc||"",
+  return R0.filter(r=>r.sec!==""||X.has(r.id)).map(r=>({id:r.id,name:r.name,zero:!!r.zero,sec:r.sec||(r.zero?"zero":"cls"),...(r.sec===""?{ev:true}:{}),gust:r.gust||"",desc:r.desc||"",
     ing:r.ingM?r.ingM.split(/\s*,\s*/).filter(Boolean):(r.ing||[]).map(i=>i.n).filter(Boolean).slice(0,5)}))}
 const nrm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9 ]+/g," ").split(/\s+/).filter(w=>w.length>2);
 function matchContract(e,D){

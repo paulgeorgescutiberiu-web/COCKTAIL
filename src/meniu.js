@@ -49,3 +49,24 @@ F.fs.doc(`${F.base}/config/retete`).get().then(async d=>{
   if(L.length<n){document.getElementById("recipes-data").textContent=json;R=JSON.parse(json);refreshAll();toast("Am scos Kiwi Passion din rețetar și din meniu.")}
 }).catch(e=>console.warn("faraKiwi",e));
 })();
+
+/* O singură dată, ca administrator: meniul de la e.ON (dec. 2026) devine meniul pentru clienți peste tot (aplicație, portal, QR, site).
+   Cele 17 cocktailuri de mai jos sunt pe meniu, în ordinea asta; restul rețetelor rămân în rețetar, dar nu mai apar pe meniul clienților.
+   Pasiflora (fostul Pornstar Cuban), Disaronno Sour (fostul Amaretto Sour), Botanical Gin & Tonic. */
+(function(){
+const F=window.CPFS;if(!F||!F.isAdmin)return;
+const M=[["erasmus", "Erasmus", "sig", null], ["harmony", "Harmony", "sig", null], ["platon", "Platon", "sig", null], ["whiskey-sour", "Whiskey Sour", "sig", null], ["passiflora", "Pasiflora", "sig", null], ["cuba-libre", "Cuba Libre", "cls", null], ["aperol-spritz", "Aperol Spritz", "cls", null], ["hugo", "Hugo", "cls", null], ["gin-tonic", "Botanical Gin & Tonic", "cls", null], ["pornstar-martini", "Pornstar Martini", "cls", "vodka, fructul pasiunii, lime, vanilie + shot de prosecco"], ["amaretto-sour", "Disaronno Sour", "cls", "amaretto, suc de portocale, lămâie"], ["paloma", "Paloma", "cls", null], ["negroni", "Negroni", "cls", null], ["villa-lobos", "Villalobos", "zero", null], ["socrate", "Socrate", "zero", null], ["green-apple", "Special Green Apple", "zero", null], ["limonada-ghimbir", "Tesla", "zero", null]];
+F.fs.doc(`${F.base}/config/retete`).get().then(async d=>{
+  const x=d.exists?d.data():null;if(x&&x.meniu0212)return;
+  let L=[];try{L=JSON.parse(x&&x.json||document.getElementById("recipes-data").textContent)}catch(e){return}
+  const by=new Map(L.filter(r=>r&&r.id).map(r=>[r.id,r])),emb=(()=>{try{return JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){return []}})();
+  const out=[],lipsa=[];
+  M.forEach(([id,name,sec,ingM])=>{let r=by.get(id)||emb.find(z=>z.id===id);if(!r){lipsa.push(name);return}by.delete(id);
+    out.push({...r,name,sec,zero:sec==="zero",...(ingM?{ingM}:{})})});
+  by.forEach(r=>out.push({...r,sec:""}));
+  const json=JSON.stringify(out);
+  await F.fs.doc(`${F.base}/config/retete`).set({json,at:new Date().toISOString(),meniu0212:true},{merge:true});
+  document.getElementById("recipes-data").textContent=json;R=JSON.parse(json);refreshAll();
+  toast("Meniul pentru clienți e acum cel de la e.ON: 17 cocktailuri."+(lipsa.length?" Lipsesc din rețetar: "+lipsa.join(", ")+".":""));
+}).catch(e=>console.warn("meniu0212",e));
+})();

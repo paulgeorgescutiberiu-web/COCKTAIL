@@ -120,7 +120,7 @@
 <article class="drink"><h3>Harmony</h3><span class="gust">floral · fructat</span><p class="ing">gin, lychee, lămâie, merișoare, sirop de soc</p><p class="desc">Flori de soc și lychee, ușor acrișor.</p></article>
 <article class="drink"><h3>Platon</h3><span class="gust">herbal · citric</span><p class="ing">gin, lămâie, aloe vera, grapefruit, cimbrișor</p><p class="desc">Limpede, amărui, cu un gând de cimbrișor.</p></article>
 <article class="drink"><h3>Whiskey Sour</h3><span class="gust">catifelat · acrișor</span><p class="ing">whiskey, migdale, portocală, lămâie, bitter</p><p class="desc">Clasicul, rescris cu migdale și portocală.</p></article>
-<article class="drink"><h3>Pornstar Cuban</h3><span class="gust">tropical · dulce-acrișor</span><p class="ing">rom, fructul pasiunii, lămâie</p><p class="desc">Soare în pahar, pe ritm cubanez.</p></article>
+<article class="drink"><h3>Pasiflora</h3><span class="gust">tropical · dulce-acrișor</span><p class="ing">rom, fructul pasiunii, lămâie</p><p class="desc">Soare în pahar, pe ritm cubanez.</p></article>
 </div>
 <figure style="margin:8px 0 0;display:flex;flex-direction:column;gap:8px">
 <img src="img/siropuri-cocktail-philosophy.webp" alt="Sticlele de sirop făcute în casă: Passiflora, Harmony, Erasmus, Whiskey Sour, Platon" loading="lazy" style="width:100%;aspect-ratio:16/6;object-fit:cover">
@@ -135,13 +135,14 @@
 <div class="band-body">
 <p class="kicker">Verificate de generații</p>
 <div class="drinks">
-<article class="drink"><h3>Hugo</h3><p class="ing">prosecco, soc, lime, apă minerală</p></article>
-<article class="drink"><h3>Aperol Spritz</h3><p class="ing">Aperol, prosecco, apă minerală</p></article>
-<article class="drink"><h3>Paloma</h3><p class="ing">tequila, grapefruit, lime, Tajín</p></article>
-<article class="drink"><h3>Negroni</h3><p class="ing">gin, Campari, vermut</p></article>
-<article class="drink"><h3>Botanical G&amp;T</h3><p class="ing">gin, apă tonică, ierburi &amp; citrice</p></article>
 <article class="drink"><h3>Cuba Libre</h3><p class="ing">rom, lime, Coca-Cola</p></article>
-<article class="drink"><h3>Amaretto Sour</h3><p class="ing">Disaronno, portocală, lămâie</p></article>
+<article class="drink"><h3>Aperol Spritz</h3><p class="ing">Aperol, prosecco, apă minerală</p></article>
+<article class="drink"><h3>Hugo</h3><p class="ing">prosecco, soc, lime, apă minerală</p></article>
+<article class="drink"><h3>Botanical Gin &amp; Tonic</h3><p class="ing">gin, apă tonică, ierburi &amp; citrice</p></article>
+<article class="drink"><h3>Pornstar Martini</h3><span class="gust">nou</span><p class="ing">vodka, fructul pasiunii, lime, vanilie + shot de prosecco</p></article>
+<article class="drink"><h3>Disaronno Sour</h3><span class="gust">nou</span><p class="ing">amaretto, suc de portocale, lămâie</p></article>
+<article class="drink"><h3>Paloma</h3><span class="gust">recent adăugat</span><p class="ing">tequila, grapefruit, lime, Tajín</p></article>
+<article class="drink"><h3>Negroni</h3><span class="gust">recent adăugat</span><p class="ing">gin, Campari, vermut</p></article>
 </div>
 </div>
 </div>
@@ -205,12 +206,13 @@ bs.forEach(function(b){b.addEventListener('click',function(){
     if(v.arrayValue)return (v.arrayValue.values||[]).map(val);if(v.mapValue){var o={},f=v.mapValue.fields||{};for(var k in f)o[k]=val(f[k]);return o}return null}
   function e(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   fetch(U).then(function(r){return r.ok?r.json():null}).then(function(d){
-    var L=d&&d.fields&&val(d.fields.menu);if(L)L=L.filter(function(x){return x&&x.id!=='kiwi-passion'&&!/kiwi/i.test(x.name||'')});   // Kiwi Passion scos (nov. 2026)
+    var L=d&&d.fields&&val(d.fields.menu);if(L)L=L.filter(function(x){return x&&!x.ev&&x.id!=='kiwi-passion'&&!/kiwi/i.test(x.name||'')});   // Kiwi Passion scos (nov. 2026)
     if(!L||L.length<5||!L.some(function(x){return x.sec}))return;   // doar lista nouă, cu secțiuni
     document.querySelectorAll('.band-row[data-s]').forEach(function(row){
       var sec=row.getAttribute('data-s'),box=row.querySelector('.drinks'),M=L.filter(function(x){return (x.sec||(x.zero?'zero':'cls'))===sec});
       if(!box||!M.length)return;
-      box.innerHTML=M.map(function(x){var g=x.gust||(x.zero?'0% alcool':'');
+      var TAG={'pornstar-martini':'nou','amaretto-sour':'nou',paloma:'recent adăugat',negroni:'recent adăugat'};
+      box.innerHTML=M.map(function(x){var g=TAG[x.id]||x.gust||(x.zero?'0% alcool':'');
         return '<article class="drink"><h3>'+e(x.name)+'</h3>'+(g?'<span class="gust">'+e(g)+'</span>':'')+'<p class="ing">'+e((x.ing||[]).join(', '))+'</p>'+(x.desc?'<p class="desc">'+e(x.desc)+'</p>':'')+'</article>'}).join('');
     });
   }).catch(function(){});
