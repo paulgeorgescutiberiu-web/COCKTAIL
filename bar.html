@@ -191,6 +191,7 @@ function show(){
     $("#menu").innerHTML=h}
   const L=(info&&info.links)||{};
   if(L.ig)$("#ig").href=L.ig;if(L.fb)$("#fb").href=L.fb;
+  if(!L.review)L.review="https://search.google.com/local/writereview?placeid=ChIJc74u_4w6omMR4ifjbLA842o";   // profilul Google Cocktail Philosophy, dacă lipsește din Datele firmei
   if(L.review){const r=$("#rev");r.href=L.review;r.classList.remove("hide");$("#revTop").href=L.review;$("#revCard").classList.remove("hide")}
 }
 async function countScan(){
@@ -251,7 +252,7 @@ $("#fbBtn").addEventListener("click",async()=>{
     ga("feedback",{items:R.length,avg:avg.toFixed(1)});
     $("#fbForm").classList.add("hide");$("#fbDone").classList.remove("hide");
     $("#fbThx").textContent=avg>=4?"Mulțumim mult! Ne bucurăm că îți place. 🧡":"Mulțumim că ne-ai spus! Ne uităm imediat la asta.";
-    const rv=info&&info.links&&info.links.review;if(rv){const r=$("#rev2");r.href=rv;r.classList.remove("hide")}
+    const rv=(info&&info.links&&info.links.review)||"https://search.google.com/local/writereview?placeid=ChIJc74u_4w6omMR4ifjbLA842o";if(rv){const r=$("#rev2");r.href=rv;r.classList.remove("hide")}
   }catch(x){b.disabled=false;b.textContent="Trimite notele";$("#fbErr").textContent="Nu am putut trimite acum. Verifică internetul și încearcă din nou.";$("#fbErr").classList.remove("hide")}
 });
 document.addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;const h=a.href||"";
