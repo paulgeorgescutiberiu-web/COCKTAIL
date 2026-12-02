@@ -205,6 +205,8 @@ function eonTheme(){
 if(isEon())eonTheme();
 function show(){
   ev=info&&info.ev&&info.ev[code]||null;
+  // QR-ul comun e.ON (e-on-0412, de pe meniul tipărit): ia evenimentul e.ON din ziua aceea, și când fișa e împărțită pe baruri
+  if(!ev&&info&&info.ev&&/^e-?on(-|$)/.test(code)&&/-0412$/.test(code)){const k=Object.keys(info.ev).find(k=>/^e-?on.*-0412$/.test(k));if(k)ev=info.ev[k]}
   const name=ev&&ev.n?ev.n:"";
   const cta=`<a class="cta" href="#offer">Vrei barul ăsta la evenimentul tău? <span>Cere ofertă →</span></a>`;
   if(isEon()){eonTheme();$("#hero").innerHTML=`<section class="eon-hero"><img src="${EON_LOGO}" alt="e.ON Dialog" width="150" height="72"><p class="ek">Petrecerea de Crăciun · 4 decembrie 2026</p>
