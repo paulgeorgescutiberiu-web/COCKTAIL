@@ -56,7 +56,11 @@ function matchC(e){
 function auto(k,e,c){
   if(k==="contract"){if(!c)return null;if(c.doarMeniu)return {ok:true,why:"fără contract (doar meniu)"};
     const s=!!(c.signedId||c.signedAt),a=!!c.avansPlatit;return s&&a?{ok:true}:{ok:false,why:[s?"":"nesemnat",a?"":"avans neîncasat"].filter(Boolean).join(", ")}}
-  if(k==="meniu"&&e.menu&&e.menu.length)return {ok:true,why:`${e.menu.length} cocktailuri în fișă`};
+  if(k==="meniu"&&e.menu&&e.menu.length){
+    // tot meniul (implicit în fișă) nu înseamnă că s-a ales ceva anume: atunci contează alegerea clientului din portal
+    let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(x){}
+    const N=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().trim(),have=new Set(e.menu.map(N)),gen=R0.filter(r=>r.sec!=="");
+    if(!(gen.length&&gen.every(r=>have.has(N(r.name)))&&c))return {ok:true,why:`${e.menu.length} cocktailuri în fișă`}}
   if(k==="meniu"){if(!c)return null;const m=c.portalResp&&c.portalResp.menuIds;return m&&m.length?{ok:true,why:`${m.length} cocktailuri`}:{ok:false,why:c.portalTok?"portal trimis, încă nu a ales":"portalul nu e trimis"}}
   if(k==="echipa")return e.team.length?{ok:true,why:e.team.join(", ")}:{ok:false,why:"nu e trecută în fișă"};
   if(k==="retur")return RET[e.id]?{ok:true}:null;

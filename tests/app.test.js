@@ -452,6 +452,13 @@ test("Meniul serii: se alege în fișă, îl văd barmanii și ajunge pe QR (cu 
   await tab("evenimente");
   await page.click('.ev-trow >> nth=0');
   await page.click("[data-enedit]");
+  // implicit e selectat tot meniul (17); „Deselectează tot”, apoi alegem 3; „Selectează tot meniul” le pune înapoi pe toate
+  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 17);
+  await page.click('[data-enact="mclr"]');
+  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 0);
+  await page.click('[data-enact="mall"]');
+  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 17);
+  await page.click('[data-enact="mclr"]');
   const ids = await page.$$eval('[data-enact="mtog"]', b => b.slice(0, 3).map(x => x.dataset.id));
   for (const id of ids) await page.click(`[data-enact="mtog"][data-id="${id}"]`);
   assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 3);

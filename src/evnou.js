@@ -3,6 +3,8 @@ let EN=null;
 const EN_META=["NR PERSOANE","DATA","ORA INCEPERE","ECHIPA","TRANSPORT","MENIU SERII","MENTIUNI SPECIALE"];
 /* Meniul serii: cocktailurile evenimentului, scrise pe rândul „MENIU SERII” din fișă (le văd barmanii și apar pe QR) */
 const enMenuIdsFrom=v=>{if(blank(v))return [];const R0=enRecipes();return String(v).split(/\s*[,;]\s*/).map(n=>{const k=norm(n);const r=R0.find(x=>norm(x.name)===k||norm(x.id)===k);return r&&r.id}).filter(Boolean)};
+/* implicit: tot meniul pentru clienți (cele cu secțiune pe meniu) */
+const enMenuAll=()=>enRecipes().filter(r=>r.sec!==""&&r.sec!=null).map(r=>r.id);
 const enMenuRow=A=>A.findIndex((r,i)=>i>0&&r&&!blank(r[0])&&norm(r[0]).startsWith("MENIU SERII"));
 const EN_STD_NEW=["BITTER ANGOSTURA","CONDIMENT TAJIN"];   // adăugate în fișa standard (nov. 2026)
 const enIsMeta=L=>L.startsWith("NR PERSOANE")||L==="PERSOANE"||L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="ORA"||L.startsWith("ORA ")||L.startsWith("ECHIPA")||L.startsWith("TRANSPORT")||L.startsWith("MENTIUNI")||L.startsWith("MENIU SERII");
@@ -35,7 +37,7 @@ function enStart(pre){
     rows.forEach(x=>{const v=A[x.r]&&A[x.r][c];if(!blank(v))vals[x.L]=String(v)});
   }
   EN={col:pre.col??null,nume:pre.nume||"",data:pre.data||"",ora:pre.ora||"",pers:pre.pers||"",echipa:pre.echipa||"",transport:pre.transport||"",note:pre.note||"",rows,vals,target,msg:"",from:pre.from||"",del:[],menuIds:Array.isArray(pre.menuIds)&&pre.menuIds.length?pre.menuIds.slice():null};
-  if(pre.col!=null&&EVD){const mr=enMenuRow(EVD.aoa);EN.menu=mr>0?enMenuIdsFrom(EVD.aoa[mr][pre.col]):[]}
+  if(pre.col!=null&&EVD){const mr=enMenuRow(EVD.aoa);EN.menu=mr>0&&!blank(EVD.aoa[mr][pre.col])?enMenuIdsFrom(EVD.aoa[mr][pre.col]):enMenuAll()}
   if(EN.col==null)EN.target=(D&&EVD)?"append":"new";
   route="nou";render();const v=$("#evView");if(v)v.scrollIntoView({block:"start"});
   if(pre.auto&&EN.pers&&D)enAuto();
@@ -71,12 +73,12 @@ function viewNou(){
     h+=`<div class="en-tg"><label><input type="radio" name="enT" value="append"${e.target==="append"?" checked":""}> Adaug la săptămâna încărcată acum (${esc(ttl)}, ${D.events.length} ${D.events.length===1?"eveniment":"evenimente"})</label>
       <label><input type="radio" name="enT" value="new"${e.target==="new"?" checked":""}> Încep o săptămână nouă cu acest eveniment <small>(săptămâna de acum se mută în „Săptămâni anterioare”)</small></label></div>`;
   }
-  if(!Array.isArray(e.menu))e.menu=e.menuIds?e.menuIds.slice():[];
+  if(!Array.isArray(e.menu))e.menu=e.menuIds?e.menuIds.slice():enMenuAll();
   {const R0=enRecipes().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ro")),S=new Set(e.menu);
     h+=`<h2 class="ev-h2">Meniul serii <span class="cnt">${e.menu.length?e.menu.length+" cocktailuri":"neales"}</span></h2>
-    <p class="ev-file">Cocktailurile acestui eveniment. Barmanii le văd în fișă, cu rețetele, și apar pe QR-ul de la bar. Un cocktail special care nu e în listă îl adaugi întâi în Rețetar.</p>
+    <p class="ev-file">Cocktailurile acestui eveniment. Barmanii le văd în fișă, cu rețetele, și apar pe QR-ul de la bar. Implicit e tot meniul; deselectează ce nu se servește. Un cocktail special care nu e în listă îl adaugi întâi în Rețetar.</p>
     <div class="en-mn">${R0.map(r=>`<button type="button" class="en-day${S.has(r.id)?" on":""}" data-enact="mtog" data-id="${esc(r.id)}">${esc(r.name)}${r.zero?" · 0%":""}</button>`).join("")}</div>
-    ${e.menu.length?`<p class="ev-file" style="margin-top:6px">${e.menuIds?"":`<button type="button" class="btn" data-enact="mcalc">Calculează premixurile după meniu</button> `}<button type="button" class="btn" data-enact="mclr">Golește meniul</button></p>`:""}`}
+    <p class="ev-file" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-enact="mall">Selectează tot meniul</button><button type="button" class="btn" data-enact="mclr">Deselectează tot</button>${e.menu.length&&!e.menuIds?`<button type="button" class="btn" data-enact="mcalc">Calculează premixurile după meniu</button>`:""}</p>`}
   if(e.menuIds){const R0=enRecipes(),nm=e.menuIds.map(id=>(R0.find(r=>r.id===id)||{}).name).filter(Boolean);
     h+=`<div class="ev-ok en-menu"><b>Meniul ales de client:</b> ${esc(nm.join(", "))}. Premixurile și alcoolul de bază se calculează după el: cele din cocktailurile alese primesc mai mult, celelalte 0. <button type="button" class="btn" data-enact="nomenu">Calculează pentru tot meniul</button></div>`}
   h+=`<div class="en-acts"><button class="btn" type="button" data-enact="auto">Completează cantitățile după numărul de persoane</button></div>
@@ -169,6 +171,7 @@ function enClick(t){
   if(a==="nomenu"){enGrab();EN.menuIds=null;render();return true}
   if(a==="mtog"){enGrab();const id=b.dataset.id,m=EN.menu||[];EN.menu=m.includes(id)?m.filter(x=>x!==id):[...m,id];render();return true}
   if(a==="mclr"){enGrab();EN.menu=[];render();return true}
+  if(a==="mall"){enGrab();const all=enMenuAll(),extra=(EN.menu||[]).filter(id=>!all.includes(id));EN.menu=[...all,...extra];render();return true}
   if(a==="mcalc"){enGrab();EN.menuIds=(EN.menu||[]).slice();toast("Premixurile și alcoolul de bază se calculează acum după meniu. Apasă „Completează cantitățile” pe câmpurile goale.");render();return true}
   if(a==="del"){enGrab();const L=b.dataset.l;if(!EN.del.includes(L))EN.del.push(L);delete EN.vals[L];render();return true}
   if(a==="undel"){enGrab();EN.del=EN.del.filter(x=>x!==b.dataset.l);render();return true}

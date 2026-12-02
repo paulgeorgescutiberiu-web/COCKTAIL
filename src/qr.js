@@ -32,7 +32,9 @@ function buildInfo(){
   const D=curD(),ev={};
   let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
   const nn=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().trim(),fis=e=>(e.menu||[]).map(n=>(R0.find(r=>nn(r.name)===nn(n)||nn(r.id)===nn(n))||{}).id).filter(Boolean),extra=new Set();
-  if(D)D.events.forEach(e=>{const f=fis(e),c=matchContract(e,D),m=f.length?f:c&&c.portalResp&&Array.isArray(c.portalResp.menuIds)&&c.portalResp.menuIds.length?c.portalResp.menuIds:null;
+  const gen=R0.filter(r=>r.sec!=="").map(r=>r.id),tot=f=>gen.length&&gen.every(id=>f.includes(id));
+  // fișa cu tot meniul (implicit) nu e o alegere anume: dacă clientul a ales în portal, rămâne alegerea lui
+  if(D)D.events.forEach(e=>{const c=matchContract(e,D),pc=c&&c.portalResp&&Array.isArray(c.portalResp.menuIds)&&c.portalResp.menuIds.length?c.portalResp.menuIds:null,f0=fis(e),f=tot(f0)&&pc?[]:f0,m=f.length?f:c&&c.portalResp&&Array.isArray(c.portalResp.menuIds)&&c.portalResp.menuIds.length?c.portalResp.menuIds:null;
     f.forEach(id=>extra.add(id));ev[code(e,D)]={n:titleCase(e.name),d:iso(evDate(e,D)),menu:m}});
   const L={};if(FIRMA.leadHook)L.hook=FIRMA.leadHook;if(FIRMA.reviewUrl)L.review=FIRMA.reviewUrl;if(FIRMA.igUrl)L.ig=FIRMA.igUrl;if(FIRMA.fbUrl)L.fb=FIRMA.fbUrl;
   return {menu:menuAll([...extra]),ev,links:L};
