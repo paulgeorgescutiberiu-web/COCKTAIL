@@ -761,6 +761,11 @@ function micPress(){
 }
 
 function mount(){
+  /* Sofia e oprită implicit (dec. 2026: vocea nu e destul de sigură pentru folosit în fața oamenilor).
+     O pornești pe un dispozitiv cu ?sofia=1 în adresă (și o oprești cu ?sofia=0). Chatul din Săptămâna rămâne. */
+  try{const q=new URLSearchParams(location.search).get("sofia");if(q==="1")localStorage.setItem("cp_sofia","1");if(q==="0")localStorage.removeItem("cp_sofia")}catch(e){}
+  let on=false;try{on=localStorage.getItem("cp_sofia")==="1"}catch(e){}
+  if(!on)return;
   const b=document.createElement("button");b.id="vcBtn";b.type="button";b.setAttribute("aria-label","Asistentul vocal Sofia");b.setAttribute("aria-controls","vcPanel");b.innerHTML="🎙️";
   const p=document.createElement("section");p.id="vcPanel";p.hidden=true;p.setAttribute("aria-label","Asistentul vocal");
   p.innerHTML=`<div class="vc-top"><b>Sofia</b><span>asistenta vocală</span><button type="button" class="vc-x vc-cfgb" id="vcCfgB" aria-label="Setări" aria-expanded="false">⚙︎</button><button type="button" class="vc-x" id="vcX" aria-label="Închide">✕</button></div>

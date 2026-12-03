@@ -68,7 +68,7 @@ async function open(mode, fn) {
   const S = seed();
   const ctx = await browser.newContext({ viewport: { width: 420, height: 860 }, locale: "ro-RO", timezoneId: "Europe/Bucharest", serviceWorkers: "block", permissions: ["microphone"] });
   await ctx.addInitScript(s => { window.__SEED = s; }, { docs: S.docs, user: S.user });
-  await ctx.addInitScript(m => { try { localStorage.setItem("cp-voce-mod", m); } catch (e) {} }, mode);
+  await ctx.addInitScript(m => { try { localStorage.setItem("cp-voce-mod", m); localStorage.setItem("cp_sofia", "1"); } catch (e) {} }, mode);
   await ctx.addInitScript(fakes);
   await ctx.route("**/*", async route => {
     const url = route.request().url();
