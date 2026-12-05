@@ -4032,12 +4032,107 @@ function viewNotes(){
     <div class="st-acts"><button class="btn" data-c="back">Înapoi</button></div></div>
     <div class="st-ai"><div class="st-meta"><label>Data discuției<input type="date" id="ntD" value="${today()}"></label></div>
     <label class="ct-full">Ce s-a discutat<textarea id="ntT" rows="6" placeholder="ex: vor 2 cocktailuri personalizate cu numele lor, fără alcool pentru 15 copii, bar afară până la 23:00, nașii plătesc avansul…"></textarea></label>
-    <div class="st-save"><button class="btn primary" data-c="addnote">Adaugă notița</button></div></div>`;
+    <div class="st-save"><button class="btn primary" data-c="addnote">Adaugă notița</button></div></div>
+    <div class="st-ai"><p><b>🎙️ Înregistrarea de la întâlnire</b></p>
+    <p class="ev-file">Încarcă fișierul audio (din Reportofon sau orice aplicație de înregistrare). Îl transcriu și fac rezumatul: ce vor, cifre, logistică, ce am promis, ce rămâne de lămurit. Rezumatul se adaugă la notițe, cu data de mai sus; fișierul audio nu se păstrează, doar textul.</p>
+    <div class="st-acts">${AUD.busy?`<span class="ct-chip on">Lucrez…</span>`:`<label class="btn primary">Încarcă înregistrarea<input type="file" id="ntAud" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.aac,.amr,.3gp,.webm,.flac,video/mp4" hidden></label>`}</div>
+    <p class="ev-file" id="ntAudSt" aria-live="polite">${esc(AUD.st||"")}</p></div>`;
   if(!L.length)return h+`<div class="ev-ok">Nicio notiță încă.</div>`;
   h+=`<h2 class="ev-h2">Discuțiile de până acum</h2>`;
-  L.forEach(n=>{h+=`<div class="ct-card"><div class="ct-h"><b>${esc(shortDate(n.d)||shortDate(String(n.at).slice(0,10)))}</b><button class="btn st-del" data-ndel="${n.i}">${noteDel===n.i?"Sigur? Șterge":"Șterge"}</button></div><p class="ct-note">${esc(n.t).replace(/\n/g,"<br>")}</p></div>`});
+  L.forEach(n=>{h+=`<div class="ct-card"><div class="ct-h"><b>${esc(shortDate(n.d)||shortDate(String(n.at).slice(0,10)))}${n.src==="audio"?` · 🎙️ din înregistrare${n.min?` (${n.min} min)`:""}`:""}</b><button class="btn st-del" data-ndel="${n.i}">${noteDel===n.i?"Sigur? Șterge":"Șterge"}</button></div><p class="ct-note">${esc(n.t).replace(/\n/g,"<br>")}</p>${n.tr?`<div class="ct-b"><button class="btn" data-trs="${esc(n.tr)}">${AUD.open===n.tr?"Ascunde transcrierea":"Vezi transcrierea"}</button></div>${AUD.open===n.tr?`<p class="ct-note" style="max-height:50vh;overflow:auto;font-size:.92em">${AUD.txt==null?"Se încarcă…":esc(AUD.txt).replace(/\n/g,"<br>")}</p>`:""}`:""}</div>`});
   return h;
 }
+
+/* ---------- Înregistrarea unei întâlniri cu clientul → transcriere + rezumat la Notițe ----------
+   Fișierul se decodează în browser la 16 kHz mono, se taie în bucăți de 5 minute (WAV) și fiecare se transcrie cu Gemini
+   (serviciul AI al aplicației); apoi un singur rezumat. Audio-ul nu se urcă nicăieri altundeva și nu se păstrează.
+   Rezumatul → notițele contractului; transcrierea întreagă → privat/intalnire-<contract>-<timp>. */
+const AUD={busy:false,st:"",open:null,txt:null};
+const audSt=t=>{AUD.st=t;const e=$("#ntAudSt");if(e)e.textContent=t};
+function wavB64(f32,rate){
+  const n=f32.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,f32[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+  const u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);
+}
+async function fileB64(file){const u=new Uint8Array(await file.arrayBuffer());let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function audParts(file){
+  const RATE=16000,SEG=5*60*RATE;
+  try{
+    const ab=await file.arrayBuffer(),ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,RATE,RATE);
+    const b=await ctx.decodeAudioData(ab);
+    let mono=b.getChannelData(0);
+    if(b.numberOfChannels>1){const m=new Float32Array(b.length);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<m.length;i++)m[i]+=d[i]/b.numberOfChannels}mono=m}
+    const P=[];for(let i=0;i<mono.length;i+=SEG)P.push({mime:"audio/wav",data:wavB64(mono.subarray(i,Math.min(mono.length,i+SEG)),RATE),from:Math.round(i/RATE/60)});
+    return {P,min:Math.max(1,Math.round(b.duration/60))};
+  }catch(e){
+    console.warn("decode",e);
+    if(file.size>14e6)throw new Error("Nu pot citi fișierul ăsta audio în browser. Încearcă un fișier .m4a sau .mp3.");
+    const mime=file.type&&/^(audio|video)\//.test(file.type)?file.type.replace(/^video\//,"audio/"):"audio/mp4";
+    return {P:[{mime,data:await fileB64(file),from:0}],min:0};
+  }
+}
+const badModelA=e=>/not.?found|404|unsupported|is not available|invalid.*model/i.test(String(e&&e.message));
+async function aiText(parts,cfg){
+  const X=window.__cpAI,{aiM,ai}=await X.loadAI();let last;
+  for(const m of X.models){try{const r=await aiM.getGenerativeModel(ai,{model:m,generationConfig:{temperature:0.2,...(cfg||{})}}).generateContent(parts);return r.response.text()}
+    catch(e){last=e;if(!badModelA(e))throw e}}
+  throw last;
+}
+const AUD_TR=`Transcrie fidel, în limba română, această bucată dintr-o întâlnire între Paul (patronul Cocktail Philosophy, bar mobil de cocktailuri la evenimente, Sibiu) și un client (de obicei miri care își plănuiesc nunta).
+Pune fiecare replică pe rândul ei, începând cu „Paul:” sau „Client:” (sau „Mireasa:” / „Mirele:” dacă e clar cine vorbește). Scrie cifrele cu cifre (sume, ore, număr de invitați, date).
+Nu rezuma, nu comenta, nu adăuga nimic. Părțile care nu se înțeleg le marchezi [neclar]. Dacă bucata e liniște sau zgomot, scrie doar [fără vorbire].`;
+const audSum=(c,tr)=>`Mai jos e transcrierea întâlnirii lui Paul (Cocktail Philosophy, bar mobil de cocktailuri) cu clientul pentru evenimentul: ${c.nume||""}${c.dataEv?", "+c.dataEv:""}${c.locatie?", "+c.locatie:""}.
+Fă un rezumat practic, în română, pe care Paul și echipa îl pot folosi la pregătirea evenimentului. Doar ce s-a spus efectiv; nu inventa. Text simplu, fără markdown (fără ** sau #), cu exact secțiunile de mai jos, fiecare pe rândul ei cu titlul cu majuscule urmat de două puncte, iar punctele cu „- ”. Sari peste o secțiune dacă nu s-a discutat nimic despre ea.
+PE SCURT: (2–3 propoziții: cine sunt, ce eveniment, ce vor în mare)
+DETALII EVENIMENT: (data, locația, ora, nr. invitați, durata barului, tipul evenimentului)
+CE VOR LA BAR: (cocktailuri, preferințe, ce nu vor, fără alcool, copii, cocktailuri personalizate)
+BANI: (pachet, prețuri, avans, buget, ce s-a negociat)
+LOGISTICĂ: (spațiu, curent, apă, gheață, pahare, transport, montaj, contact cu locația)
+CE AM PROMIS NOI: (ce trimite/face Paul și până când)
+CE AU DE FĂCUT EI:
+DE LĂMURIT: (întrebări rămase deschise, lucruri contradictorii)
+DETALII PERSONALE UTILE: (nume, cum s-au cunoscut, temă, culori, alte furnizori — doar dacă au spus)
+
+TRANSCRIEREA:
+${tr}`;
+async function audioNote(file){
+  const c=cur;if(!c||AUD.busy)return;
+  const X=window.__cpAI;if(!X||!X.ready()){toast("Serviciul AI al aplicației nu e configurat.");return}
+  const d=($("#ntD")&&$("#ntD").value)||today();
+  AUD.busy=true;AUD.st="Citesc fișierul audio…";render();
+  let lock=null;try{lock=navigator.wakeLock&&await navigator.wakeLock.request("screen")}catch(e){}
+  try{
+    const {P,min}=await audParts(file);
+    const out=new Array(P.length);let done=0;
+    audSt(`Transcriu${P.length>1?` (0 din ${P.length} bucăți de 5 min)`:""}… Nu închide pagina.`);
+    let next=0;const worker=async()=>{while(next<P.length){const i=next++;let t="";
+      for(let k=0;k<3;k++){try{t=await aiText([AUD_TR,{inlineData:{data:P[i].data,mimeType:P[i].mime}}]);break}catch(e){if(k===2||/prepayment|credits|quota|permission|api key/i.test(String(e&&e.message)))throw e;await new Promise(r=>setTimeout(r,2000*(k+1)))}}
+      out[i]=(P.length>1?`[min ${P[i].from}]\n`:"")+String(t||"").trim();done++;
+      audSt(`Transcriu${P.length>1?` (${done} din ${P.length} bucăți de 5 min)`:""}… Nu închide pagina.`)}};
+    await Promise.all([worker(),worker(),worker()]);
+    const tr=out.join("\n\n").trim();
+    if(!tr.replace(/\[(fără vorbire|neclar)\]|\[min \d+\]/g,"").trim())throw new Error("Nu s-a auzit nicio discuție în înregistrare.");
+    audSt("Fac rezumatul…");
+    const sum=String(await aiText([audSum(c,tr)],{temperature:0.3})).replace(/\*\*/g,"").replace(/^#+\s*/gm,"").trim();
+    const at=new Date().toISOString(),key=`intalnire-${c.id}-${at.replace(/\D/g,"").slice(0,14)}`;
+    await F.fs.doc(`${F.base}/privat/${key}`).set({contract:c.id,client:c.nume||"",d,at,fisier:file.name||"",min,t:tr});
+    const arr=[...(cur.notes||[]),{d,t:sum,at,src:"audio",min,tr:key,fisier:file.name||""}];
+    AUD.busy=false;AUD.st="";
+    await saveNotes(arr,"Am adăugat rezumatul întâlnirii la notițe.");
+  }catch(e){
+    console.warn(e);AUD.busy=false;
+    const m=/fișier|discuție|citi/.test(String(e&&e.message))?e.message:(window.__cpAI&&window.__cpAI.err?window.__cpAI.err(e).replace("Citirea facturii","Transcrierea"):"Transcrierea nu a reușit.");
+    AUD.st=m;render();
+  }finally{try{lock&&lock.release()}catch(e){}}
+}
+document.addEventListener("change",e=>{const i=e.target;if(i&&i.id==="ntAud"&&i.files&&i.files[0]){const f=i.files[0];i.value="";audioNote(f)}});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-trs]");if(!b)return;const k=b.dataset.trs;
+  if(AUD.open===k){AUD.open=null;render();return}
+  AUD.open=k;AUD.txt=null;render();
+  try{const x=await F.fs.doc(`${F.base}/privat/${k}`).get();AUD.txt=x.exists?(x.data().t||""):"Transcrierea nu mai există."}catch(err){AUD.txt="Nu am putut încărca transcrierea."}
+  if(AUD.open===k)render()});
 async function saveNotes(arr,msg){try{await F.fs.doc(`${F.base}/contracte/${cur.id}`).set({notes:arr},{merge:true});cur.notes=arr;noteDel=null;render();toast(msg)}catch(e){toast("Nu am putut salva notița. Verifică internetul.")}}
 const notesTxt=c=>{const L=[...(c.notes||[])].sort((a,b)=>String(a.d||a.at).localeCompare(String(b.d||b.at)));return L.length?"\n\nDISCUȚII CU CLIENTUL:\n"+L.map(n=>`${shortDate(n.d)||""} — ${n.t}`).join("\n"):""};
 

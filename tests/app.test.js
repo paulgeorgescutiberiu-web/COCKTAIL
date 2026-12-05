@@ -494,3 +494,30 @@ test("Copiază fișa: marfa și meniul unui eveniment ajung la alt eveniment, ca
   assert.ok(r.n > 0 && r.same, JSON.stringify(r));
   assert.deepEqual(errors, []);
 });
+
+test("Înregistrarea unei întâlniri: audio → transcriere pe bucăți → rezumat la notițele contractului, transcrierea în privat", async () => {
+  // AI fals: transcrie fiecare bucată, apoi rezumă
+  await page.evaluate(() => { window.__AUDCALLS = []; const gm = () => ({ generateContent: async parts => { window.__AUDCALLS.push(parts.map(p => typeof p === "string" ? "txt" : p.inlineData.mimeType));
+      const isTr = parts.length === 2; return { response: { text: () => isTr ? "Paul: Câți invitați aveți?\nClient: Cam 150, la Hotel Ana." : "PE SCURT: Nuntă la Hotel Ana, 150 de invitați.\nCE VOR LA BAR:\n- Mojito fără alcool pentru copii" } }; } });
+    window.__cpAI = { ...window.__cpAI, ready: () => true, models: ["gemini-x"], loadAI: async () => ({ aiM: { getGenerativeModel: gm }, ai: {} }) }; });
+  await tab("contracte");
+  await page.click('#v-contracte [data-more="c1"]');
+  await page.click('#v-contracte [data-notes="c1"]');
+  // 3 secunde de „voce” WAV, 8 kHz
+  const n = 8000 * 3, buf = Buffer.alloc(44 + n * 2);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write("WAVEfmt ", 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(8000, 24); buf.writeUInt32LE(16000, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(8000 * Math.sin(i / 8)), 44 + i * 2);
+  await page.setInputFiles("#ntAud", { name: "intalnire.wav", mimeType: "audio/wav", buffer: buf });
+  await page.waitForFunction(() => /din înregistrare/.test(document.getElementById("v-contracte").innerText), null, { timeout: 15000 });
+  const calls = await page.evaluate(() => window.__AUDCALLS);
+  assert.deepEqual(calls[0], ["txt", "audio/wav"]);
+  assert.deepEqual(calls[calls.length - 1], ["txt"]);
+  const st = await page.evaluate(() => { const k = [...window.__STORE.keys()].find(k => /\/privat\/intalnire-c1-/.test(k)); const c = [...window.__STORE.entries()].find(([k]) => /\/contracte\/c1$/.test(k))[1];
+    return { tr: k && window.__STORE.get(k).t, note: (c.notes || []).find(x => x.src === "audio") }; });
+  assert.match(st.tr, /Cam 150/);
+  assert.match(st.note.t, /Hotel Ana/);
+  await page.click("[data-trs]");
+  await page.waitForFunction(() => /Cam 150/.test(document.getElementById("v-contracte").innerText));
+  assert.deepEqual(errors, []);
+});
