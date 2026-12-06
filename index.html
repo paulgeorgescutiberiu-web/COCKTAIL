@@ -3173,7 +3173,7 @@ function viewForm(){
       <label class="ct-opt"><input type="checkbox" data-cb="c5"${f.c5===true?" checked":""}><span>Servicii + consumație: băutura se plătește exact cât se consumă, măsurat pe fiecare sticlă (și cele începute); ce rămâne se returnează</span></label>
       <label class="ct-opt"><input type="checkbox" data-cb="c4"${on(f.c4)?" checked":""}><span>„Taxa de vase” a locației e suportată de <select data-f="vase">${["beneficiar","prestator"].map(v=>`<option${f.vase===v?" selected":""}>${v}</option>`).join("")}</select></span></label>
     </div>
-    ${errs.length?`<div class="ev-alert" id="ctErr"><b>Mai am nevoie de:</b><ul>${errs.map(e=>`<li>${esc(e.m)}</li>`).join("")}</ul></div>`:""}
+    ${errs.length?`<div class="ev-alert" id="ctErr"><b>Necompletat (contractul se salvează oricum; în PDF apar cu puncte, de completat de mână):</b><ul>${errs.map(e=>`<li>${esc(e.m)}</li>`).join("")}</ul></div>`:""}
     <div class="st-save"><button class="btn" data-c="save">Salvează</button> <button class="btn" data-c="pdf">Salvează și descarcă PDF</button> <button class="btn primary" data-c="gsync">Salvează în Drive + calendar</button></div>${gPick()}`;
   return h;
 }
@@ -3353,7 +3353,7 @@ function suplClauza(c){const p=String(c.supl||(window.CP_PRETURI||{}).suplimentB
 /* servicii + consumație: se plătește exact cât s-a consumat, măsurat pe fiecare sticlă */
 const CONSUM_CLAUZA="Băutura (alcool și siropuri) se achită separat, după consumul real: la finalul evenimentului se măsoară fiecare sticlă, iar beneficiarul plătește exact cantitatea consumată, inclusiv fracțiunile din sticlele începute (de exemplu, dacă din 10 sticle s-au consumat 8,5, se plătesc 8,5 sticle, nu 9). Băutura rămasă, în sticle pline sau începute, se returnează prestatorului și nu se plătește.";
 function contractDoc(c,F0){
-  const B=t=>({text:String(t||"").trim()||" ",bold:true}),P=(...parts)=>({text:parts,margin:[0,2,0,2]}),H=t=>({text:t,bold:true,margin:[0,12,0,4]});
+  const B=t=>String(t||"").trim()?{text:String(t).trim(),bold:true}:{text:"………………………",color:"#555"}   /* necompletat: puncte, se completează de mână */,P=(...parts)=>({text:parts,margin:[0,2,0,2]}),H=t=>({text:t,bold:true,margin:[0,12,0,4]});
   const adr=[c.strada,c.nr?`nr. ${c.nr}`:"",c.bl?`bl. ${c.bl}`:"",c.sc?`sc. ${c.sc}`:"",c.et?`etaj ${c.et}`:"",c.ap?`ap. ${c.ap}`:""].filter(Boolean).join(", ");
   const loc=[c.localitate,c.judet].filter(Boolean).join(" / ");
   const L=(t,i)=>({text:t,margin:[i||12,1,0,1]});
@@ -4362,13 +4362,13 @@ V.addEventListener("click",async e=>{
   if(a==="foto"){const i=$("#ctFoto");i.onchange=()=>{if(i.files&&i.files[0])readID(i.files[0])};i.click();return}
   if(a==="save"||a==="pdf"||a==="gsync"){grab();errs=check(f);G.pick=null;
     if(a==="gsync"&&!errs.length&&!f.dataEv)errs=[{k:"dataEv",m:"Lipsește: Data evenimentului"}];
-    if(a==="gsync"&&errs.length){render();const el=$("#ctErr");if(el)el.scrollIntoView({block:"center"});return}
+    /* câmpurile lipsă nu mai opresc nimic (Paul, dec. 2026): în PDF apar cu puncte; Drive + calendar cer doar data evenimentului */
+    if(a==="gsync"&&!f.dataEv){render();const el=$("#ctErr");if(el)el.scrollIntoView({block:"center"});toast("Pentru calendar am nevoie de data evenimentului.");return}
     if(a==="gsync"){b.disabled=true;const ok=await save();b.disabled=false;if(!ok)return;const cs={...clean(f),id:f.id};if(cs.portalTok&&cs.dataEv)portalPublish(cs,true);await gsync({...cs,driveId:f.driveId||"",calId:f.calId||""},b);return}
-    if(a==="pdf"&&errs.length){render();const el=$("#ctErr");if(el)el.scrollIntoView({block:"center"});return}
     if(a==="save"&&!f.nume.trim()){errs=[{k:"nume",m:"Scrie măcar numele clientului."}];render();return}
     b.disabled=true;const ok=await save();b.disabled=false;if(!ok)return;
     const cs={...clean(f),id:f.id},porUp=!!(cs.portalTok&&cs.dataEv);if(porUp)portalPublish(cs,true);
-    if(a==="pdf")await downloadPDF(clean(f),b);else if(!porUp||errs.length)toast(errs.length?"Contractul a fost salvat. Mai sunt câmpuri de completat înainte de PDF.":"Contractul a fost salvat.");
+    if(a==="pdf")await downloadPDF(clean(f),b);else if(!porUp||errs.length)toast(errs.length?"Contractul a fost salvat. Câmpurile necompletate apar cu puncte în PDF.":"Contractul a fost salvat.");
     if(!errs.length){mode="list";f=null;render()}else render();return}
 });
 

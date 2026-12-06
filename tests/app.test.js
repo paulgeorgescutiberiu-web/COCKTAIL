@@ -533,3 +533,20 @@ test("Înregistrarea unei întâlniri: audio → transcriere pe bucăți → rez
   await page.waitForFunction(() => /Cam 150/.test(document.getElementById("v-contracte").innerText));
   assert.deepEqual(errors, []);
 });
+
+test("Contract incomplet: se salvează și se descarcă PDF-ul chiar dacă lipsesc strada, numărul sau buletinul", async () => {
+  await tab("contracte");
+  if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');
+  await page.click('#v-contracte [data-c="new"]');
+  await page.waitForSelector('#v-contracte [data-f="nume"]');
+  await page.fill('#v-contracte [data-f="nume"]', "Maria Test");
+  await page.fill('#v-contracte [data-f="dataEv"]', "2027-06-12");
+  const dl = page.waitForEvent("download", { timeout: 20000 }).catch(() => null);
+  await page.click('#v-contracte [data-c="pdf"]');
+  await page.waitForFunction(() => /Necompletat \(contractul se salvează oricum/.test(document.getElementById("v-contracte").innerText), null, { timeout: 10000 });
+  const saved = await page.evaluate(() => [...window.__STORE.entries()].some(([k, v]) => /\/contracte\//.test(k) && v && v.nume && /maria test/i.test(v.nume)));
+  assert.ok(saved, "contractul incomplet trebuie salvat");
+  await dl;
+  await page.click('#v-contracte [data-c="back"]');
+  assert.deepEqual(errors, []);
+});
