@@ -318,6 +318,18 @@ test("Contract: tipul ofertei pune singur prețul (All you can drink pe persoan�
   await page.selectOption('#v-contracte [data-f="barmani"]', "2");
   await page.waitForSelector('#v-contracte [data-f="barmani"]');
   assert.equal(await page.$eval('#v-contracte [data-f="pret"]', e => e.value), "600", "prețul scris de mână rămâne");
+  // tarif negociat: nu pune nimic singur; alegi tu dacă e pe persoană sau total
+  await page.selectOption('#v-contracte [data-f="pachetTip"]', "Tarif negociat");
+  await page.waitForSelector('#v-contracte [data-f="unitate"]');
+  assert.equal(await page.$('#v-contracte [data-f="barmani"]'), null);
+  await page.selectOption('#v-contracte [data-f="unitate"]', "TOTAL");
+  await page.fill('#v-contracte [data-f="pret"]', "2500");
+  await page.fill('#v-contracte [data-f="invitati"]', "200");
+  await page.dispatchEvent('#v-contracte [data-f="invitati"]', "change");
+  await page.waitForSelector('#v-contracte [data-f="unitate"]');
+  assert.equal(await page.$eval('#v-contracte [data-f="pret"]', e => e.value), "2500", "la tarif negociat prețul nu se schimbă după invitați");
+  assert.equal(await page.$eval('#v-contracte [data-f="unitate"]', e => e.value), "TOTAL");
+  assert.match(await page.$eval("#v-contracte", e => e.innerText), /Preț total/);
   await page.click('#v-contracte [data-c="back"]');
   assert.deepEqual(errors, []);
 });

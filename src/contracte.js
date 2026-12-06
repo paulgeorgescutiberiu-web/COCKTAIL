@@ -158,9 +158,9 @@ function viewForm(){
     <h2 class="ev-h2">Eveniment</h2><div class="st-meta">
     ${inp("dataContract","Data contractului",{type:"date"})}${inp("dataEv","Data evenimentului",{type:"date"})}<div class="ct-full" id="ctOver">${window.__qr&&window.__qr.sameDayHTML?window.__qr.sameDayHTML(f.dataEv,f.id,true):""}</div>${inp("locatie","Locația",{ph:"SYMPHONY"})}
     ${inp("oraEv","Ora începerii (pentru calendar)",{type:"time"})}${inp("invitati","Nr. minim de invitați",{im:"numeric"})}${inp("obiect","Obiectul contractului")}</div>
-    <h2 class="ev-h2">Oferta</h2><div class="st-meta">${sel("pachetTip","Tipul ofertei",[PACH_AI,PACH_BAR])}${f.pachetTip===PACH_BAR?sel("barmani","Număr barmani",["1","2","3","4"]):""}</div>
+    <h2 class="ev-h2">Oferta</h2><div class="st-meta">${sel("pachetTip","Tipul ofertei",[PACH_AI,PACH_BAR,PACH_NEG])}${f.pachetTip===PACH_BAR?sel("barmani","Număr barmani",["1","2","3","4"]):""}${f.pachetTip===PACH_NEG?sel("unitate","Prețul e",["/ PERSOANĂ","TOTAL"]):""}</div>
     <h2 class="ev-h2">Preț și plată</h2><div class="st-meta">
-    ${inp("pret",f.pachetTip===PACH_BAR?"Preț total":"Preț de persoană",{im:"decimal"})}${sel("moneda","Moneda",["EURO","RON"])}${sel("tva","TVA",["fără TVA","cu TVA inclus"])}</div>
+    ${inp("pret",f.pachetTip===PACH_BAR||f.pachetTip===PACH_NEG&&f.unitate==="TOTAL"?"Preț total":"Preț de persoană",{im:"decimal"})}${sel("moneda","Moneda",["EURO","RON"])}${sel("tva","TVA",["fără TVA","cu TVA inclus"])}</div>
     <p class="ev-file">${esc(pretHint(f))}</p>
     <div class="st-meta">${inp("avans","Avans (cu TVA inclus)",{im:"decimal"})}${sel("monedaAvans","Moneda avansului",["RON","EURO"])}
     ${inp("dataRest","Data plății diferenței",{type:"date"})}${sel("plata","Plata se face",["în numerar","prin transfer bancar","în numerar sau prin transfer bancar"])}
@@ -294,7 +294,7 @@ function render(){try{if(!G.tc)gPrep()}catch(e){}
 }
 function grab(){if((mode!=="form"&&mode!=="meniu")||!f)return;V.querySelectorAll("[data-f]").forEach(el=>{const k=el.dataset.f,v=el.value;if(f.ocr&&f.ocr[k]&&f[k]!==v)delete f.ocr[k];f[k]=v});
   V.querySelectorAll("[data-cb]").forEach(el=>{f[el.dataset.cb]=el.checked})}
-const clean=x=>{const o={...x};delete o.id;delete o.ocr;delete o.pretAuto;if(o.pachetTip===PACH_AI||o.pachetTip===PACH_BAR)o.unitate=o.pachetTip===PACH_BAR?"TOTAL":"/ PERSOANĂ";if(o.pachetTip!==PACH_BAR)delete o.barmani;["nume","strada","localitate","judet","serie","locatie","obiect"].forEach(k=>o[k]=k==="strada"?String(o[k]||"").trim():up(o[k]));o.cnp=String(o.cnp||"").replace(/\D/g,"");o.at=new Date().toISOString();return o};
+const clean=x=>{const o={...x};delete o.id;delete o.ocr;delete o.pretAuto;if(o.pachetTip===PACH_AI||o.pachetTip===PACH_BAR)o.unitate=o.pachetTip===PACH_BAR?"TOTAL":"/ PERSOANĂ";if(o.pachetTip===PACH_NEG&&o.unitate!=="TOTAL")o.unitate="/ PERSOANĂ";if(o.pachetTip!==PACH_BAR)delete o.barmani;["nume","strada","localitate","judet","serie","locatie","obiect"].forEach(k=>o[k]=k==="strada"?String(o[k]||"").trim():up(o[k]));o.cnp=String(o.cnp||"").replace(/\D/g,"");o.at=new Date().toISOString();return o};
 async function save(){
   const data=clean(f);
   try{if(f.id)await F.fs.doc(`${F.base}/contracte/${f.id}`).set(data);else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}MORE.add(f.id);return true}
@@ -320,9 +320,9 @@ function clauses31(c){const o=[];
   if(c.c6===true)o.push(suplClauza(c));
   return o}
 /* tipul ofertei: ales în contract; la contractele vechi îl ghicesc (clauza de consumație, pachet barmani la rentabilitate, obiectul, prețul total) */
-const PACH_AI="All you can drink",PACH_BAR="Barmani + consumație";
+const PACH_AI="All you can drink",PACH_BAR="Barmani + consumație",PACH_NEG="Tarif negociat";   // negociat: prețul și unitatea le pui tu, nu se completează nimic singur
 function pachetTip(c){
-  if(c.pachetTip===PACH_AI||c.pachetTip===PACH_BAR)return c.pachetTip;
+  if(c.pachetTip===PACH_AI||c.pachetTip===PACH_BAR||c.pachetTip===PACH_NEG)return c.pachetTip;
   const o=String(c.obiect||"");
   if(c.c5===true||c.rent&&c.rent.bauturaClient||/barman|consum/i.test(o))return PACH_BAR;
   if(/all|inclusive|drink/i.test(o))return PACH_AI;
@@ -335,12 +335,14 @@ function aiPret(n){const T=CPPR.allInclusive||[],P=T.map(t=>[t[1]===null?375:(t[
   if(n<=P[0][0])return P[0][1];const L=P[P.length-1];if(n>=L[0])return L[1];
   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(n<=b[0])return Math.round((a[1]+(b[1]-a[1])*(n-a[0])/(b[0]-a[0]))*10)/10}return L[1]}
 function pretAuto(x){
+  if(x.pachetTip===PACH_NEG){if(x.unitate!=="TOTAL")x.unitate="/ PERSOANĂ";x.pretAuto=false;return}
   const bar=x.pachetTip===PACH_BAR;x.unitate=bar?"TOTAL":"/ PERSOANĂ";
   if(bar&&!x.barmani)x.barmani="2";
   const v=bar?(CPPR.barmani||{})[x.barmani]:aiPret(parseInt(String(x.invitati||"").replace(/\D/g,""),10));
   if(v!=null&&(x.pretAuto!==false||!String(x.pret||"").trim())&&x.moneda!=="RON"){x.pret=String(v).replace(".",",");x.pretAuto=true}
 }
 function pretHint(x){
+  if(x.pachetTip===PACH_NEG)return `Tarif negociat: scrii tu prețul${x.unitate==="TOTAL"?" total":" de persoană"}; nu se completează nimic din prețurile de pe site. Bifează mai jos clauzele potrivite (consumație, supliment).`;
   if(x.pachetTip===PACH_BAR){const v=(CPPR.barmani||{})[x.barmani];return `Preț total pentru ${x.barmani} ${x.barmani==="1"?"barman":"barmani"}${v?`: tariful e ${v} €`:""}. Băutura se plătește separat, după consum.`}
   const n=parseInt(String(x.invitati||"").replace(/\D/g,""),10),v=aiPret(n);
   return n?`Preț de persoană. Pentru ${n} invitați, prețul de pe site e ${String(v).replace(".",",")} €.`:"Preț de persoană. Scrie numărul de invitați și pun prețul de pe site.";
@@ -450,7 +452,7 @@ async function portalPublish(c,quiet){
       ev:{dataEv:c.dataEv||"",oraEv:c.oraEv||"",locatie:tcase(c.locatie||""),invitati:String(c.invitati||""),pachet:tcase(c.obiect||""),pret:String(c.pret||""),moneda:c.moneda==="EURO"?"€":"RON",unitate:isTotal?"total":"/ persoană",tva:c.tva||"",ore:c.ore||"",avans:String(c.avans||""),avansPrimit:c.avansPlatit?{suma:String(c.avansSuma||c.avans||""),moneda:(c.avansMoneda||payCur(c)),data:c.avansPlatitLa||""}:null,monedaAvans:c.monedaAvans==="EURO"?"EUR":"RON",dataRest:c.dataRest||"",plata:c.plata||""},
       client:{nume:tcase(c.nume||""),prenume:tcase(String(c.nume||"").trim().split(/\s+/).slice(-1)[0]||"")},
       firma:{nume:F0.nume,iban:F0.iban,banca:F0.banca,tel:"0743 785 655"},
-      oferte:[{t:"Meniul 2026",u:"https://cocktailphilosophy.ro/meniu/"},pachetTip(c)===PACH_BAR?{t:"Oferta pachet barmani",u:"https://cocktailphilosophy.ro/oferte/#pachet-barmani"}:{t:"Oferta All you can drink",u:"https://cocktailphilosophy.ro/oferte/#all-inclusive"}],
+      oferte:[{t:"Meniul 2026",u:"https://cocktailphilosophy.ro/meniu/"},(pachetTip(c)===PACH_BAR||pachetTip(c)===PACH_NEG&&c.unitate==="TOTAL")?{t:"Oferta pachet barmani",u:"https://cocktailphilosophy.ro/oferte/#pachet-barmani"}:{t:"Oferta All you can drink",u:"https://cocktailphilosophy.ro/oferte/#all-inclusive"}],
       menuOpts:porMenuOptions(),
       menuMin:menuLim(F0).min,menuMax:menuLim(F0).max,doarMeniu:!!c.doarMeniu,
       pay:null,
@@ -1296,8 +1298,8 @@ V.addEventListener("input",e=>{if(e.target.classList.contains("ct-q")){q=e.targe
 });
 V.addEventListener("change",e=>{const i=e.target;
   if(mode==="det"&&DT){const bx=$("#dtBox");if(bx&&bx.contains(i)){DT.potriveste(bx);return}}
-  if(mode==="form"&&f&&i&&i.dataset&&["pachetTip","barmani","invitati","moneda"].includes(i.dataset.f)){grab();
-    if(i.dataset.f==="pachetTip"){f.pretAuto=true;f.c5=f.pachetTip===PACH_BAR;f.c6=f.pachetTip===PACH_BAR}
+  if(mode==="form"&&f&&i&&i.dataset&&["pachetTip","barmani","invitati","moneda","unitate"].includes(i.dataset.f)){grab();
+    if(i.dataset.f==="pachetTip"){if(f.pachetTip===PACH_NEG){f.pretAuto=false;if(!f.unitate)f.unitate="/ PERSOANĂ"}else{f.pretAuto=true;f.c5=f.pachetTip===PACH_BAR;f.c6=f.pachetTip===PACH_BAR}}
     pretAuto(f);render();return}
   if(i&&i.dataset&&i.dataset.f==="dataEv"){const o=document.getElementById("ctOver");if(o&&window.__qr)o.innerHTML=window.__qr.sameDayHTML(i.value,f&&f.id,true)}});
 V.addEventListener("click",async e=>{
