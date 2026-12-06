@@ -3231,7 +3231,7 @@ function viewList(){
     h+=`<div class="ct-card"><div class="ct-h"><b>${esc(c.nume||"Fără nume")}</b><span>${esc(shortDate(c.dataEv))}${c.locatie?" · "+esc(c.locatie):""}</span></div>
       <div class="ct-m">${esc(c.pret||"")} ${esc(c.moneda||"")} ${esc(c.unitate==="TOTAL"?"total":"/ persoană")} · avans ${esc(c.avans||"—")} ${esc(c.monedaAvans||"")} · diferența la ${esc(shortDate(c.dataRest)||"—")}</div>
       <div class="ct-b ct-st">${st}</div>
-      <div class="ct-b"><button class="btn" data-ed="${c.id}">Editează</button><button class="btn" data-fisa="${c.id}">Fișă eveniment</button><button class="btn${MORE.has(c.id)?" on":""}" data-more="${c.id}" aria-expanded="${MORE.has(c.id)}">${MORE.has(c.id)?"Mai puțin ▴":"Mai mult ▾"}</button></div>
+      <div class="ct-b"><button class="btn" data-ed="${c.id}">Editează</button><button class="btn" data-fisa="${c.id}">Fișă eveniment</button><button class="btn" data-notes="${c.id}" data-aud="1">🎙️ Înregistrare</button><button class="btn${MORE.has(c.id)?" on":""}" data-more="${c.id}" aria-expanded="${MORE.has(c.id)}">${MORE.has(c.id)?"Mai puțin ▴":"Mai mult ▾"}</button></div>
       ${MORE.has(c.id)?`<div class="ct-more">
       <h4>Client</h4>
       ${portalRow(c)}
@@ -4032,13 +4032,14 @@ function viewNotes(){
   const c=cur,L=[...(c.notes||[])].map((n,i)=>({...n,i})).sort((a,b)=>String(b.d||b.at).localeCompare(String(a.d||a.at)));
   let h=`<div class="st-top"><div><p class="ev-sub">Notițe · ${esc(c.nume||"")}</p><p class="ev-file">${esc(shortDate(c.dataEv))}${c.locatie?" · "+esc(c.locatie):""}. Le vezi doar tu. Intră și în descrierea din calendar la următorul „Drive + calendar”.</p></div>
     <div class="st-acts"><button class="btn" data-c="back">Înapoi</button></div></div>
+    <div class="st-ai" id="ntAudBox"><p><b>🎙️ Înregistrarea de la întâlnire</b></p>
+    <p class="ev-file">Încarcă fișierul audio (din Reportofon sau orice aplicație de înregistrare). Îl transcriu și fac rezumatul: ce vor, cifre, logistică, ce am promis, ce rămâne de lămurit. Rezumatul se adaugă la notițe, cu data discuției de mai jos (implicit azi); fișierul audio nu se păstrează, doar textul.</p>
+    <div class="st-acts">${AUD.busy?`<span class="ct-chip on">Lucrez…</span>`:`<label class="btn primary">Încarcă înregistrarea<input type="file" id="ntAud" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.aac,.amr,.3gp,.webm,.flac,video/mp4" hidden></label>`}</div>
+    <p class="ev-file" id="ntAudSt" aria-live="polite">${esc(AUD.st||"")}</p></div>
     <div class="st-ai"><div class="st-meta"><label>Data discuției<input type="date" id="ntD" value="${today()}"></label></div>
     <label class="ct-full">Ce s-a discutat<textarea id="ntT" rows="6" placeholder="ex: vor 2 cocktailuri personalizate cu numele lor, fără alcool pentru 15 copii, bar afară până la 23:00, nașii plătesc avansul…"></textarea></label>
     <div class="st-save"><button class="btn primary" data-c="addnote">Adaugă notița</button></div></div>
-    <div class="st-ai"><p><b>🎙️ Înregistrarea de la întâlnire</b></p>
-    <p class="ev-file">Încarcă fișierul audio (din Reportofon sau orice aplicație de înregistrare). Îl transcriu și fac rezumatul: ce vor, cifre, logistică, ce am promis, ce rămâne de lămurit. Rezumatul se adaugă la notițe, cu data de mai sus; fișierul audio nu se păstrează, doar textul.</p>
-    <div class="st-acts">${AUD.busy?`<span class="ct-chip on">Lucrez…</span>`:`<label class="btn primary">Încarcă înregistrarea<input type="file" id="ntAud" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.aac,.amr,.3gp,.webm,.flac,video/mp4" hidden></label>`}</div>
-    <p class="ev-file" id="ntAudSt" aria-live="polite">${esc(AUD.st||"")}</p></div>`;
+`;
   if(!L.length)return h+`<div class="ev-ok">Nicio notiță încă.</div>`;
   h+=`<h2 class="ev-h2">Discuțiile de până acum</h2>`;
   L.forEach(n=>{h+=`<div class="ct-card"><div class="ct-h"><b>${esc(shortDate(n.d)||shortDate(String(n.at).slice(0,10)))}${n.src==="audio"?` · 🎙️ din înregistrare${n.min?` (${n.min} min)`:""}`:""}</b><button class="btn st-del" data-ndel="${n.i}">${noteDel===n.i?"Sigur? Șterge":"Șterge"}</button></div><p class="ct-note">${esc(n.t).replace(/\n/g,"<br>")}</p>${n.tr?`<div class="ct-b"><button class="btn" data-trs="${esc(n.tr)}">${AUD.open===n.tr?"Ascunde transcrierea":"Vezi transcrierea"}</button></div>${AUD.open===n.tr?`<p class="ct-note" style="max-height:50vh;overflow:auto;font-size:.92em">${AUD.txt==null?"Se încarcă…":esc(AUD.txt).replace(/\n/g,"<br>")}</p>`:""}`:""}</div>`});
@@ -4329,7 +4330,7 @@ V.addEventListener("click",async e=>{
   const rb=t.closest("[data-rent]");if(rb){const c=list.find(x=>x.id===rb.dataset.rent);if(c){cur={...c};rentMsg="";mode="rent";render();window.scrollTo(0,V.offsetTop-10)}return}
   const dtb=t.closest("[data-det]");if(dtb){const c=list.find(x=>x.id===dtb.dataset.det);if(c&&DT){cur={...c};mode="det";render();window.scrollTo(0,V.offsetTop-10)}return}
   const dtw=t.closest("[data-detwa]");if(dtw){const c=list.find(x=>x.id===dtw.dataset.detwa);if(c&&c.portalTok){const tel=telWa(c.tel);window.open((tel?`https://wa.me/${tel}`:"https://wa.me/")+"?text="+encodeURIComponent(detMsg(c)),"_blank")}return}
-  const nb=t.closest("[data-notes]");if(nb){const c=list.find(x=>x.id===nb.dataset.notes);if(c){cur={...c};noteDel=null;mode="notes";render();window.scrollTo(0,V.offsetTop-10)}return}
+  const nb=t.closest("[data-notes]");if(nb){const c=list.find(x=>x.id===nb.dataset.notes);if(c){cur={...c};noteDel=null;mode="notes";render();const bx=nb.dataset.aud&&$("#ntAudBox");if(bx)bx.scrollIntoView({block:"start"});else window.scrollTo(0,V.offsetTop-10)}return}
   const rc=t.closest("[data-rcons]");if(rc&&cur){const DD=window.__cx&&window.__cx.getD(),e=DD&&DD.events.find(x=>x.id===rc.dataset.rcons);if(e)pullConsum(e,rc);return}
   const rcb=t.closest("[data-rcb]");if(rcb&&cur){grabRent();render();return}
   const nd=t.closest("[data-ndel]");if(nd&&cur){const i=+nd.dataset.ndel;if(noteDel!==i){noteDel=i;render();return}const arr=(cur.notes||[]).filter((_,j)=>j!==i);saveNotes(arr,"Notița a fost ștearsă.");return}
