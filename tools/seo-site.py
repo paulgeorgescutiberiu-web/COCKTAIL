@@ -6,7 +6,7 @@ Pune în <head>, între <!-- SEO --> și <!-- /SEO -->:
   - Open Graph + Twitter: poza, titlul și descrierea care apar pe WhatsApp, Facebook, Messenger;
   - fișa firmei pentru Google (schema.org LocalBusiness), pagina, firimiturile și întrebările frecvente
     luate chiar din secțiunea „Întrebări” a paginii (cu avansul din preturi.js);
-  - scriptul de măsurare a apăsărilor (masurare.js).
+  - scriptul de măsurare a apăsărilor (masurare.js) și acordul pentru cookies (consimtamant.js).
 
 Rulare:  python3 tools/seo-site.py           → actualizează paginile
          python3 tools/seo-site.py --check   → doar verifică (iese cu 1 dacă ceva nu e la zi; folosit de teste)
@@ -24,15 +24,20 @@ CFG = json.loads((Path(__file__).parent / "seo-pagini.json").read_text(encoding=
 SITE, ASSETS = CFG["site"], CFG["assets"]
 START, END = "<!-- SEO -->", "<!-- /SEO -->"
 MASURARE_V = "1"
+CONSIMTAMANT_V = "1"
 
 FIRMA = {
     "@type": "LocalBusiness",
     "@id": SITE + "/#firma",
     "name": "Cocktail Philosophy",
+    "legalName": "Bar Philosophy SRL",
+    "vatID": "RO34409957",
+    "taxID": "34409957",
+    "identifier": {"@type": "PropertyValue", "propertyID": "Nr. Reg. Com.", "value": "J32/379/2015"},
     "description": "Bar mobil de cocktailuri pentru nunți, evenimente corporate și petreceri private, în Sibiu și în toată țara, din 2013.",
     "url": SITE + "/",
     "logo": ASSETS + "img/logo.svg",
-    "image": [ASSETS + "img/og/index.jpg", ASSETS + "img/barmani-show-shaker.webp", ASSETS + "img/margarita-turnare-pocale.webp"],
+    "image": [ASSETS + "img/og/index.jpg", ASSETS + "img/hero-paul-prosecco.webp", ASSETS + "img/eon-bar-craciun.webp", ASSETS + "img/barmani-show-shaker.webp"],
     "telephone": "+40743785655",
     "email": "cocktailphilosophy@gmail.com",
     "foundingDate": "2013",
@@ -202,6 +207,7 @@ def block(file, p, page_html, P):
         f'<meta name="twitter:image" content="{e(img)}">',
         f'<script type="application/ld+json">{ld}</script>',
         f'<script src="{ASSETS}masurare.js?v={MASURARE_V}" defer></script>',
+        f'<script src="{ASSETS}consimtamant.js?v={CONSIMTAMANT_V}" defer></script>',
         END,
     ]
     return "\n".join(lines)

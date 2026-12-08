@@ -464,3 +464,42 @@ p{margin:0}
 
 /* ancore (#despre, #contact): titlul nu mai intră sub bara de sus */
 [id]{scroll-margin-top:84px}
+.foot-firma{display:flex;flex-wrap:wrap;gap:4px 22px;font-family:var(--cond);font-weight:500;font-size:15px;color:var(--cream);opacity:.85}
+.foot-firma b{font-weight:700}
+
+/* hero cu poză reală */
+.hero-foto{position:relative;margin:0;width:100%;max-width:620px}
+.hero-foto>img:first-child{position:relative;z-index:1;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border:2px solid var(--ink);box-shadow:14px 14px 0 var(--gold)}
+.hero-colaj{position:absolute;z-index:2;width:38%;right:-6%;bottom:-14%;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.18))}
+.hero-nota{position:absolute;z-index:3;left:-14px;top:18px;background:var(--ink);color:var(--white);padding:10px 16px;display:flex;flex-direction:column;border:2px solid var(--gold)}
+.hero-nota b{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;color:var(--gold-light)}
+.hero-nota span{font-family:var(--cond);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+@media (max-width:700px){.hero-colaj{width:34%;right:-2%;bottom:-10%}.hero-nota{left:8px;top:8px}.hero-foto>img:first-child{box-shadow:8px 8px 0 var(--gold)}}
+/* au lucrat cu noi */
+.clienti{background:var(--white);border-bottom:2px solid var(--gold)}
+.clienti .wrap{padding-top:34px;padding-bottom:34px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+.clienti-logo{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:22px 56px}
+.clienti-logo img{height:44px;width:auto;filter:grayscale(1);opacity:.75;transition:filter .2s,opacity .2s}
+.clienti-logo li:nth-child(3) img{height:60px}
+.clienti-logo img:hover{filter:none;opacity:1}
+.clienti-plus{margin:0;font-family:var(--cond);font-weight:600;font-size:17px;color:var(--green)}
+@media (max-width:560px){.clienti-logo{gap:18px 34px}.clienti-logo img{height:32px}.clienti-logo li:nth-child(3) img{height:46px}}
+/* portofoliu */
+.caz{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:center}
+.caz-foto{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;height:560px}
+.caz-foto img{width:100%;height:100%;min-height:0;object-fit:cover;border:2px solid var(--ink)}
+.caz-foto .mare{grid-row:1/3}
+.caz-text{display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+.caz-text h3{font-size:clamp(32px,4vw,44px);line-height:1.04}
+.caz-text>p{margin:0;font-size:18px;line-height:1.55}
+.caz-cifre{list-style:none;margin:0;padding:0;display:flex;gap:28px}
+.caz-cifre b{display:block;font-family:var(--display);font-weight:400;font-size:48px;line-height:1;color:var(--gold)}
+.caz-cifre span{font-family:var(--cond);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase}
+.caz-lista{margin:0;padding-left:20px;font-family:var(--cond);font-weight:600;font-size:18px;color:var(--green-dark);display:flex;flex-direction:column;gap:6px}
+.caz-mici{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.caz-mici>div{background:var(--white);border-top:3px solid var(--gold);padding:20px;display:flex;flex-direction:column;gap:6px}
+.caz-mici h3{font-size:28px}
+.caz-mici p{margin:0}
+.caz-mici>div>p:last-child{font-family:var(--cond);font-weight:600;font-size:17px;color:var(--green)}
+@media (max-width:900px){.caz{grid-template-columns:1fr;gap:28px}.caz-foto{height:420px}}
+@media (max-width:560px){.caz-foto{height:340px;gap:8px}}

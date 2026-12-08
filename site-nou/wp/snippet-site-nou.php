@@ -9,6 +9,8 @@
  *                  paginile au noindex și banda „Versiune de probă”; restul site-ului rămâne neatins.
  * Lansare:         CP_SN_PREFIX = ''  și  CP_SN_LIVE = true  → prima pagină devine site-ul nou, fără noindex și fără bandă.
  * Paginile se reîmprospătează din GitHub la cel mult 10 minute. Dacă GitHub nu răspunde, se folosește ultima copie bună.
+ * Pozele, fonturile, stilurile, scripturile și PDF-urile se servesc de pe cocktailphilosophy.ro/cp-media/…
+ * (copiate din GitHub în wp-content/uploads/cp-media/ și reîmprospătate la cel mult 6 ore). Vizitatorii nu mai văd GitHub.
  * Compatibil PHP 7.4.
  */
 if (!defined('ABSPATH')) { return; }
@@ -21,6 +23,7 @@ if (!defined('CP_SN_LOADED')) { // protecție: dacă snippetul e activ de două 
 	define('CP_SN_SRC', 'https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/');
 	define('CP_SN_ASSETS', 'https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/');
 	define('CP_SN_GA', 'G-ZZMFYTMEMF');
+	define('CP_SN_PIXEL', ''); // ID-ul Meta Pixel (doar cifre, din Events Manager). Gol = fără pixel.
 
 	function cp_sn_pages() {
 		return array(
@@ -60,11 +63,19 @@ if (!defined('CP_SN_LOADED')) { // protecție: dacă snippetul e activ de două 
 		foreach (cp_sn_pages() as $slug => $file) {
 			$html = preg_replace('/href="' . preg_quote($file, '/') . '(#[^"]*)?"/', 'href="' . cp_sn_url($slug) . '$1"', $html);
 		}
-		// pozele, fonturile și stilurile rămân găzduite pe GitHub Pages
-		$html = preg_replace('/(src|href)="(img\/|fonts\/|stil\.css|fonturi\.css)/', '$1="' . CP_SN_ASSETS . '$2', $html);
+		// pozele, fonturile, stilurile, scripturile și PDF-urile: de pe domeniul nostru (/cp-media/), nu de pe GitHub
+		$media = home_url('/cp-media/');
+		$html = preg_replace('/(src|href|srcset)="(img\/|fonts\/|stil\.css|fonturi\.css|[a-z0-9-]+\.(?:js|pdf)")/', '$1="' . $media . '$2', $html);
+		$html = preg_replace('/(,\s*)(img\/)/', '$1' . $media . '$2', $html); // a doua poză din srcset
+		$html = str_replace(CP_SN_ASSETS, $media, $html);
 		// Google Analytics (același tag ca pe restul site-ului)
-		$ga = '<script async src="https://www.googletagmanager.com/gtag/js?id=' . CP_SN_GA . '"></script>'
-			. '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","' . CP_SN_GA . '");</script>';
+		// consent mode: totul pornește pe „refuzat”; consimtamant.js îl schimbă după „Accept”
+		$ga = '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}'
+			. 'gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied",wait_for_update:500});'
+			. 'try{if(localStorage.getItem("cp_cookies")==="da")gtag("consent","update",{ad_storage:"granted",ad_user_data:"granted",ad_personalization:"granted",analytics_storage:"granted"})}catch(e){}'
+			. 'window.CP_PIXEL="' . preg_replace('/\D/', '', CP_SN_PIXEL) . '";</script>'
+			. '<script async src="https://www.googletagmanager.com/gtag/js?id=' . CP_SN_GA . '"></script>'
+			. '<script>gtag("js",new Date());gtag("config","' . CP_SN_GA . '");</script>';
 		$html = str_replace('</head>', $ga . "\n</head>", $html);
 		if (CP_SN_LIVE) {
 			$html = str_replace('<meta name="robots" content="noindex, nofollow">', '', $html);
@@ -73,6 +84,43 @@ if (!defined('CP_SN_LOADED')) { // protecție: dacă snippetul e activ de două 
 		return $html;
 	}
 
+
+	// /cp-media/<fișier>: copia locală a fișierelor din GitHub (site-nou/). Se descarcă la prima cerere
+	// și se reîmprospătează la cel mult 6 ore; dacă GitHub nu răspunde, rămâne ultima copie bună.
+	add_action('init', function () {
+		$path = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+		if (strpos($path, '/cp-media/') !== 0) { return; }
+		$rel = substr($path, strlen('/cp-media/'));
+		$tipuri = array('webp' => 'image/webp', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'svg' => 'image/svg+xml',
+			'css' => 'text/css; charset=utf-8', 'js' => 'application/javascript; charset=utf-8', 'pdf' => 'application/pdf',
+			'woff2' => 'font/woff2', 'ico' => 'image/x-icon');
+		$ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+		if (!preg_match('#^[a-z0-9][a-z0-9/_.-]*$#i', $rel) || strpos($rel, '..') !== false || !isset($tipuri[$ext])) {
+			status_header(404); exit;
+		}
+		$up = wp_upload_dir();
+		$dir = trailingslashit($up['basedir']) . 'cp-media/';
+		$q = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY); // ?v=… schimbat = copie nouă
+		$file = $dir . $rel . ($q !== '' ? '__' . substr(md5($q), 0, 10) : '');
+		$vechi = !file_exists($file) || (time() - filemtime($file)) > 6 * HOUR_IN_SECONDS;
+		if ($vechi) {
+			$res = wp_remote_get(CP_SN_SRC . $rel, array('timeout' => 15));
+			if (!is_wp_error($res) && wp_remote_retrieve_response_code($res) === 200) {
+				wp_mkdir_p(dirname($file));
+				file_put_contents($file, wp_remote_retrieve_body($res));
+			} elseif (file_exists($file)) {
+				touch($file); // GitHub nu răspunde: păstrăm copia, mai încercăm peste 6 ore
+			}
+		}
+		if (!file_exists($file)) { status_header(404); exit; }
+		status_header(200);
+		header('Content-Type: ' . $tipuri[$ext]);
+		header('Cache-Control: public, max-age=86400');
+		header('Content-Length: ' . filesize($file));
+		header('X-Content-Type-Options: nosniff');
+		readfile($file);
+		exit;
+	}, 0);
 
 	// Sitemap Yoast: paginile noi (servite din GitHub) într-un sitemap separat, adăugat în index
 	add_filter('wpseo_sitemap_index', function ($xml) {

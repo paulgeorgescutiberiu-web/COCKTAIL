@@ -30,3 +30,10 @@ Recomandat: întâi 1, 2, 3 (rapide, nu schimbă aspectul); apoi 7.
 4. Verifică datele structurate în [search.google.com/test/rich-results](https://search.google.com/test/rich-results) și cere reindexarea în Search Console.
 
 Scos la cererea lui Paul (30 oct): asistent/chatbot pentru clienți pe site. Paul vrea ca fiecare client să vorbească direct cu echipa, nu cu un robot; site-ul subliniază asta ca avantaj.
+
+## Făcut (8 dec 2026)
+
+- **Fișiere de pe domeniul propriu**: snippetul din WordPress servește pozele, fonturile, stilurile, scripturile și PDF-urile la `cocktailphilosophy.ro/cp-media/…` (copie în `wp-content/uploads/cp-media/`, reîmprospătată la 6 ore; `?v=` schimbat = copie nouă). **Trebuie pus snippetul nou în WPCode.**
+- **Datele firmei**: subsol pe toate paginile (Bar Philosophy SRL, CUI, Reg. Com., sediu, ANPC/SAL) și în schema pentru Google (`legalName`, `vatID`).
+- **Cookies**: `consimtamant.js` (banner + Google consent mode). **Meta Pixel**: se pune ID-ul în `CP_SN_PIXEL` din snippet; pornește doar după „Accept” și trimite PageView, Lead (formular), Contact (WhatsApp/telefon).
+- **Prima pagină**: hero cu poză reală, „Au lucrat cu noi” (logo-uri în `img/clienti/`), portofoliu (E.ON + Colt, wenglor, KeepCalling). Formularele: „răspundem în cel mult 2 ore”.
