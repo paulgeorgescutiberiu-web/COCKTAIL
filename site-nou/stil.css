@@ -461,3 +461,6 @@ p{margin:0}
 .btn-wa{background:#25D366;color:#04310F;border:2px solid #25D366;display:inline-flex;align-items:center;gap:8px}
 .btn-wa svg{width:20px;height:20px;flex:none}
 .btn-wa:hover{background:#1EBE5A;border-color:#1EBE5A}
+
+/* ancore (#despre, #contact): titlul nu mai intră sub bara de sus */
+[id]{scroll-margin-top:84px}

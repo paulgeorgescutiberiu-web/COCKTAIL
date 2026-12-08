@@ -156,7 +156,7 @@
 <p class="kicker">Meniul 2026</p>
 <h2 class="h2">Un meniu pe gustul <span class="gold">evenimentului tău</span></h2>
 </div>
-<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="tag-numa">numa’ zic</span><a class="btn btn-gold" href="meniu.html">Vezi meniul complet</a></div>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><a class="btn btn-gold" href="meniu.html">Vezi meniul complet</a></div>
 </div>
 <p class="gliseaza" aria-hidden="true">Glisează →</p>
 <div class="va-grid">
@@ -216,13 +216,14 @@
 <div class="offer">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><h3>All you can drink</h3><span class="pill">Cea mai aleasă</span></div>
 <p class="price">de la <span data-p="ai-min">6,4 €</span> / invitat</p>
+<p class="note" style="margin-top:-6px">la peste 350 de invitați</p>
 <ul><li>Băutură nelimitată din meniul ales</li><li>Bar mobil, barmani și pahare de sticlă</li><li>Transport, vase și pahare sparte incluse</li></ul>
 <a class="btn btn-gold" style="align-self:flex-start" href="oferte.html#all-inclusive">Calculează prețul</a>
 </div>
 <div class="offer green">
 <h3>Pachet barmani</h3>
 <p class="price">de la <span data-p="barmani-min">350 €</span> / eveniment</p>
-<ul><li>1–4 barmani, la preț fix</li><li>Băutura se plătește după consum</li><li>Materii prime la prețuri BetaPlus, −8% la baze</li></ul>
+<ul><li>1–4 barmani, la preț fix</li><li>Băutura se plătește după consum</li><li>La prețurile de listă ale furnizorului BetaPlus din Sibiu, −8% la bazele alcoolice</li></ul>
 <p class="mic">Cu băutura prin furnizorul nostru. Pentru băutură din altă sursă, se adaugă <span data-p="supliment">30%</span> la servicii.</p>
 <a class="btn btn-line" style="align-self:flex-start" href="oferte.html#pachet-barmani">Vezi detalii</a>
 </div>
@@ -242,7 +243,7 @@
 <img src="img/sticlute/erasmus.webp?v=aur" alt="" width="300" height="1102" loading="lazy">
 <img src="img/sticlute/harmony.webp?v=aur" alt="" width="300" height="1102" loading="lazy">
 <img src="img/sticlute/whiskey-sour.webp?v=aur" alt="" width="300" height="1102" loading="lazy">
-<img src="img/sticlute/pornstar-cuban.webp?v=aur" alt="" width="300" height="1102" loading="lazy">
+<img src="img/sticlute/pasiflora.webp?v=aur" alt="" width="300" height="1102" loading="lazy">
 </div>
 <a class="btn btn-gold" style="align-self:flex-start" href="sticlute.html">Vezi sticluțele</a>
 </div>
@@ -376,5 +377,8 @@ document.querySelectorAll('.burger nav a').forEach(function(a){a.addEventListene
 <script>
 document.querySelectorAll('.clip-play').forEach(function(b){b.addEventListener('click',function(){var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.yt+'?autoplay=1\u0026rel=0';f.title='Cocktail Philosophy – video';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;b.parentNode.replaceChild(f,b);});});
 </script>
+<script>/* linkurile din alte pagini (ex. /#despre) coboară la secțiune și după ce s-a încărcat tot */
+(function(){var h=location.hash;if(!h||h.length<2)return;function go(){var e=document.getElementById(decodeURIComponent(h.slice(1)));if(e)e.scrollIntoView()}
+window.addEventListener('load',function(){go();setTimeout(go,400)})})();</script>
 </body>
 </html>
