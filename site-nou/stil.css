@@ -503,3 +503,38 @@ p{margin:0}
 .caz-mici>div>p:last-child{font-family:var(--cond);font-weight:600;font-size:17px;color:var(--green)}
 @media (max-width:900px){.caz{grid-template-columns:1fr;gap:28px}.caz-foto{height:420px}}
 @media (max-width:560px){.caz-foto{height:340px;gap:8px}}
+
+/* ===== Efecte vizuale (efecte.js). Fără JS sau cu „reduce mișcarea” totul rămâne static ===== */
+.fx .fx-apare{opacity:0;transform:translateY(28px)}
+.fx .fx-apare.fx-vazut{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.2,.7,.2,1) var(--fx-d,0ms),transform .7s cubic-bezier(.2,.7,.2,1) var(--fx-d,0ms)}
+.fx-pahar{grid-row:span 1;display:flex;align-items:flex-end}
+.fx-cu-pahar{grid-template-columns:64px repeat(2,minmax(0,1fr))!important;align-items:end}
+.fx-pahar svg{width:58px;height:80px;overflow:visible}
+.fx-lichid{fill:var(--gold);transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.fx-contur{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.fx-maslina{fill:var(--green);opacity:0;transform:translateY(-14px);transition:opacity .3s .5s,transform .4s .5s cubic-bezier(.3,1.6,.5,1)}
+.fx-pahar.plin .fx-maslina{opacity:1;transform:none}
+.fx-banda{width:100%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.fx-sina{display:flex;width:max-content}
+.fx-banda .clienti-logo{flex-wrap:nowrap;flex:none;padding-right:56px}
+.fx-banda.merge .fx-sina{animation:fx-banda var(--fx-dur,20s) linear infinite}
+.fx-banda:hover .fx-sina{animation-play-state:paused}
+@keyframes fx-banda{to{transform:translateX(var(--fx-dist,-50%))}}
+.fx-zoom{display:block;overflow:hidden}
+.fx-zoom img{display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.card .go{transition:transform .25s,color .2s}
+@media (hover:hover){
+  .card:hover .fx-zoom img{transform:scale(1.07)}
+  .card:hover .go{transform:translateX(6px)}
+  .gallery img{transition:transform .25s,box-shadow .25s}
+  .gallery img:hover{transform:translate(-4px,-4px);box-shadow:8px 8px 0 var(--gold)}
+}
+@media (max-width:700px){.card .fx-zoom{flex:none;width:112px}.card .fx-zoom img{width:100%;height:100%;object-fit:cover}.fx-cu-pahar{grid-template-columns:48px repeat(2,minmax(0,1fr))!important}.fx-pahar svg{width:44px;height:60px}}
+.hero{position:relative;overflow:hidden}
+.hero>.wrap{position:relative;z-index:1}
+.fx-bule{position:absolute;inset:0;pointer-events:none;z-index:0}
+.fx-bule span{position:absolute;bottom:-24px;border:2px solid var(--gold);border-radius:50%;opacity:0;animation:fx-bula linear infinite}
+@keyframes fx-bula{0%{transform:translate(0,0);opacity:0}10%{opacity:.45}50%{transform:translate(10px,-45vh)}90%{opacity:.3}100%{transform:translate(-6px,-90vh);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx-bule{display:none}}
+.cg-hint{margin:0;text-align:center;font-family:var(--cond);font-weight:600;font-size:15px;color:var(--green-dark)}
+.cg-slider .cg-hint{letter-spacing:.04em}

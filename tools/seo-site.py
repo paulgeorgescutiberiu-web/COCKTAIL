@@ -25,6 +25,7 @@ SITE, ASSETS = CFG["site"], CFG["assets"]
 START, END = "<!-- SEO -->", "<!-- /SEO -->"
 MASURARE_V = "1"
 CONSIMTAMANT_V = "2"
+EFECTE_V = "1"
 
 FIRMA = {
     "@type": "LocalBusiness",
@@ -208,6 +209,7 @@ def block(file, p, page_html, P):
         f'<script type="application/ld+json">{ld}</script>',
         f'<script src="{ASSETS}masurare.js?v={MASURARE_V}" defer></script>',
         f'<script src="{ASSETS}consimtamant.js?v={CONSIMTAMANT_V}" defer></script>',
+        f'<script src="{ASSETS}efecte.js?v={EFECTE_V}" defer></script>',
         END,
     ]
     return "\n".join(lines)
