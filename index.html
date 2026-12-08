@@ -4158,7 +4158,8 @@ function evDesc(c){
   if(on(c.c3)||on(c.c4))L.push([on(c.c3)?`TRANSPORT: ${c.transport}`:"",on(c.c4)?`taxa de vase: ${c.vase}`:""].filter(Boolean).join(" · "));
   if(c.portalResp&&c.portalResp.menu&&c.portalResp.menu.length)L.push(`MENIU ALES DE CLIENT: ${c.portalResp.menu.join(", ")}${c.portalResp.obs?" · "+c.portalResp.obs:""}`);
   {const dl=DT?DT.rinduri(detOf(c)||{}):[];if(dl.length)L.push("DETALII EVENIMENT:\n"+dl.map(x=>"· "+x).join("\n"))}
-  L.push(c.signedId?`CONTRACT: semnat de ambele părți${c.signedAt?" ("+shortDate(c.signedAt)+")":""}`:"CONTRACT: trimis clientului, încă nesemnat de el");
+  const ps=c.portalResp&&c.portalResp.signedAt;
+  L.push(c.signedId?`CONTRACT: semnat de ambele părți${c.signedAt?" ("+shortDate(c.signedAt)+")":""}`:ps?`CONTRACT: semnat de client în portal (${shortDate(String(ps).slice(0,10))}); PDF-ul semnat încă nesalvat în Drive`:"CONTRACT: trimis clientului, încă nesemnat de el");
   return L.join("\n")+notesTxt(c)+`\n\n${c.signedId?"Contractul semnat e":"Contract"} atașat mai jos · completat din aplicația Cocktail Philosophy.`;
 }
 const MARK="completat din aplicația Cocktail Philosophy";
@@ -4170,7 +4171,7 @@ const G_ERR={popup_failed_to_open:"Fereastra Google nu s-a putut deschide.",popu
 /* clientul Google se creează o singură dată, din timp; la apăsare doar cerem tokenul (recomandarea Google) */
 function gInit(oa){if(G.tc)return G.tc;const cid=gCid();if(!cid)return null;
   G.tc=oa.initTokenClient({client_id:cid,scope:"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/calendar.events",hint:"cocktailphilosophy@gmail.com",
-    callback:r=>{const w=G.w;G.w=null;if(!w)return;if(r&&r.access_token){G.tok=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;G.err=null;w.res(G.tok)}else{G.err=(r&&r.error)||"refuz";w.rej({msg:`Google a refuzat conectarea (${G.err}). Apasă „Conectează Google” și alege contul cocktailphilosophy@gmail.com.`})}},
+    callback:r=>{const w=G.w;G.w=null;if(!w)return;if(r&&r.access_token){G.tok=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;G.err=null;w.res(G.tok);setTimeout(()=>{HEAL.last=0;calHeal()},4000)}else{G.err=(r&&r.error)||"refuz";w.rej({msg:`Google a refuzat conectarea (${G.err}). Apasă „Conectează Google” și alege contul cocktailphilosophy@gmail.com.`})}},
     error_callback:e=>{const w=G.w;G.w=null;const t=(e&&e.type)||"unknown";console.warn("GIS",e);G.err=t;G.errAt=Date.now();try{render()}catch(x){}if(w)w.rej({msg:`${G_ERR[t]||G_ERR.unknown} (cod: ${t}). Apasă butonul verde „Conectează Google” de sus.`})}});
   return G.tc}
 function gPrep(){const cid=gCid();if(!cid)return Promise.resolve(null);if(G.oa){gInit(G.oa);return Promise.resolve(G.oa)}return loadGIS().then(oa=>{G.oa=oa;gInit(oa);return oa}).catch(()=>null)}
@@ -4259,7 +4260,7 @@ async function gsync(c,btn,target){
         tgt=null}
     }
     const blob=await pdfBlob(c),file=await uploadPdf(c,blob),ev=await writeEvent(c,file,tgt||null);
-    await F.fs.doc(`${F.base}/contracte/${c.id}`).set({driveId:file.id,calId:ev.id},{merge:true});
+    await F.fs.doc(`${F.base}/contracte/${c.id}`).set({driveId:file.id,calId:ev.id,calHash:hsh(evDesc({...c,driveId:file.id,calId:ev.id}))},{merge:true});
     if(f&&f.id===c.id){f.driveId=file.id;f.calId=ev.id}
     G.pick=null;toast(`Gata: contractul e în Drive (${file.name}) și ${tgt?"evenimentul a fost completat":"evenimentul a fost creat"} în calendar.`);
     if(mode==="form"){mode="list";f=null}render();
@@ -4267,6 +4268,38 @@ async function gsync(c,btn,target){
   finally{if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=lbl}}
 }
 
+
+/* ---------- Calendarul ține pasul cu aplicația ----------
+   Descrierea din calendar se scria doar la „Drive + calendar” și la încărcarea contractului semnat; dacă semnătura (din portal),
+   avansul sau restul se schimbau altfel, calendarul rămânea vechi („nesemnat”). Acum, cât timp Google e conectat (fără să
+   deschid fereastra de conectare), rescriu descrierea unde diferă de ce a fost scris ultima oară (calHash); contractul semnat
+   în portal îl salvez și în Drive. Doar contractele trimise deja cu „Drive + calendar” (au driveId și calId). */
+const hsh=t=>{let h=0;t=String(t||"");for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
+async function calPatch(c){
+  const ex=await gf(CAL("/"+encodeURIComponent(c.calId)));if(!ex||ex.status==="cancelled")return false;
+  const old=String(ex.description||"");if(!old.includes(MARK))return false;
+  const desc=evDesc(c)+(old.includes("— Note anterioare —")?"\n\n— Note anterioare —"+old.split("— Note anterioare —").slice(1).join("— Note anterioare —"):"");
+  let atts=(ex.attachments||[]).slice();
+  if(c.signedId&&!atts.some(a=>a.fileId===c.signedId)){atts=atts.filter(a=>a.fileId!==c.driveId);atts.push({fileUrl:`https://drive.google.com/file/d/${c.signedId}/view?usp=drivesdk`,fileId:c.signedId,title:c.signedName||"Contract semnat",mimeType:c.signedMime||"application/pdf"})}
+  await gf(CAL("/"+encodeURIComponent(c.calId)+"?supportsAttachments=true&sendUpdates=none"),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:desc,attachments:atts})});
+  await F.fs.doc(`${F.base}/contracte/${c.id}`).set({calHash:hsh(evDesc(c))},{merge:true});return true;
+}
+const HEAL={busy:false,last:0,fail:{}};
+async function calHeal(){
+  if(HEAL.busy||!(G.tok&&Date.now()<G.exp-60000)||!list||!list.length||Date.now()-HEAL.last<5*60e3)return;
+  HEAL.busy=true;HEAL.last=Date.now();let n=0;
+  const from=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+  try{
+    for(const c of list){
+      if(n>=8)break;if(!c.calId||!c.driveId||c.doarMeniu||(c.dataEv||"")<from||HEAL.fail[c.id])continue;
+      try{
+        if(c.portalTok&&c.portalResp&&c.portalResp.signedAt&&!c.signedId&&!c.portalSaved){n++;await portalSaveSigned(c,null);continue}
+        if(c.calHash!==hsh(evDesc(c))){n++;if(!await calPatch(c))HEAL.fail[c.id]=1}
+      }catch(e){console.warn("calHeal",c.id,e);HEAL.fail[c.id]=1}
+    }
+  }finally{HEAL.busy=false}
+}
+setInterval(()=>{if(window.CPFS&&window.CPFS.isAdmin)calHeal()},60e3);
 async function uploadSigned(c,fileIn){
   const lab=fileIn.closest("label");if(lab){lab.classList.add("busy");lab.firstChild.textContent="Se încarcă în Drive…"}
   try{
@@ -4286,6 +4319,7 @@ async function uploadSigned(c,fileIn){
           const atts=(ex.attachments||[]).filter(a=>a.fileId!==file.id&&a.fileId!==c.driveId);
           atts.push({fileUrl:`https://drive.google.com/file/d/${file.id}/view?usp=drivesdk`,fileId:file.id,title:file.name,mimeType:mime});
           await gf(CAL("/"+encodeURIComponent(c.calId)+"?supportsAttachments=true&sendUpdates=none"),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:desc,attachments:atts})});
+          await F.fs.doc(`${F.base}/contracte/${c.id}`).set({calHash:hsh(evDesc(cc))},{merge:true}).catch(()=>{});
           calMsg=" și l-am pus în calendar în locul celui nesemnat"}}catch(e){console.warn(e);calMsg=", dar nu am putut actualiza calendarul"}}
     else calMsg=". Apasă „Drive + calendar” ca să apară și în calendar";
     toast(`Gata: contractul semnat e în Drive (${file.name})${calMsg}.`);
@@ -4415,7 +4449,7 @@ window.__ctAPI={
     return ev.htmlLink||"";
   },
   async drive(c){c={...BLANK(),...c};await ctReady();const file=await uploadPdf(c,await pdfBlob(c)),ev=await writeEvent(c,file,c.calId||null);
-    await F.fs.doc(`${F.base}/contracte/${c.id}`).set({driveId:file.id,calId:ev.id},{merge:true});return file.name},
+    await F.fs.doc(`${F.base}/contracte/${c.id}`).set({driveId:file.id,calId:ev.id,calHash:hsh(evDesc({...c,driveId:file.id,calId:ev.id}))},{merge:true});return file.name},
   open(id,c0){const c=list.find(x=>x.id===id)||c0;const b=document.querySelector('nav.tabs button[data-view="contracte"]');if(b)b.click();
     if(c){f={...BLANK(),...c,ocr:{}};errs=check(f);ocrMsg="";mode="form";render();window.scrollTo(0,V.offsetTop-10)}},
   pdf(id){const c=list.find(x=>x.id===id);if(c)return downloadPDF(c,null)}
