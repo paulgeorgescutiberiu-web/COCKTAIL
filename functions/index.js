@@ -128,3 +128,72 @@ exports.rezumatLuni = onSchedule({
   const info = await REZ.trimiteEmail(GMAIL_USER.value().trim(), GMAIL_APP_PASSWORD.value(), "", m);
   logger.info("rezumatLuni: trimis", m.subiect, info.messageId);
 });
+
+/* backupSaptamanal: în fiecare duminică la 03:15 (ora României) salvează toată baza de date
+   (email cu atașament + Firebase Storage) și, în prima duminică din lună, o arhivă a codului de pe GitHub.
+   Logica: functions/backup.js. Secrete: aceleași ca la emailul de luni (GMAIL_USER, GMAIL_APP_PASSWORD). */
+const BK = require("./backup");
+async function rulareBackup() {
+  const acum = new Date();
+  const zi = BK.dataScurta(acum);
+  const proiect = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || "";
+  const r = { zi, numar: { documente: 0, pe: {} } };
+  let gz = null;
+  try {
+    const e = await BK.exportFirestore(getFirestore(), proiect);
+    r.numar = e.numar;
+    gz = BK.comprima(e.date);
+    r.marime = gz.length;
+  } catch (err) {
+    r.eroareExport = String((err && err.message) || err).slice(0, 300);
+    logger.error("backup: export", err);
+  }
+  let bucket = null;
+  try {
+    const { getStorage } = require("firebase-admin/storage");
+    bucket = getStorage().bucket();
+    if (gz) {
+      await bucket.file(`backup/firestore/${zi}-firestore.json.gz`).save(gz, { contentType: "application/gzip", resumable: false });
+      await BK.curataVechi(bucket, "backup/firestore/", 12);
+      r.storageOk = true;
+    }
+  } catch (err) {
+    r.eroareStorage = String((err && err.message) || err).slice(0, 200);
+    logger.warn("backup: storage", err);
+  }
+  if (BK.primaDuminicaDinLuna(acum)) {
+    try {
+      if (!bucket) throw new Error("Storage nu e disponibil");
+      const res = await fetch("https://codeload.github.com/paulgeorgescutiberiu-web/COCKTAIL/zip/refs/heads/main");
+      if (!res.ok) throw new Error("GitHub a răspuns " + res.status);
+      const zip = Buffer.from(await res.arrayBuffer());
+      await bucket.file(`backup/github/${zi}-COCKTAIL.zip`).save(zip, { contentType: "application/zip", resumable: false });
+      await BK.curataVechi(bucket, "backup/github/", 6);
+      r.github = true;
+    } catch (err) {
+      r.github = String((err && err.message) || err).slice(0, 200);
+      logger.warn("backup: github", err);
+    }
+  }
+  r.atasat = !!gz && gz.length < 18 * 1048576;
+  const m = BK.mesajBackup(r);
+  const nodemailer = require("nodemailer");
+  const user = GMAIL_USER.value().trim();
+  const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass: String(GMAIL_APP_PASSWORD.value()).replace(/\s+/g, "") } });
+  await t.sendMail({
+    from: `"Cocktail Philosophy · Backup" <${user}>`, to: user, subject: m.subiect, html: m.html, text: m.text,
+    attachments: r.atasat ? [{ filename: `backup-firebase-${zi}.json.gz`, content: gz, contentType: "application/gzip" }] : [],
+  });
+  logger.info("backup: gata", m.subiect);
+  return r;
+}
+exports.backupSaptamanal = onSchedule({
+  schedule: "15 3 * * 0",
+  timeZone: "Europe/Bucharest",
+  region: "europe-west1",
+  maxInstances: 1,
+  memory: "1GiB",
+  timeoutSeconds: 540,
+  retryCount: 1,
+  secrets: [GMAIL_USER, GMAIL_APP_PASSWORD],
+}, async () => { await rulareBackup(); });
