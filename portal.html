@@ -35,6 +35,7 @@ h2 .n.done{background:var(--ok);color:#043}
 .ck b{font-family:var(--d);font-size:21px;text-transform:uppercase}
 .ck small{color:var(--mut);font-size:13px;line-height:1.3}
 .ck .z{font-size:11px;color:var(--ok);text-transform:uppercase;letter-spacing:.08em}
+.ck.inc{cursor:default}
 .ck.on{border-color:var(--or);background:#F6EBD3}
 .ck.on::after{content:"✓";position:absolute;right:12px;top:10px;color:var(--or);font-weight:800}
 .ck.off{opacity:.45}
@@ -172,14 +173,19 @@ async function load(){
   let d;try{d=await ref.get()}catch(e){fail("Nu am putut deschide evenimentul. Verifică internetul și reîncarcă pagina.");return}
   if(!d.exists){fail("Linkul nu mai e valabil sau nu există.");return}
   P=d.data();P.resp=P.resp||{};
-  {const T=(P.menuOpts||[]).length;MX=Math.min(T,P.menuMax||T);MN=Math.min(MX,P.menuMin||0)}
-  sel=P.resp.menuIds?P.resp.menuIds.slice(0,MX):MX>=(P.menuOpts||[]).length?(P.menuOpts||[]).map(o=>o.id):[];
+  /* limitele (minim/maxim) sunt doar pentru cocktailurile cu alcool; cele fără alcool sunt incluse mereu (dec. 2026) */
+  {let mn=P.menuMin||0,mx=P.menuMax||0;if(mn===10&&mx===14){mn=1;mx=10}   // linkurile vechi: „între 10 și 14” devine „cel mult 10 cu alcool”
+   const T=alc().length;MX=Math.min(T,mx||T);MN=Math.min(MX,mn)}
+  const prev=P.resp.menuIds?P.resp.menuIds.filter(id=>alc().some(o=>o.id===id)).slice(0,MX):MX>=alc().length?alc().map(o=>o.id):[];
+  sel=[...prev,...zer().map(o=>o.id)];
   render();
   if(!P.resp.seenAt){P.resp.seenAt=new Date().toISOString();ref.set({resp:P.resp},{merge:true}).catch(()=>{})}
 }
 let MN=0,MX=0;
-const lim=()=>MX<(P.menuOpts||[]).length;
-const cntTxt=()=>lim()?`${sel.length} alese · între ${MN} și ${MX}`:`${sel.length} din ${(P.menuOpts||[]).length} alese`;
+const alc=()=>(P.menuOpts||[]).filter(o=>!o.zero),zer=()=>(P.menuOpts||[]).filter(o=>o.zero);
+const nAlc=()=>sel.filter(id=>alc().some(o=>o.id===id)).length;
+const lim=()=>MX<alc().length;
+const cntTxt=()=>lim()?`${nAlc()} cu alcool alese · cel mult ${MX}`:`${nAlc()} din ${alc().length} cu alcool alese`;
 function render(){
   const e=P.ev,r=P.resp,signed=!!r.signedAt,menuDone=(r.menu||[]).length>0;
   const tot=(P.menuOpts||[]).length;
@@ -195,9 +201,9 @@ function render(){
     <div class="row">${(P.oferte||[]).map(o=>`<a class="btn sec" href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`).join("")}</div></section>
 
   <section class="card"><h2><span class="n ${menuDone?"done":""}">2</span>Meniul de cocktailuri</h2>
-    <p class="mut">${lim()?`Alegeți între <b>${MN} și ${MX}</b> cocktailuri din cele ${tot}. Vă recomandăm să păstrați și câteva fără alcool.`:`Alegeți ce cocktailuri doriți la bar. <b>Recomandarea noastră: toate</b>, ca fiecare invitat să-și găsească preferatul.`} <b id="cnt">${cntTxt()}</b></p>
+    <p class="mut">${lim()?`Din cele ${alc().length} cocktailuri cu alcool alegeți <b>până la ${MX}</b>${MN>1?` (cel puțin ${MN})`:""}.${zer().length?` Cele ${zer().length} fără alcool sunt incluse mereu.`:""}`:`Alegeți ce cocktailuri doriți la bar. <b>Recomandarea noastră: toate</b>, ca fiecare invitat să-și găsească preferatul.`} <b id="cnt">${cntTxt()}</b></p>
     <div class="row">${lim()?"":`<button class="btn sec" type="button" id="all">Le vreau pe toate</button>`}<button class="btn sec" type="button" id="none">Golește alegerea</button></div>
-    <div class="grid">${(P.menuOpts||[]).map(o=>{const on=sel.includes(o.id);return `<label class="ck ${on?"on":""}"><input type="checkbox" data-m="${esc(o.id)}" ${on?"checked":""}>${o.zero?`<span class="z">fără alcool</span>`:""}<b>${esc(o.name)}</b><small>${esc((o.ing||[]).join(" · "))}</small></label>`}).join("")}</div>
+    <div class="grid">${(P.menuOpts||[]).map(o=>{const on=o.zero||sel.includes(o.id);return `<label class="ck ${on?"on":""}${o.zero?" inc":""}"><input type="checkbox" data-m="${esc(o.id)}" ${on?"checked":""}${o.zero?" disabled":""}>${o.zero?`<span class="z">fără alcool · inclus</span>`:""}<b>${esc(o.name)}</b><small>${esc((o.ing||[]).join(" · "))}</small></label>`}).join("")}</div>
     <label for="obs" class="mut">Ce alte preferințe aveți pentru meniul de cocktailuri? De exemplu: un cocktail cu numele vostru, mai multe variante fără alcool, mai dulce sau mai sec, alergii, culori pe tema nunții.</label>
     <textarea id="obs" rows="4">${esc(r.obs||"")}</textarea>
     <div class="row"><button class="btn" id="saveMenu">Salvează alegerea</button></div><p class="okmsg hide" id="menuOk">Am salvat alegerea. O vedem imediat.</p></section>
@@ -258,13 +264,15 @@ function bind(){
   const sync=()=>{A.querySelectorAll(".ck").forEach(l=>{const inp=l.querySelector("input"),on=sel.includes(inp.dataset.m);inp.checked=on;l.classList.toggle("on",on)});$("#cnt").textContent=cntTxt();$("#menuOk").classList.add("hide")};
   const say=m=>{$("#menuOk").textContent=m;$("#menuOk").classList.remove("hide")};
   A.querySelectorAll("[data-m]").forEach(i=>i.onchange=()=>{const id=i.dataset.m;
-    if(i.checked){if(sel.length>=MX){i.checked=false;say(`Puteți alege cel mult ${MX} cocktailuri. Debifați unul ca să alegeți altul.`);return}if(!sel.includes(id))sel.push(id)}
+    if(zer().some(o=>o.id===id)){i.checked=true;return}   // cele fără alcool rămân mereu
+    if(i.checked){if(lim()&&nAlc()>=MX){i.checked=false;say(`Puteți alege cel mult ${MX} cocktailuri cu alcool. Debifați unul ca să alegeți altul.`);return}if(!sel.includes(id))sel.push(id)}
     else sel=sel.filter(x=>x!==id);sync()});
   if($("#all"))$("#all").onclick=()=>{sel=(P.menuOpts||[]).map(o=>o.id);sync()};
-  $("#none").onclick=()=>{sel=[];sync()};
+  $("#none").onclick=()=>{sel=zer().map(o=>o.id);sync()};
   $("#saveMenu").onclick=async()=>{const b=$("#saveMenu");b.disabled=true;
-    if(!sel.length&&!$("#obs").value.trim()){$("#menuOk").textContent="Alegeți măcar un cocktail sau scrieți-ne preferințele.";$("#menuOk").classList.remove("hide");b.disabled=false;return}
-    if(lim()&&sel.length&&(sel.length<MN||sel.length>MX)){say(`Alegeți între ${MN} și ${MX} cocktailuri (acum sunt ${sel.length}).`);b.disabled=false;return}
+    if(!nAlc()&&!$("#obs").value.trim()){$("#menuOk").textContent="Alegeți măcar un cocktail sau scrieți-ne preferințele.";$("#menuOk").classList.remove("hide");b.disabled=false;return}
+    if(lim()&&nAlc()&&(nAlc()<MN||nAlc()>MX)){say(MN>1?`Alegeți între ${MN} și ${MX} cocktailuri cu alcool (acum sunt ${nAlc()}).`:`Puteți alege cel mult ${MX} cocktailuri cu alcool (acum sunt ${nAlc()}).`);b.disabled=false;return}
+    sel=[...sel.filter(id=>!zer().some(o=>o.id===id)),...zer().map(o=>o.id)];
     const names=sel.map(id=>(P.menuOpts.find(o=>o.id===id)||{}).name).filter(Boolean);
     P.resp={...P.resp,menuIds:sel.slice(),menu:names,obs:$("#obs").value.trim(),menuAt:new Date().toISOString()};
     try{await ref.set({resp:P.resp},{merge:true});$("#menuOk").textContent="Am salvat alegerea. O vedem imediat.";$("#menuOk").classList.remove("hide")}

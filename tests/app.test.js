@@ -343,7 +343,7 @@ test("Doar meniu: link fără contract, clientul alege între minim și maxim, r
   await page.click('#v-contracte [data-c="savemeniu"]');
   await page.waitForFunction(() => [...window.__STORE.keys()].some(k => k.startsWith("portal/") && window.__STORE.get(k).doarMeniu));
   const doc = await page.evaluate(() => { const k = [...window.__STORE.keys()].find(k => k.startsWith("portal/") && window.__STORE.get(k).doarMeniu); return { tok: k.slice(7), d: JSON.parse(JSON.stringify(window.__STORE.get(k))) }; });
-  assert.equal(doc.d.menuMin, 10); assert.equal(doc.d.menuMax, 14);
+  assert.equal(doc.d.menuMin, 1); assert.equal(doc.d.menuMax, 10);
   assert.equal(doc.d.pdf, null);
   const ids = doc.d.menuOpts.map(o => o.id);
   // meniul de la e.ON (dec. 2026) + Espresso Martini: 18 cocktailuri, în ordinea de pe meniu; Tonic Botanic rămâne doar în rețetar
@@ -361,17 +361,22 @@ test("Doar meniu: link fără contract, clientul alege între minim și maxim, r
   await p2.goto(ORIGIN + "portal.html#t=" + doc.tok);
   await p2.waitForSelector("[data-m]");
   const t = await p2.$eval("body", e => e.innerText);
-  assert.match(t, /între 10 și 14/);
+  assert.match(t, /alegeți oricâte|până la 10/);
+  assert.match(t, /fără alcool sunt incluse mereu/);
   assert.doesNotMatch(t, /Contractul|Avansul|Le vreau pe toate/);
-  const boxes = await p2.$$("[data-m]");
-  for (let i = 0; i < 15; i++) await boxes[i].check({ force: true }).catch(() => {});
-  assert.equal(await p2.$$eval("[data-m]:checked", l => l.length), 14, "nu trece de maxim");
-  await boxes[0].uncheck(); await boxes[1].uncheck(); await boxes[2].uncheck(); await boxes[3].uncheck(); await boxes[4].uncheck();
-  await p2.click("#saveMenu");
-  assert.match(await p2.$eval("#menuOk", e => e.textContent), /între 10 și 14/);
-  await boxes[0].check();
+  // cele 4 fără alcool sunt bifate și blocate; cu alcool: cel mult 10
+  assert.equal(await p2.$$eval("[data-m]:disabled:checked", l => l.length), 4);
+  await p2.click("#none");
+  const boxes = await p2.$$("[data-m]:not(:disabled)");
+  assert.equal(boxes.length, 14);
+  for (let i = 0; i < 12; i++) await boxes[i].check({ force: true }).catch(() => {});
+  assert.equal(await p2.$$eval("[data-m]:not(:disabled):checked", l => l.length), 10, "nu trece de 10 cu alcool");
+  assert.match(await p2.$eval("#menuOk", e => e.textContent), /cel mult 10 cocktailuri cu alcool/);
+  for (let i = 0; i < 7; i++) await boxes[i].uncheck();
   await p2.click("#saveMenu");
   await p2.waitForFunction(() => /Am salvat/.test(document.querySelector("#menuOk").textContent));
+  const ales = await p2.evaluate(t => window.__STORE.get("portal/" + t).resp.menuIds, doc.tok);
+  assert.equal(ales.length, 3 + 4, "3 cu alcool + toate cele 4 fără alcool");
   // detaliile evenimentului: se salvează singure, întrebările condiționate apar la nevoie
   assert.match(await p2.$eval("#det", e => e.innerText), /Nu e grabă/);
   assert.equal(await p2.$eval('[data-dt="whiskySticle"]', e => e.closest(".dt-q").classList.contains("dt-hide")), true);

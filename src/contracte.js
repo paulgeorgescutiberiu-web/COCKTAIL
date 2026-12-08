@@ -268,8 +268,8 @@ function viewFirma(){
     <div class="st-meta">${row("invHook","Adresa webhook Make pentru facturi")}${row("sbSerie","Seria facturilor în SmartBill (ex: CPH)")}<label>TVA<select data-fi="sbTva">${[["neplatitor","Neplătitor de TVA"],["21","Plătitor, 21%"],["11","Plătitor, 11%"]].map(([v,n])=>`<option value="${v}"${(x.sbTva||"neplatitor")===v?" selected":""}>${n}</option>`).join("")}</select></label><label>Cum se creează<select data-fi="sbDraft"><option value="da"${(x.sbDraft||"da")==="da"?" selected":""}>Ciornă (o verific în SmartBill)</option><option value="nu"${x.sbDraft==="nu"?" selected":""}>Factură emisă direct</option></select></label></div>
     <h2 class="ev-h2">Ce echipament și oameni ai</h2><p class="ev-file">Când faci un contract pe o zi în care mai ai evenimente, aplicația îți spune dacă îți ajung.</p>
     <div class="st-meta">${row("capBar","Baruri mobile")}${row("capCar","Mașini / remorci")}${row("capPpl","Barmani disponibili")}</div>
-    <h2 class="ev-h2">Alegerea cocktailurilor (portalul clientului)</h2><p class="ev-file">Câte cocktailuri poate alege clientul din rețetar. Implicit între 10 și 14.</p>
-    <div class="st-meta"><label>Minim<input data-fi="menuMin" inputmode="numeric" value="${esc(x.menuMin||"10")}"></label><label>Maxim<input data-fi="menuMax" inputmode="numeric" value="${esc(x.menuMax||"14")}"></label></div>
+    <h2 class="ev-h2">Alegerea cocktailurilor (portalul clientului)</h2><p class="ev-file">Câte cocktailuri <b>cu alcool</b> poate alege clientul. Implicit cel mult 10. Cele fără alcool sunt incluse mereu și nu se numără.</p>
+    <div class="st-meta"><label>Minim<input data-fi="menuMin" inputmode="numeric" value="${esc(x.menuMin||"1")}"></label><label>Maxim<input data-fi="menuMax" inputmode="numeric" value="${esc(x.menuMax||"10")}"></label></div>
     <h2 class="ev-h2">Pagina de la bar (QR)</h2><p class="ev-file">Apar pe pagina pe care o deschid invitații când scanează QR-ul de pe bar. Linkul de recenzie îl iei din Google Maps: profilul tău → „Cere recenzii” → Copiază linkul.</p>
     <div class="st-meta">${row("reviewUrl","Link recenzie Google (https://g.page/r/…)")}${row("leadHook","Webhook Make pentru notificare la cerere nouă (opțional)")}${row("igUrl","Instagram (implicit instagram.com/cocktailphilosophy)")}${row("fbUrl","Facebook (implicit facebook.com/cocktailphilosophy)")}</div>
     <div class="st-save"><button class="btn primary" data-c="savefirma">Salvează</button></div>`;
@@ -425,8 +425,11 @@ const PORTAL_URL="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/portal.htm
 const POR={busy:{},seen:{}};
 const porTok=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);const A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";return [...a].map(x=>A[x%A.length]).join("")};
 const porLink=c=>`${PORTAL_URL}#t=${c.portalTok}`;
+/* limitele se aplică doar cocktailurilor cu alcool (dec. 2026: cel mult 10; cele fără alcool sunt incluse mereu).
+   Vechiul implicit „între 10 și 14” (din tot meniul) devine noua regulă. */
 function menuLim(F0){const n=v=>parseInt(String(v||"").replace(/\D/g,""),10);let mn=n(F0&&F0.menuMin),mx=n(F0&&F0.menuMax);
-  if(!(mn>0))mn=10;if(!(mx>0))mx=14;if(mx<mn)mx=mn;return {min:mn,max:mx}}
+  if(mn===10&&mx===14){mn=1;mx=10}
+  if(!(mn>0))mn=1;if(!(mx>0))mx=10;if(mx<mn)mx=mn;return {min:mn,max:mx}}
 function porMenuOptions(){let R0=[];try{R0=JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){}
   return R0.filter(r=>r.sec!=="").map(r=>({id:r.id,name:r.name,zero:!!r.zero,sec:r.sec||(r.zero?"zero":"cls"),gust:r.gust||"",desc:r.desc||"",
     ing:r.ingM?r.ingM.split(/\s*,\s*/).filter(Boolean):(r.ing||[]).map(i=>i.n).filter(Boolean).slice(0,5)}))}

@@ -8,8 +8,8 @@ const CPP=window.CP_PRETURI||{},nr=v=>String(v).replace(".",","),AI=CPP.allInclu
 const AI_TXT=AI.length?`de la ${nr(AI[AI.length-1][2])} la ${nr(AI[0][2])} € / invitat`:"preț fix pe invitat";
 const BM_TXT=Object.entries(BM).map(([n,v])=>`${n} ${n==="1"?"barman":"barmani"} ${v} €`).join(", ");
 const SITE="https://cocktailphilosophy.ro";
-/* regula meniului (dec. 2026): din cele 14 cocktailuri cu alcool clientul alege 10 */
-const ALEGE="Din cele 14 cocktailuri cu alcool vă alegeți 10.";
+/* regula meniului (dec. 2026): cu alcool clientul alege oricâte, cel mult 10; cele fără alcool sunt incluse mereu */
+const ALEGE="Din cele 14 cocktailuri cu alcool alegeți oricâte vreți, cel mult 10. Cele 4 fără alcool sunt incluse mereu.";
 const MENIU_PDF="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/meniu-cocktail-philosophy-2026.pdf";
 const DEF=[
   {id:"meniu",titlu:"Meniu 2026",desc:"Meniul de cocktailuri pe site: signature, clasice și fără alcool. "+ALEGE,fisier:SITE+"/meniu/",cover:"meniu-2026.jpg",toti:true},
@@ -24,7 +24,7 @@ const fixUrls=L=>{L=L.map(d=>{const n=DEF.find(x=>x.id===d.id);return n&&OLD.tes
   if(!L.some(d=>d.id==="calc")){const c=DEF.find(x=>x.id==="calc"),k=L.findIndex(d=>d.id==="meniu");L.splice(k<0?L.length:k+1,0,{...c})}
   return L};
 /* documentele noi din listă (ex. meniul PDF, dec. 2026) apar și într-o listă salvată; meniul primește regula „10 din 14” */
-const addNew=(L,removed)=>{const rm=Array.isArray(removed)?removed:[],out=L.map(d=>d.id==="meniu"&&!/14 cocktailuri/.test(d.desc||"")?{...d,desc:((d.desc||"").replace(/\.?\s*$/,".")+" "+ALEGE).trim()}:d);
+const addNew=(L,removed)=>{const rm=Array.isArray(removed)?removed:[],out=L.map(d=>/^meniu/.test(d.id||"")&&!(d.desc||"").includes(ALEGE)?{...d,desc:((d.desc||"").replace(/\s*Din cele 14 cocktailuri cu alcool[^]*$/,"").replace(/\.?\s*$/,".")+" "+ALEGE).trim()}:d);
   DEF.forEach((n,k)=>{if(out.some(d=>d.id===n.id)||rm.includes(n.id))return;const prev=k?out.findIndex(d=>d.id===DEF[k-1].id):-1;out.splice(prev+1,0,{...n})});return out};
 const adm=()=>!!F.isAdmin;
 const url=p=>{try{return new URL(p,location.href.split("#")[0]).href}catch(e){return p}};

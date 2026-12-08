@@ -16,7 +16,7 @@
 - [Petreceri private](https://cocktailphilosophy.ro/petreceri/): botezuri, aniversări, petreceri acasă sau în locații.
 
 ## Meniu
-- [Meniu cocktailuri](https://cocktailphilosophy.ro/meniu/): 16 cocktailuri în trei categorii: Signature, Classics, Fără alcool.
+- [Meniu cocktailuri](https://cocktailphilosophy.ro/meniu/): 18 cocktailuri în trei categorii: Signature (5), Classics (9), Fără alcool (4). Din cele 14 cu alcool clientul alege oricâte vrea, cel mult 10; cele 4 fără alcool sunt incluse mereu.
 
 ## Informații utile
 - Zonă deservită: toată România (sediul în Sibiu).
