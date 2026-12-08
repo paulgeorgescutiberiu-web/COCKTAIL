@@ -8,26 +8,33 @@ const CPP=window.CP_PRETURI||{},nr=v=>String(v).replace(".",","),AI=CPP.allInclu
 const AI_TXT=AI.length?`de la ${nr(AI[AI.length-1][2])} la ${nr(AI[0][2])} € / invitat`:"preț fix pe invitat";
 const BM_TXT=Object.entries(BM).map(([n,v])=>`${n} ${n==="1"?"barman":"barmani"} ${v} €`).join(", ");
 const SITE="https://cocktailphilosophy.ro";
+/* regula meniului (dec. 2026): din cele 14 cocktailuri cu alcool clientul alege 10 */
+const ALEGE="Din cele 14 cocktailuri cu alcool vă alegeți 10.";
+const MENIU_PDF="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/meniu-cocktail-philosophy-2026.pdf";
 const DEF=[
-  {id:"meniu",titlu:"Meniu 2026",desc:"Meniul de cocktailuri pe site: signature, clasice și fără alcool",fisier:SITE+"/meniu/",cover:"meniu-2026.jpg",toti:true},
+  {id:"meniu",titlu:"Meniu 2026",desc:"Meniul de cocktailuri pe site: signature, clasice și fără alcool. "+ALEGE,fisier:SITE+"/meniu/",cover:"meniu-2026.jpg",toti:true},
+  {id:"meniu-pdf",titlu:"Meniu pliant 2026 (PDF)",desc:"Meniul de print, de trimis clientului. "+ALEGE,fisier:MENIU_PDF,cover:"meniu-2026.jpg",toti:true},
   {id:"calc",titlu:"Calculator preț pe invitat",desc:"Clientul alege câți invitați are și vede prețul pe invitat și totalul (all you can drink)",fisier:SITE+"/oferte/#invitati-150",cover:"calculator-pret.jpg",toti:true,doarLink:true},
   {id:"allinc",titlu:"Ofertă All you can drink",desc:`Băutură nelimitată, ${AI_TXT}, cu calculator de preț`,fisier:SITE+"/oferte/#all-inclusive",cover:"oferta-all-inclusive.jpg",toti:false},
   {id:"barmani",titlu:"Ofertă Pachet barmani",desc:`Servicii de barman${BM_TXT?": "+BM_TXT:""}`,fisier:SITE+"/oferte/#pachet-barmani",cover:"oferta-barmani.jpg",toti:false},];
-let docs=null,editing=null,saved=false;
+let docs=null,editing=null,saved=false,removed=[];
 /* linkurile vechi (PDF-uri pe GitHub sau WordPress) trec pe paginile noi ale site-ului, cu textul la zi */
 const OLD=/(meniu-2026|MENIU-2026-GOLD|oferta-all-inclusive|OFERTA-ALL-INCLUSIVE|oferta-barmani|PACHET-BARMANI)[^/]*\.pdf$/i;
 const fixUrls=L=>{L=L.map(d=>{const n=DEF.find(x=>x.id===d.id);return n&&OLD.test(d.fisier||"")?{...d,titlu:n.titlu,desc:n.desc,fisier:n.fisier}:d});
   if(!L.some(d=>d.id==="calc")){const c=DEF.find(x=>x.id==="calc"),k=L.findIndex(d=>d.id==="meniu");L.splice(k<0?L.length:k+1,0,{...c})}
   return L};
+/* documentele noi din listă (ex. meniul PDF, dec. 2026) apar și într-o listă salvată; meniul primește regula „10 din 14” */
+const addNew=(L,removed)=>{const rm=Array.isArray(removed)?removed:[],out=L.map(d=>d.id==="meniu"&&!/14 cocktailuri/.test(d.desc||"")?{...d,desc:((d.desc||"").replace(/\.?\s*$/,".")+" "+ALEGE).trim()}:d);
+  DEF.forEach((n,k)=>{if(out.some(d=>d.id===n.id)||rm.includes(n.id))return;const prev=k?out.findIndex(d=>d.id===DEF[k-1].id):-1;out.splice(prev+1,0,{...n})});return out};
 const adm=()=>!!F.isAdmin;
 const url=p=>{try{return new URL(p,location.href.split("#")[0]).href}catch(e){return p}};
 async function load(){
-  try{const d=await F.fs.doc(`${F.base}/config/oferte`).get();docs=d.exists&&Array.isArray(d.data().docs)?fixUrls(d.data().docs):DEF.map(x=>({...x}));saved=d.exists}
+  try{const d=await F.fs.doc(`${F.base}/config/oferte`).get();if(d.exists&&Array.isArray(d.data().removed))removed=d.data().removed;docs=d.exists&&Array.isArray(d.data().docs)?addNew(fixUrls(d.data().docs),removed):DEF.map(x=>({...x}));saved=d.exists}
   catch(e){docs=DEF.map(x=>({...x}))}
   render();
 }
 async function persist(){
-  try{await F.fs.doc(`${F.base}/config/oferte`).set({docs,at:new Date().toISOString()});saved=true;return true}
+  try{await F.fs.doc(`${F.base}/config/oferte`).set({docs,removed,at:new Date().toISOString()});saved=true;return true}
   catch(e){toast("Nu am putut salva lista. Verifică internetul.");return false}
 }
 function card(d,i){
@@ -62,7 +69,7 @@ function viewEdit(){
 }
 function render(){V.innerHTML=editing?viewEdit():viewList()}
 async function share(d,btn){
-  const u=url(d.fisier),lbl=btn.textContent,txt=`${d.titlu} · Cocktail Philosophy`,wa=()=>window.open("https://wa.me/?text="+encodeURIComponent(d.doarLink?u:`${txt}\n${u}`),"_blank");
+  const u=url(d.fisier),lbl=btn.textContent,txt=`${d.titlu} · Cocktail Philosophy${/^meniu/.test(d.id||"")?"\n"+ALEGE:""}`,wa=()=>window.open("https://wa.me/?text="+encodeURIComponent(d.doarLink?u:`${txt}\n${u}`),"_blank");
   btn.disabled=true;btn.textContent="Se pregătește…";
   try{
     if(navigator.canShare&&/\.pdf(\?|$)/i.test(u)){   // PDF-ul se trimite ca fișier; o pagină de pe site, ca link
@@ -94,7 +101,7 @@ V.addEventListener("click",async e=>{
   const grab=()=>V.querySelectorAll("[data-od]").forEach(el=>{editing.d[el.dataset.od]=el.type==="checkbox"?el.checked:el.value.trim()});
   if(t.closest("[data-osave]")){grab();if(!editing.d.titlu||!editing.d.fisier){toast("Completează titlul și alege PDF-ul.");return}delete editing.up;delete editing.upName;
     if(editing.i==null)docs.push(editing.d);else docs[editing.i]=editing.d;if(await persist()){editing=null;render();toast("Lista a fost salvată.")}return}
-  if(t.closest("[data-odel]")){docs.splice(editing.i,1);if(await persist()){editing=null;render();toast("Documentul a fost scos din listă.")}return}
+  if(t.closest("[data-odel]")){const gone=docs[editing.i];if(gone&&DEF.some(n=>n.id===gone.id)&&!removed.includes(gone.id))removed.push(gone.id);docs.splice(editing.i,1);if(await persist()){editing=null;render();toast("Documentul a fost scos din listă.")}return}
 });
 let started=false;
 function start(){if(started)return;started=true;load()}

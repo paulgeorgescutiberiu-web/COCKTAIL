@@ -162,7 +162,7 @@ $("#waDone").href=waLink("Bună! Am văzut barul vostru la un eveniment și aș 
 /* culoare și simbol pe cocktail: [început, sfârșit, text, emoji] */
 const ACC={passiflora:"#E3B25C",erasmus:"#9ccc65",harmony:"#e8607a",
   "whiskey-sour":"#e0a24a",platon:"#f2a5a0",hugo:"#b5d99c",paloma:"#f47c7c",negroni:"#c0392b","villa-lobos":"#e5739a",
-  socrate:"#5fc9b0","green-apple":"#8bc34a","limonada-ghimbir":"#f2d16b","amaretto-sour":"#d4a373"};
+  socrate:"#5fc9b0","green-apple":"#8bc34a","limonada-ghimbir":"#f2d16b","amaretto-sour":"#d4a373","espresso-martini":"#8d6e63"};
 /* textele din meniul 2026 (Oferte → Meniu 2026): nume afișat, gust, ingrediente, descriere */
 const MENU={erasmus:["Erasmus","proaspăt · picant","vodka, ghimbir, pere, lime","Ghimbirul încălzește, para îmblânzește."],
   harmony:["Harmony","floral · fructat","gin, lychee, lămâie, merișoare, sirop de soc","Flori de soc și lychee, ușor acrișor."],
@@ -180,9 +180,10 @@ const MENU={erasmus:["Erasmus","proaspăt · picant","vodka, ghimbir, pere, lime
   socrate:["Socrate","0% alcool","aloe vera, grapefruit, lămâie","Răcoritor, cu un final amărui."],
   "green-apple":["Special Green Apple","0% alcool","mere verzi, scorțișoară & migdale, lămâie","Ca o plăcintă cu mere, dar rece."],
   "limonada-ghimbir":["Tesla","0% alcool","sirop de ghimbir, pere, lămâie, apă minerală","Spumos, cu scânteie de ghimbir."],
-  "amaretto-sour":["Disaronno Sour","clasic","amaretto, suc de portocale, lămâie",""]};
+  "amaretto-sour":["Disaronno Sour","clasic","amaretto, suc de portocale, lămâie",""],
+  "espresso-martini":["Espresso Martini","clasic","vodka, espresso, lichior de cafea",""]};
 /* etichetele de pe meniu (dec. 2026) */
-const TAG={"pornstar-martini":"nou","amaretto-sour":"nou",paloma:"recent adăugat",negroni:"recent adăugat"};
+const TAG={"pornstar-martini":"nou","espresso-martini":"nou","amaretto-sour":"nou",paloma:"recent adăugat",negroni:"recent adăugat"};
 const ALIAS={"limonada-cu-ghimbir":"limonada-ghimbir","whisky-sour":"whiskey-sour","villa-lobos":"villa-lobos","pornstar-cuban":"passiflora",pasiflora:"passiflora","amaretto-sour":"amaretto-sour","disaronno-sour":"amaretto-sour","botanical-g-t":"gin-tonic","botanical-gin-tonic":"gin-tonic",villalobos:"villa-lobos","special-green-apple":"green-apple",tesla:"limonada-ghimbir"};
 const mInfo=x=>{const n=sl(x.name),k=MENU[n]?n:ALIAS[n]||(MENU[x.id]&&!/^epicur/.test(x.id)?x.id:null);return k?MENU[k]:null};
 const PAL=["#C2862D","#d4a373","#9ccc65","#e8607a"];

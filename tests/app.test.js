@@ -346,8 +346,8 @@ test("Doar meniu: link fără contract, clientul alege între minim și maxim, r
   assert.equal(doc.d.menuMin, 10); assert.equal(doc.d.menuMax, 14);
   assert.equal(doc.d.pdf, null);
   const ids = doc.d.menuOpts.map(o => o.id);
-  // meniul de la e.ON (dec. 2026): 17 cocktailuri, în ordinea de pe meniu; Espresso Martini și Tonic Botanic rămân doar în rețetar
-  assert.deepEqual(ids, ["erasmus","harmony","platon","whiskey-sour","passiflora","cuba-libre","aperol-spritz","hugo","gin-tonic","pornstar-martini","amaretto-sour","paloma","negroni","villa-lobos","socrate","green-apple","limonada-ghimbir"]);
+  // meniul de la e.ON (dec. 2026) + Espresso Martini: 18 cocktailuri, în ordinea de pe meniu; Tonic Botanic rămâne doar în rețetar
+  assert.deepEqual(ids, ["erasmus","harmony","platon","whiskey-sour","passiflora","cuba-libre","aperol-spritz","hugo","gin-tonic","pornstar-martini","amaretto-sour","paloma","negroni","espresso-martini","villa-lobos","socrate","green-apple","limonada-ghimbir"]);
   assert.deepEqual(doc.d.menuOpts.filter(o => ["passiflora","amaretto-sour"].includes(o.id)).map(o => o.name), ["Pasiflora","Disaronno Sour"]);
   assert.ok(!ids.includes("kiwi-passion"), "Kiwi Passion a fost scos din meniu");
   assert.ok(ids.length > 14);
@@ -464,12 +464,12 @@ test("Meniul serii: se alege în fișă, îl văd barmanii și ajunge pe QR (cu 
   await tab("evenimente");
   await page.click('.ev-trow >> nth=0');
   await page.click("[data-enedit]");
-  // implicit e selectat tot meniul (17); „Deselectează tot”, apoi alegem 3; „Selectează tot meniul” le pune înapoi pe toate
-  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 17);
+  // implicit e selectat tot meniul (18); „Deselectează tot”, apoi alegem 3; „Selectează tot meniul” le pune înapoi pe toate
+  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 18);
   await page.click('[data-enact="mclr"]');
   assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 0);
   await page.click('[data-enact="mall"]');
-  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 17);
+  assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 18);
   await page.click('[data-enact="mclr"]');
   const ids = await page.$$eval('[data-enact="mtog"]', b => b.slice(0, 3).map(x => x.dataset.id));
   for (const id of ids) await page.click(`[data-enact="mtog"][data-id="${id}"]`);

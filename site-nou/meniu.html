@@ -93,7 +93,7 @@
 <h1>Filozofie <span class="gold">în pahar.</span></h1>
 <p class="lead">Creațiile casei poartă nume de filosofi. Clasicele sunt făcute ca la carte. Iar cele fără alcool nu fac niciun compromis. Siropurile le facem noi, în casă.</p>
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
-<span class="note">Meniul se poate adapta evenimentului vostru.</span>
+<span class="note"><b>Din cele 14 cocktailuri cu alcool vă alegeți 10.</b> Meniul se poate adapta evenimentului vostru.</span>
 </div>
 </div>
 </section>
@@ -142,6 +142,7 @@
 <article class="drink"><h3>Disaronno Sour</h3><span class="gust">nou</span><p class="ing">amaretto, suc de portocale, lămâie</p></article>
 <article class="drink"><h3>Paloma</h3><span class="gust">recent adăugat</span><p class="ing">tequila, grapefruit, lime, Tajín</p></article>
 <article class="drink"><h3>Negroni</h3><span class="gust">recent adăugat</span><p class="ing">gin, Campari, vermut</p></article>
+<article class="drink"><h3>Espresso Martini</h3><span class="gust">nou</span><p class="ing">vodka, espresso, lichior de cafea</p></article>
 </div>
 </div>
 </div>
@@ -210,7 +211,7 @@ bs.forEach(function(b){b.addEventListener('click',function(){
     document.querySelectorAll('.band-row[data-s]').forEach(function(row){
       var sec=row.getAttribute('data-s'),box=row.querySelector('.drinks'),M=L.filter(function(x){return (x.sec||(x.zero?'zero':'cls'))===sec});
       if(!box||!M.length)return;
-      var TAG={'pornstar-martini':'nou','amaretto-sour':'nou',paloma:'recent adăugat',negroni:'recent adăugat'};
+      var TAG={'pornstar-martini':'nou','espresso-martini':'nou','amaretto-sour':'nou',paloma:'recent adăugat',negroni:'recent adăugat'};
       box.innerHTML=M.map(function(x){var g=TAG[x.id]||x.gust||(x.zero?'0% alcool':'');
         return '<article class="drink"><h3>'+e(x.name)+'</h3>'+(g?'<span class="gust">'+e(g)+'</span>':'')+'<p class="ing">'+e((x.ing||[]).join(', '))+'</p>'+(x.desc?'<p class="desc">'+e(x.desc)+'</p>':'')+'</article>'}).join('');
     });

@@ -51,11 +51,11 @@ F.fs.doc(`${F.base}/config/retete`).get().then(async d=>{
 })();
 
 /* O singură dată, ca administrator: meniul de la e.ON (dec. 2026) devine meniul pentru clienți peste tot (aplicație, portal, QR, site).
-   Cele 17 cocktailuri de mai jos sunt pe meniu, în ordinea asta; restul rețetelor rămân în rețetar, dar nu mai apar pe meniul clienților.
+   Cele 18 cocktailuri de mai jos sunt pe meniu (14 cu alcool + 4 fără; Espresso Martini adăugat pe 8 dec. 2026), în ordinea asta; restul rețetelor rămân în rețetar, dar nu mai apar pe meniul clienților.
    Pasiflora (fostul Pornstar Cuban), Disaronno Sour (fostul Amaretto Sour), Botanical Gin & Tonic. */
 (function(){
 const F=window.CPFS;if(!F||!F.isAdmin)return;
-const M=[["erasmus", "Erasmus", "sig", null], ["harmony", "Harmony", "sig", null], ["platon", "Platon", "sig", null], ["whiskey-sour", "Whiskey Sour", "sig", null], ["passiflora", "Pasiflora", "sig", null], ["cuba-libre", "Cuba Libre", "cls", null], ["aperol-spritz", "Aperol Spritz", "cls", null], ["hugo", "Hugo", "cls", null], ["gin-tonic", "Botanical Gin & Tonic", "cls", null], ["pornstar-martini", "Pornstar Martini", "cls", "vodka, fructul pasiunii, lime, vanilie + shot de prosecco"], ["amaretto-sour", "Disaronno Sour", "cls", "amaretto, suc de portocale, lămâie"], ["paloma", "Paloma", "cls", null], ["negroni", "Negroni", "cls", null], ["villa-lobos", "Villalobos", "zero", null], ["socrate", "Socrate", "zero", null], ["green-apple", "Special Green Apple", "zero", null], ["limonada-ghimbir", "Tesla", "zero", null]];
+const M=[["erasmus", "Erasmus", "sig", null], ["harmony", "Harmony", "sig", null], ["platon", "Platon", "sig", null], ["whiskey-sour", "Whiskey Sour", "sig", null], ["passiflora", "Pasiflora", "sig", null], ["cuba-libre", "Cuba Libre", "cls", null], ["aperol-spritz", "Aperol Spritz", "cls", null], ["hugo", "Hugo", "cls", null], ["gin-tonic", "Botanical Gin & Tonic", "cls", null], ["pornstar-martini", "Pornstar Martini", "cls", "vodka, fructul pasiunii, lime, vanilie + shot de prosecco"], ["amaretto-sour", "Disaronno Sour", "cls", "amaretto, suc de portocale, lămâie"], ["paloma", "Paloma", "cls", null], ["negroni", "Negroni", "cls", null], ["espresso-martini", "Espresso Martini", "cls", "vodka, espresso, lichior de cafea"], ["villa-lobos", "Villalobos", "zero", null], ["socrate", "Socrate", "zero", null], ["green-apple", "Special Green Apple", "zero", null], ["limonada-ghimbir", "Tesla", "zero", null]];
 F.fs.doc(`${F.base}/config/retete`).get().then(async d=>{
   const x=d.exists?d.data():null;if(x&&x.meniu0212)return;
   let L=[];try{L=JSON.parse(x&&x.json||document.getElementById("recipes-data").textContent)}catch(e){return}
@@ -67,6 +67,26 @@ F.fs.doc(`${F.base}/config/retete`).get().then(async d=>{
   const json=JSON.stringify(out);
   await F.fs.doc(`${F.base}/config/retete`).set({json,at:new Date().toISOString(),meniu0212:true},{merge:true});
   document.getElementById("recipes-data").textContent=json;R=JSON.parse(json);refreshAll();
-  toast("Meniul pentru clienți e acum cel de la e.ON: 17 cocktailuri."+(lipsa.length?" Lipsesc din rețetar: "+lipsa.join(", ")+".":""));
+  toast("Meniul pentru clienți e acum cel de la e.ON: 18 cocktailuri."+(lipsa.length?" Lipsesc din rețetar: "+lipsa.join(", ")+".":""));
 }).catch(e=>console.warn("meniu0212",e));
+})();
+
+/* O singură dată, ca administrator (8 dec. 2026): Espresso Martini intră pe meniul clienților, la Classics, după Negroni.
+   Rulează doar unde meniul de la e.ON e deja pus (meniu0212); la o instalare nouă îl pune chiar lista de mai sus. */
+(function(){
+const F=window.CPFS;if(!F||!F.isAdmin)return;
+F.fs.doc(`${F.base}/config/retete`).get().then(async d=>{
+  const x=d.exists?d.data():null;if(!x||!x.meniu0212||x.meniu0812)return;
+  let L=[];try{L=JSON.parse(x.json)}catch(e){return}
+  const emb=(()=>{try{return JSON.parse(document.getElementById("recipes-data").textContent)}catch(e){return []}})();
+  let r=L.find(z=>z&&z.id==="espresso-martini")||emb.find(z=>z&&z.id==="espresso-martini");if(!r)return;
+  L=L.filter(z=>!(z&&z.id==="espresso-martini"));
+  r={...r,name:"Espresso Martini",sec:"cls",zero:false,ingM:"vodka, espresso, lichior de cafea"};
+  let i=L.findIndex(z=>z&&z.id==="negroni");if(i<0){i=-1;L.forEach((z,k)=>{if(z&&z.sec==="cls")i=k})}
+  L.splice(i+1,0,r);
+  const json=JSON.stringify(L);
+  await F.fs.doc(`${F.base}/config/retete`).set({json,at:new Date().toISOString(),meniu0812:true},{merge:true});
+  document.getElementById("recipes-data").textContent=json;R=JSON.parse(json);refreshAll();
+  toast("Espresso Martini e acum pe meniul clienților, la Classics.");
+}).catch(e=>console.warn("meniu0812",e));
 })();
