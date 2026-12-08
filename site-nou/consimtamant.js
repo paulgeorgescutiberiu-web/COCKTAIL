@@ -52,7 +52,8 @@
         +'.cp-ck p{margin:0}.cp-ck a{color:var(--gold-light,#D9B56A)}.cp-ck .b{display:flex;gap:10px;flex-wrap:wrap}'
         +'.cp-ck button{font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:10px 18px;border:2px solid var(--gold,#B8893B);cursor:pointer}'
         +'.cp-ck .da{background:var(--gold,#B8893B);color:var(--ink,#1A1A18)}.cp-ck .nu{background:transparent;color:var(--cream,#FBF8E8)}'
-        +'@media(max-width:767px){.cp-ck{bottom:84px}}';
+        +'@media(max-width:767px){.cp-ck{bottom:84px}}'
+        +'.cp-ck[hidden]{display:none!important}'; /* fără asta, display:flex ținea bannerul pe ecran și după Accept */
       document.head.appendChild(st);
       box=document.createElement('div');box.className='cp-ck';box.setAttribute('role','dialog');box.setAttribute('aria-label','Cookies');
       box.innerHTML='<p>Folosim cookies ca să vedem ce pagini vă ajută și să măsurăm reclamele. Le pornim doar dacă ești de acord. '

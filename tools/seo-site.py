@@ -24,7 +24,7 @@ CFG = json.loads((Path(__file__).parent / "seo-pagini.json").read_text(encoding=
 SITE, ASSETS = CFG["site"], CFG["assets"]
 START, END = "<!-- SEO -->", "<!-- /SEO -->"
 MASURARE_V = "1"
-CONSIMTAMANT_V = "1"
+CONSIMTAMANT_V = "2"
 
 FIRMA = {
     "@type": "LocalBusiness",
