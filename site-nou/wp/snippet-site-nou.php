@@ -77,6 +77,13 @@ if (!defined('CP_SN_LOADED')) { // protecție: dacă snippetul e activ de două 
 			. '<script async src="https://www.googletagmanager.com/gtag/js?id=' . CP_SN_GA . '"></script>'
 			. '<script>gtag("js",new Date());gtag("config","' . CP_SN_GA . '");</script>';
 		$html = str_replace('</head>', $ga . "\n</head>", $html);
+		// anul din subsol se schimbă singur
+		$html = str_replace('© 2026 Cocktail Philosophy', '© ' . wp_date('Y') . ' Cocktail Philosophy', $html);
+		// secțiunile și butoanele cu data-pana="AAAA-LL-ZZ" dispar după acea zi (ex. pachetul de final de an)
+		$azi = wp_date('Y-m-d');
+		$html = preg_replace_callback('#<(section|a)\b[^>]*\bdata-pana="(\d{4}-\d{2}-\d{2})"[^>]*>.*?</\1>\s*#s', function ($m) use ($azi) {
+			return $m[2] < $azi ? '' : $m[0];
+		}, $html);
 		if (CP_SN_LIVE) {
 			$html = str_replace('<meta name="robots" content="noindex, nofollow">', '', $html);
 			$html = preg_replace('/<div class="proba">.*?<\/div>\s*/s', '', $html);
@@ -179,6 +186,51 @@ if (!defined('CP_SN_LOADED')) { // protecție: dacă snippetul e activ de două 
 		echo $txt;
 		exit;
 	}, 1);
+
+	// Paginile legale (cookies, confidențialitate): textul din WordPress, în designul nou (șablonul legal.html)
+	function cp_sn_legale() { return array('cookie-policy' => 'Politica de cookies', 'politica-de-confidentialitate' => 'Politica de confidențialitate'); }
+	add_action('template_redirect', function () {
+		$path = trim((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
+		$legale = cp_sn_legale();
+		if (!isset($legale[$path])) { return; }
+		$p = get_page_by_path($path);
+		$tpl = cp_sn_fetch('legal.html');
+		if (!$p || $tpl === '') { return; } // fără șablon: rămâne pagina veche
+		$continut = apply_filters('the_content', $p->post_content);
+		$html = str_replace(array('{{TITLU}}', '{{URL}}'), array(esc_html($legale[$path]), esc_url(home_url('/' . $path . '/'))), $tpl);
+		$html = str_replace('{{CONTINUT}}', $continut, $html);
+		status_header(200);
+		nocache_headers();
+		header('Content-Type: text/html; charset=utf-8');
+		echo cp_sn_rewrite($html);
+		exit;
+	}, 1);
+
+	// Adresele site-ului vechi → paginile noi (301). Ce nu se potrivește și ar da 404 → prima pagină.
+	function cp_sn_redirect_vechi($path) {
+		$fix = array(
+			'calculator' => '/oferte/#all-inclusive',
+			'livrare-cocktail-uri-artizanale' => '/sticlute/',
+			'shop' => '/sticlute/',
+			'cart' => '/', 'checkout' => '/', 'my-account' => '/', 'blog' => '/', 'test' => '/',
+		);
+		if (isset($fix[$path])) { return $fix[$path]; }
+		if (preg_match('#^(product|product-category|product-tag)(/|$)#', $path)) { return '/sticlute/'; }
+		if (preg_match('#^(category|tag|author|feed|comments|[0-9]{4})(/|$)#', $path)) { return '/'; }
+		return '';
+	}
+	add_action('template_redirect', function () {
+		if (is_admin() || (defined('DOING_AJAX') && DOING_AJAX)) { return; }
+		$path = trim((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
+		if (preg_match('#^(wp-|cp-media|bar(/|$)|sitemap|robots\.txt|llms\.txt)#', $path)) { return; }
+		if (isset(cp_sn_pages()[$path]) || isset(cp_sn_legale()[$path]) || $path === 'nou' || strpos($path, 'nou/') === 0) { return; } // paginile noi
+		$tinta = cp_sn_redirect_vechi($path);
+		if ($tinta === '' && is_404()) { $tinta = '/'; }
+		if ($tinta === '' && (is_attachment() || is_search())) { $tinta = '/'; }
+		if ($tinta === '') { return; }
+		wp_redirect(home_url($tinta), 301);
+		exit;
+	}, 0);
 
 	add_action('template_redirect', function () {
 		$path = trim((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
