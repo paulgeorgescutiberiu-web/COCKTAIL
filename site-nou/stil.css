@@ -181,7 +181,7 @@ p{margin:0}
 .quote figcaption small{display:block;font-weight:600;letter-spacing:.04em;text-transform:none;color:var(--green-dark);font-size:15px}
 
 /* galerie */
-.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:12px}
 .gallery img{width:100%;aspect-ratio:1;object-fit:cover}
 .gallery img.tall{grid-row:span 2;aspect-ratio:auto;height:100%}
 @media (max-width:800px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
