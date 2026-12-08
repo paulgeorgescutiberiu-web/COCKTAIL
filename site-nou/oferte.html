@@ -293,7 +293,7 @@ function setN(v){v=update(v);n.value=v;r.value=Math.min(N1,v)}
 var shareBtn=document.getElementById('cpShare');
 function shareUrl(v){
   var link='https://cocktailphilosophy.ro/oferte/#invitati-'+v;
-  var p=price(v),t='Barul de cocktailuri Cocktail Philosophy pentru '+v+' de invitați: '+Math.round(p*v).toLocaleString('ro-RO')+' € ('+fmt(p)+' € / invitat), All you can drink, preț fix.\nVezi calculul: '+link;
+  var p=price(v),t='Barul de cocktailuri Cocktail Philosophy pentru '+v+(v%100>=20||(v>=100&&v%100===0)?' de':'')+' invitați: '+Math.round(p*v).toLocaleString('ro-RO')+' € ('+fmt(p)+' € / invitat), All you can drink, preț fix.\nVezi calculul: '+link;
   return 'https://wa.me/?text='+encodeURIComponent(t);
 }
 function refreshShare(){shareBtn.href=shareUrl(Math.max(1,Math.min(2000,Math.round(+n.value||150))))}
