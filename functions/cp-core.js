@@ -116,9 +116,9 @@ function rezumat(inp,now){
   const echipaLipsa=ev.filter(e=>!e.trecut&&(!e.echipa||!e.echipa.length));
   const neconfirmati=[];ev.filter(e=>!e.trecut&&e.echipa).forEach(e=>e.echipa.forEach(p=>{if(p.conf!=="da")neconfirmati.push({ev:e.nume,data:e.data,nume:p.nume,nu:p.conf==="nu"})}));
   /* bani */
-  const avans=CT.filter(c=>c.dataEv>=azi&&!c.avansPlatit&&!c.evSkip&&!c.doarMeniu).sort((a,b)=>a.dataEv.localeCompare(b.dataEv)).map(c=>({nume:numeEv(c),client:titlu(c.nume||""),data:c.dataEv,suma:c.avans?`${c.avans} ${c.monedaAvans==="EURO"?"€":"RON"}`:"",tel:c.tel||"",semnat:semnat(c),curand:c.dataEv<=urm.pana}));
+  const avans=CT.filter(c=>c.dataEv>=azi&&!c.avansPlatit&&!c.evSkip&&!c.doarMeniu).sort((a,b)=>a.dataEv.localeCompare(b.dataEv)).map(c=>({id:c.id,nume:numeEv(c),client:titlu(c.nume||""),data:c.dataEv,suma:c.avans?`${c.avans} ${c.monedaAvans==="EURO"?"€":"RON"}`:"",tel:c.tel||"",semnat:semnat(c),curand:c.dataEv<=urm.pana}));
   const rest=CT.filter(c=>!c.doarMeniu&&!c.restPlatit&&semnat(c)&&((c.dataRest&&c.dataRest<=W.pana)||c.dataEv<azi)).sort((a,b)=>(a.dataRest||a.dataEv).localeCompare(b.dataRest||b.dataEv))
-    .map(c=>({nume:numeEv(c),client:titlu(c.nume||""),data:c.dataEv,scadenta:c.dataRest||"",intarziat:(c.dataRest||c.dataEv)<azi,tel:c.tel||""}));
+    .map(c=>({id:c.id,nume:numeEv(c),client:titlu(c.nume||""),data:c.dataEv,scadenta:c.dataRest||"",intarziat:(c.dataRest||c.dataEv)<azi,tel:c.tel||""}));
   /* cereri */
   const todo=deFacut(L,now),inTrec=x=>{const d=iso(new Date(ms(x.at)));return d>=trec.de&&d<=trec.pana};
   const cereri={deFacut:todo.map(o=>({nume:titlu(o.x.nume),tel:o.x.tel||"",data:o.x.data||"",tip:o.p.tip,nivel:o.p.nivel,eticheta:o.p.eticheta})),

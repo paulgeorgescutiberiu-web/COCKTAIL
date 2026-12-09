@@ -655,7 +655,8 @@ test("Navigarea pe grupuri: Azi la pornire, grupurile și sub-taburile duc la se
   await page.waitForSelector("#v-azi:not([hidden])");
   await page.waitForFunction(() => /Ce e de făcut acum/.test(document.getElementById("v-azi").innerText), null, { timeout: 8000 });
   const t = await page.$eval("#v-azi", e => e.innerText);
-  assert.ok(/Evenimentele săptămânii|Nimic urgent|Urgent|Cereri/i.test(t), t.slice(0, 400));
+  assert.ok(/Bani de încasat|Cereri|Pregătirea|Echipa|Nimic de făcut/i.test(t), t.slice(0, 400));
+  assert.ok(!/după eveniment/.test(t), "evenimentele trecute nu apar la Azi");
   await page.click('#v-azi [data-go="sapt"]');
   await page.waitForSelector("#v-sapt:not([hidden])");
   assert.deepEqual(errors, []);
@@ -677,5 +678,22 @@ test("Căutarea la Clienți: sus, fără diacritice, după nume, telefon sau dat
   await page.waitForFunction(() => /Nimic găsit/.test(document.getElementById("v-contracte").innerText));
   await page.click('#v-contracte [data-c="qclr"]');
   assert.equal(await page.$eval("#v-contracte .ct-q", e => e.value), "");
+  assert.deepEqual(errors, []);
+});
+
+test("Azi: „✓ Încasat” marchează avansul în contract, „Ascunde” scoate rândul și se ține minte", async () => {
+  await page.click('nav.grpnav [data-g="azi"]');
+  await page.waitForSelector("#v-azi:not([hidden])");
+  await page.waitForFunction(() => document.querySelector('#v-azi [data-act]'), null, { timeout: 8000 });
+  const id = await page.$eval('#v-azi [data-act="avans"], #v-azi [data-act="rest"]', b => b.dataset.id + "|" + b.dataset.act);
+  const [cid, act] = id.split("|");
+  await page.click(`#v-azi [data-act="${act}"][data-id="${cid}"]`);
+  await page.waitForFunction(([c, a]) => { const k = [...window.__STORE.keys()].find(k => k.endsWith("/contracte/" + c)); const d = window.__STORE.get(k); return d && (a === "avans" ? d.avansPlatit : d.restPlatit); }, [cid, act], { timeout: 8000 });
+  await page.waitForFunction(([c, a]) => !document.querySelector(`#v-azi [data-act="${a}"][data-id="${c}"]`), [cid, act], { timeout: 8000 });   // rândul încasat dispare
+  const k = await page.$eval("#v-azi [data-hide]", b => b.dataset.hide);
+  await page.click(`#v-azi [data-hide="${k}"]`);
+  await page.waitForFunction(k => ![...document.querySelectorAll("#v-azi [data-hide]")].some(b => b.dataset.hide === k), k);
+  await page.waitForFunction(k => { const e = [...window.__STORE.entries()].find(([x]) => /\/privat\/azi$/.test(x)); return e && e[1].h && e[1].h[k]; }, k);
+  assert.match(await page.$eval("#v-azi", e => e.innerText), /Arată și rândurile ascunse \(\d+\)/);
   assert.deepEqual(errors, []);
 });
