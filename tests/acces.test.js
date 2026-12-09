@@ -60,9 +60,7 @@ test("barmanul fără cod vede doar Disponibilitatea și nu primește fișa", as
   await page.click("#acF button");
   await page.waitForFunction(() => window.__WRITES.some(w => /\/acces\/uid-ana$/.test(w.path)));
   const W = await page.evaluate(() => window.__WRITES);
-  const cod = W.find(w => /\/coduri\/ABC234$/.test(w.path));
-  assert.equal(cod.op, "update");
-  assert.equal(cod.data.uid, "uid-ana");
+  assert.ok(!W.some(w => /\/coduri\//.test(w.path)), "barmanul nu scrie în coduri");
   assert.equal(W.find(w => /\/acces\/uid-ana$/.test(w.path)).data.cod, "ABC234");
   assert.ok(!W.some(w => w.path.startsWith(S.B + "/config")), "barmanul nu scrie în fișă");
   assert.deepEqual(errors, []);
@@ -72,7 +70,7 @@ test("barmanul fără cod vede doar Disponibilitatea și nu primește fișa", as
 test("cu un cod valabil, barmanul vede aplicația întreagă până luni", async () => {
   const B = "echipe/TESTTESTTESTTESTTEST1234";
   const { page, ctx, errors } = await open(BARMAN, {
-    [`${B}/coduri/ABC234`]: { nume: "Ana", pana: viitor(), uid: "uid-ana" },
+    [`${B}/coduri/ABC234`]: { pana: viitor() },
     [`${B}/acces/uid-ana`]: { cod: "ABC234", nume: "Ana" },
   });
   assert.equal(await page.evaluate(() => window.CPFS.acces), true);
@@ -89,7 +87,7 @@ test("cu un cod valabil, barmanul vede aplicația întreagă până luni", async
 test("codul expirat nu mai dă acces", async () => {
   const B = "echipe/TESTTESTTESTTESTTEST1234";
   const { page, ctx } = await open(BARMAN, {
-    [`${B}/coduri/ABC234`]: { nume: "Ana", pana: new Date(Date.now() - 36e5).toISOString(), uid: "uid-ana" },
+    [`${B}/coduri/ABC234`]: { pana: new Date(Date.now() - 36e5).toISOString() },
     [`${B}/acces/uid-ana`]: { cod: "ABC234", nume: "Ana" },
   });
   assert.equal(await page.evaluate(() => window.CPFS.acces), false);
@@ -97,26 +95,33 @@ test("codul expirat nu mai dă acces", async () => {
   await ctx.close();
 });
 
-test("Paul dă cod barmanilor din fișă și îl poate opri", async () => {
-  const { page, ctx, S, errors } = await open({});
+test("Paul face codul săptămânii, îl schimbă și îl oprește", async () => {
+  const { page, ctx, S, errors } = await open({}, { [`echipe/TESTTESTTESTTESTTEST1234/acces/uid-ana`]: { cod: "X", nume: "Ana" } });
+  const coduri = () => page.evaluate(B => [...window.__STORE.entries()].filter(([k]) => k.startsWith(B + "/coduri/")), S.B);
   await page.evaluate(() => window.__go("echipa"));
-  await page.waitForSelector('[data-acnou="Andrei"]');
-  assert.ok(await page.$('[data-acnou="Mihai"]'));
-  await page.click('[data-acnou="Andrei"]');
-  await page.waitForSelector(".ac-cod");
-  const c = await page.evaluate(B => [...window.__STORE.entries()].filter(([k]) => k.startsWith(B + "/coduri/")), S.B);
+  await page.click('[data-acnou]');
+  await page.waitForSelector(".ac-big");
+  let c = await coduri();
   assert.equal(c.length, 1);
-  const [p, d] = c[0];
-  assert.match(p.split("/").pop(), /^[A-HJKMNP-Z2-9]{6}$/);
-  assert.equal(d.nume, "Andrei");
-  const pana = new Date(d.pana);
+  const id1 = c[0][0].split("/").pop();
+  assert.match(id1, /^[A-HJKMNP-Z2-9]{6}$/);
+  const pana = new Date(c[0][1].pana);
   assert.equal(pana.getDay(), 1, "codul trebuie să meargă până luni");
   assert.equal(pana.getHours(), 23);
   assert.ok(pana > new Date() && pana - new Date() <= 8 * 864e5);
-  assert.equal(await page.$('[data-acnou="Andrei"]'), null, "Andrei are deja cod");
+  assert.equal(await page.textContent(".ac-big"), id1);
+  // același mesaj pentru toți; butoane de WhatsApp doar pentru cei cu telefon (aici nu are nimeni)
+  assert.ok(await page.$("[data-accopy]"));
+  // schimbă codul: rămâne unul singur, nou
+  await page.click('[data-acnou]');
+  await page.waitForFunction(id => document.querySelector(".ac-big") && document.querySelector(".ac-big").textContent !== id, id1);
+  c = await coduri();
+  assert.equal(c.length, 1);
+  assert.notEqual(c[0][0].split("/").pop(), id1);
   await page.click("[data-acstop]");
   await page.click("[data-acstop]");
   await page.waitForFunction(B => ![...window.__STORE.keys()].some(k => k.startsWith(B + "/coduri/")), S.B);
+  await page.waitForSelector('[data-acnou]');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

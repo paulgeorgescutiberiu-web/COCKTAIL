@@ -1,7 +1,7 @@
-/* ---------- Accesul barmanilor: un cod pe săptămână, până luni seara ----------
-   Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul dă coduri, din Săptămâna → Echipa,
-   doar celor aleși în săptămâna respectivă. Codul se scrie o singură dată pe telefon și merge până luni la 23:59.
-   Date: echipe/{T}/coduri/{COD} = {nume, pana, at, uid?, folosit?}; echipe/{T}/acces/{uid} = {cod, nume, at}.
+/* ---------- Accesul barmanilor: codul săptămânii, până luni seara ----------
+   Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul face un singur cod pe săptămână, din Săptămâna → Echipa,
+   și îl dă celor care lucrează. Codul se scrie o singură dată pe telefon și merge până luni la 23:59.
+   Date: echipe/{T}/coduri/{COD} = {pana, at}; echipe/{T}/acces/{uid} = {cod, nume, at}.
    Verificarea adevărată o fac regulile Firestore (funcția areAcces din src/reguli-firestore.txt). */
 (function(){
 const F=window.CPFS;if(!F||!F.fs)return;
@@ -26,55 +26,56 @@ function barman(){
     const msg=B.querySelector("#acMsg"),cod=B.querySelector("#acIn").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
     if(cod.length!==6){msg.textContent="Codul are 6 caractere (litere și cifre).";return}
     msg.textContent="Verific…";const at=new Date().toISOString();
-    try{await timeout(F.fs.doc(`${F.base}/coduri/${cod}`).update({uid:F.UID,folosit:at}),10000)}catch(x){if(x&&x.code==="timeout"){msg.textContent="Nu am semnal. Încearcă din nou când ai internet.";return}}  // dacă l-a folosit deja pe telefonul ăsta, merge mai departe
     try{await timeout(F.fs.doc(`${F.base}/acces/${F.UID}`).set({cod,nume:F.NAME||"",at}),10000);
       msg.textContent="Gata! Se deschide aplicația…";setTimeout(()=>location.reload(),600)}
-    catch(x){msg.textContent=x&&x.code==="timeout"?"Nu am semnal. Încearcă din nou când ai internet.":"Codul nu e bun, a expirat sau a fost folosit pe alt telefon. Cere-i lui Paul unul nou."}};
+    catch(x){msg.textContent=x&&x.code==="timeout"?"Nu am semnal. Încearcă din nou când ai internet.":"Codul nu e bun sau a expirat. Cere-i lui Paul codul săptămânii."}};
 }
 
-/* ---------- Paul: dă și oprește coduri ---------- */
-let COD=null,sub=null,TEL=null,oprit=null,curatat=false;
+/* ---------- Paul: codul săptămânii (unul singur, îl dă tuturor barmanilor din săptămâna respectivă) ---------- */
+let COD=null,sub=null,subA=null,ACC=[],TEL=null,oprit=false,curatat=false;
 function adminStart(){if(sub)return;
   sub=F.fs.collection(`${F.base}/coduri`).onSnapshot(s=>{COD=s.docs.map(d=>({...d.data(),id:d.id}));
     if(!curatat){curatat=true;const acum=new Date();COD.filter(c=>{const p=toD(c.pana);return p&&p<acum}).forEach(c=>F.fs.doc(`${F.base}/coduri/${c.id}`).delete().catch(()=>{}))}   // codurile expirate nu mai trebuie
     admin()},()=>{COD="err";admin()});
+  subA=F.fs.collection(`${F.base}/acces`).onSnapshot(s=>{ACC=s.docs.map(d=>d.data());admin()},()=>{});
   F.fs.doc(`${F.base}/privat/echipa`).get().then(d=>{TEL=(d.exists&&d.data().tel)||{};admin()}).catch(()=>{TEL={}});
 }
 const D=()=>window.__disp||{};
 const firstN=n=>D().first?D().first(n):String(n||"").split(" ")[0].toUpperCase();
 function telOf(n){if(!TEL)return "";const f=firstN(n);const k=Object.keys(TEL).find(x=>firstN(x)===f);return k?TEL[k]:""}
-const mesaj=c=>`Salut, ${c.nume}! Codul tău pentru aplicația Cocktail Philosophy: ${c.id}. Îl scrii o singură dată în aplicație, la Disponibilitate. Merge până ${zi(toD(c.pana))}, seara.`;
+const mesaj=(c,n)=>`Salut${n?", "+n:""}! Codul pentru aplicația Cocktail Philosophy săptămâna asta: ${c.id}. Îl scrii o singură dată în aplicație, la Disponibilitate. Merge până ${zi(toD(c.pana))}, seara.`;
+function activ(){const acum=new Date();return Array.isArray(COD)?COD.filter(c=>{const p=toD(c.pana);return p&&p>acum}).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0]:null}
 function admin(){
   const B=document.getElementById("accesAdm");if(!B||!F.isAdmin)return;
-  if(COD==="err"){B.innerHTML=`<div class="ev-alert">Codurile nu se pot încărca. Verifică regulile din Firebase (coduri).</div>`;return}
+  if(COD==="err"){B.innerHTML=`<div class="ev-alert">Codul nu se poate încărca. Verifică regulile din Firebase (coduri).</div>`;return}
   if(!COD){B.innerHTML=`<p class="ev-file">Se încarcă accesul…</p>`;return}
-  const acum=new Date(),activ=COD.filter(c=>{const p=toD(c.pana);return p&&p>acum}).sort((a,b)=>String(a.nume).localeCompare(String(b.nume)));
-  const au=new Set(activ.map(c=>firstN(c.nume)));
+  const c=activ();
+  let h=`<h2 class="ev-h2">Codul săptămânii</h2>`;
+  if(!c){B.innerHTML=h+`<p class="ev-file">Fără cod, barmanii văd doar Disponibilitatea. Faci un cod, îl dai celor care lucrează săptămâna asta și merge până ${esc(zi(pana()))}, seara.</p><button class="btn primary" data-acnou="1">Fă codul săptămânii</button>`;return}
   let nume=[];try{const w=D().weekEvents&&D().weekEvents();if(w&&w.D)w.D.events.forEach(e=>(e.team||[]).forEach(n=>{if(n&&!nume.some(x=>firstN(x)===firstN(n)))nume.push(n)}))}catch(e){}
-  const lipsa=nume.filter(n=>!au.has(firstN(n)));
-  let h=`<h2 class="ev-h2">Acces în aplicație</h2><p class="ev-file">Fără cod, barmanii văd doar Disponibilitatea. Codul nou merge până ${esc(zi(pana()))}, seara, și se poate folosi pe un singur telefon.</p>`;
-  if(lipsa.length)h+=`<div class="qr-la ac-sug">${lipsa.map(n=>`<button class="btn primary" data-acnou="${esc(n)}">Dă cod: ${esc(n)}</button>`).join("")}</div>`;
-  h+=`<form class="ac-f" id="acAltF"><input id="acAlt" maxlength="30" placeholder="Alt nume" aria-label="Numele barmanului"><button class="btn" type="submit">Dă cod</button></form>`;
-  if(activ.length)h+=`<div class="ev-list">`+activ.map(c=>{const t=telOf(c.nume);
-    return `<div class="disp-r"><span><b>${esc(c.nume)}</b> · <code class="ac-cod">${esc(c.id)}</code><small>${c.uid?"✓ l-a introdus pe telefon":"încă nu l-a introdus"} · până ${esc(zi(toD(c.pana)))}</small></span><span class="qr-la">`+
-      (t?`<a class="btn" href="https://wa.me/${D().telWa?D().telWa(t):t}?text=${encodeURIComponent(mesaj(c))}" target="_blank" rel="noopener">💬 WhatsApp</a>`:"")+
-      `<button class="btn" data-accopy="${esc(c.id)}">Copiază mesajul</button><button class="btn" data-acstop="${esc(c.id)}">${oprit===c.id?"Sigur oprești?":"Oprește"}</button></span></div>`}).join("")+`</div>`;
-  else h+=`<div class="ev-ok">Nimeni nu are cod acum. Barmanii pot doar să-și marcheze zilele.</div>`;
+  const intrat=[...new Set(ACC.filter(a=>a.cod===c.id).map(a=>a.nume).filter(Boolean))].sort();
+  h+=`<div class="ac-box"><p style="margin:0"><code class="ac-cod ac-big">${esc(c.id)}</code></p><p class="ev-file">Merge până ${esc(zi(toD(c.pana)))}, seara. ${intrat.length?"L-au introdus: <b>"+intrat.map(esc).join(", ")+"</b>.":"Încă nu l-a introdus nimeni."}</p>
+    <div class="qr-la ac-sug"><button class="btn primary" data-accopy="1">Copiază mesajul</button>`+
+    nume.map(n=>{const t=telOf(n);return t?`<a class="btn" href="https://wa.me/${D().telWa?D().telWa(t):t}?text=${encodeURIComponent(mesaj(c,n))}" target="_blank" rel="noopener">💬 ${esc(n)}</a>`:""}).join("")+
+    `</div><div class="qr-la ac-sug"><button class="btn" data-acnou="1">Schimbă codul</button><button class="btn" data-acstop="1">${oprit?"Sigur oprești?":"Oprește codul"}</button></div>
+    <p class="ev-file">„Schimbă codul” face unul nou: cine avea codul vechi rămâne doar cu Disponibilitatea până primește codul nou. 💬 trimite mesajul pe WhatsApp celor din fișa săptămânii (telefoanele sunt la Raport → Tarife și telefoane).</p></div>`;
   B.innerHTML=h;
-  B.querySelector("#acAltF").onsubmit=e=>{e.preventDefault();const v=B.querySelector("#acAlt").value.trim();if(v)da(v)};
 }
-async function da(n){
-  const id=codNou(),p=pana(),TS=window.firebase&&firebase.firestore&&firebase.firestore.Timestamp;
-  try{await F.fs.doc(`${F.base}/coduri/${id}`).set({nume:n,pana:TS?TS.fromDate(p):p.toISOString(),at:new Date().toISOString()});toast(`Cod pentru ${n}: ${id}`)}
-  catch(e){toast("Nu am putut crea codul. Verifică internetul.")}
+async function da(){
+  const id=codNou(),p=pana(),TS=window.firebase&&firebase.firestore&&firebase.firestore.Timestamp,vechi=Array.isArray(COD)?COD.map(c=>c.id):[];
+  try{await F.fs.doc(`${F.base}/coduri/${id}`).set({pana:TS?TS.fromDate(p):p.toISOString(),at:new Date().toISOString()});
+    await Promise.all(vechi.map(v=>F.fs.doc(`${F.base}/coduri/${v}`).delete().catch(()=>{})));   // un singur cod valabil
+    toast(`Codul săptămânii: ${id}`)}
+  catch(e){toast("Nu am putut face codul. Verifică internetul.")}
 }
 document.addEventListener("click",async e=>{
-  const a=e.target.closest("[data-acnou]");if(a&&F.isAdmin){da(a.dataset.acnou);return}
-  const c=e.target.closest("[data-accopy]");if(c&&Array.isArray(COD)){const x=COD.find(y=>y.id===c.dataset.accopy);if(!x)return;
-    try{await navigator.clipboard.writeText(mesaj(x));toast("Am copiat mesajul. Lipește-l pe WhatsApp.")}catch(er){prompt("Copiază mesajul:",mesaj(x))}return}
-  const s=e.target.closest("[data-acstop]");if(s&&F.isAdmin){const id=s.dataset.acstop;
-    if(oprit!==id){oprit=id;admin();setTimeout(()=>{if(oprit===id){oprit=null;admin()}},4000);return}
-    oprit=null;await F.fs.doc(`${F.base}/coduri/${id}`).delete().catch(()=>toast("Nu am putut opri codul."));toast("Codul e oprit. Barmanul vede doar Disponibilitatea.")}
+  if(!F.isAdmin)return;
+  if(e.target.closest("[data-acnou]")){da();return}
+  if(e.target.closest("[data-accopy]")){const c=activ();if(!c)return;
+    try{await navigator.clipboard.writeText(mesaj(c));toast("Am copiat mesajul. Lipește-l pe WhatsApp, în grupul echipei.")}catch(er){prompt("Copiază mesajul:",mesaj(c))}return}
+  if(e.target.closest("[data-acstop]")){const c=activ();if(!c)return;
+    if(!oprit){oprit=true;admin();setTimeout(()=>{if(oprit){oprit=false;admin()}},4000);return}
+    oprit=false;await F.fs.doc(`${F.base}/coduri/${c.id}`).delete().catch(()=>toast("Nu am putut opri codul."));toast("Codul e oprit. Barmanii văd doar Disponibilitatea.")}
 });
 document.addEventListener("cp-disp-render",()=>{if(F.isAdmin){adminStart();admin()}else barman()});
 document.addEventListener("cp-evd",()=>{if(F.isAdmin)admin()});

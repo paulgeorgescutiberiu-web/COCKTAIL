@@ -33,7 +33,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `oferte.js` | Ofertele și meniurile |
 | `raport.js` | Raportul lunar și plata barmanilor |
 | `disp.js` | Echipa: disponibilitatea barmanilor și confirmarea evenimentelor |
-| `acces.js` | Accesul barmanilor: cod pe săptămână (până luni seara, un singur telefon); fără cod văd doar Disponibilitatea. Paul dă/oprește codurile în Săptămâna → Echipa |
+| `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Săptămâna → Echipa |
 | `qr.js` | QR-ul de la bar, cererile de ofertă, pagina publică `bar.html` |
 | `meniu.js` | Aducerea rețetarului la Meniul 2026 de pe site, o singură dată (rețetele au și câmpurile pentru meniul clienților) |
 | `cp-core.js` | Logica comună, fără ecran: regulile de urmărire a cererilor, șabloanele mesajelor, rezumatul săptămânii și emailul. O folosesc aplicația (`window.CPCore`), emailul de luni (`tools/rezumat/`) și testele |

@@ -553,4 +553,4 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .ev-gol .ev-gol-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ev-gol .ev-gol-b span{display:contents}
 .ac-box{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);margin:6px 0 14px}.ac-box p{margin:6px 0}
 .ac-f{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.ac-f input{flex:1 1 160px;min-width:0;font-size:1.05rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
-#acIn{text-transform:uppercase;letter-spacing:.15em;font-weight:700}.ac-cod{font-weight:700;letter-spacing:.1em}.ac-sug{flex-wrap:wrap;margin:8px 0}.ac-ok{margin:4px 0 10px}
+#acIn{text-transform:uppercase;letter-spacing:.15em;font-weight:700}.ac-cod{font-weight:700;letter-spacing:.1em}.ac-big{font-size:1.8rem;letter-spacing:.2em}.ac-sug{flex-wrap:wrap;margin:8px 0}.ac-ok{margin:4px 0 10px}

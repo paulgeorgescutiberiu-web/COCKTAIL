@@ -8,8 +8,8 @@ service cloud.firestore {
       return logat() && request.auth.token.email == "paul.georgescu.tiberiu@gmail.com"
         && request.auth.token.email_verified == true;
     }
-    // Barmanii văd aplicația doar cu un cod de la Paul, valabil până luni seara, pe un singur telefon.
-    // acces/{uid} spune ce cod a scris telefonul; coduri/{cod} are termenul (pana) și telefonul care l-a luat (uid).
+    // Barmanii văd aplicația doar cu codul săptămânii de la Paul, valabil până luni seara.
+    // acces/{uid} spune ce cod a scris telefonul; coduri/{cod} are termenul (pana).
     function areAcces(t) {
       return paul() || (logat() && echipaOk(t)
         && exists(/databases/$(database)/documents/echipe/$(t)/acces/$(request.auth.uid))
@@ -17,18 +17,13 @@ service cloud.firestore {
     }
     function codBun(t, cod) {
       let c = /databases/$(database)/documents/echipe/$(t)/coduri/$(cod);
-      return exists(c) && get(c).data.uid == request.auth.uid && get(c).data.pana > request.time;
+      return exists(c) && get(c).data.pana > request.time;
     }
     match /echipe/{t}/coduri/{cod} {
-      allow read, create, delete: if paul() && echipaOk(t);
-      // barmanul îl vede doar pe al lui, după ce l-a luat
-      allow get: if logat() && resource.data.uid == request.auth.uid;
-      // îl ia o singură dată, cât e valabil: scrie doar cine e (uid) și când
-      allow update: if paul() || (logat() && echipaOk(t) && !('uid' in resource.data)
-        && resource.data.pana > request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'folosit'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.folosit is string && request.resource.data.folosit.size() <= 30);
+      allow read, write: if paul() && echipaOk(t);
+      // barmanul vede doar codul pe care l-a scris (ca să știe până când merge)
+      allow get: if logat() && echipaOk(t)
+        && get(/databases/$(database)/documents/echipe/$(t)/acces/$(request.auth.uid)).data.cod == cod;
     }
     match /echipe/{t}/acces/{uid} {
       allow read: if logat() && (request.auth.uid == uid || paul());
