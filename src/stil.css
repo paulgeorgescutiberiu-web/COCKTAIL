@@ -547,3 +547,4 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .az-u{border-color:#A3321F;background:linear-gradient(90deg,rgba(163,50,31,.08),transparent 40%)}
 .az-top{margin:4px 0 10px}.az-f{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media (max-width:520px){nav.grpnav button{padding:10px 8px;font-size:.9rem}.subtabs{padding:8px 12px 0}}
+.ct-sbar{display:flex;gap:8px;align-items:center;margin:4px 0 14px;position:sticky;top:0;z-index:5;background:var(--paper);padding:6px 0}.ct-sbar .ct-q{flex:1;margin:0;font-size:1.05rem}

@@ -204,12 +204,27 @@ async function saveMeniu(){
   await portalPublish(c,false);
 }
 const MORE=new Set();
+/* căutarea: fără diacritice, după mai multe cuvinte (toate trebuie să apară), în nume, locație, telefon, dată, notițe */
+const srcN=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+const srcCt=c=>srcN([c.nume,c.locatie,c.tel,String(c.tel||"").replace(/\D/g,""),c.email,c.obiect,c.dataEv,shortDate(c.dataEv),c.pachetTip,...(c.notes||[]).map(n=>n.t)].join(" "));
+const srcHit=(hay,qq)=>qq.split(" ").every(w=>hay.includes(w)||(/^\d{3,}$/.test(w)&&hay.replace(/\s/g,"").includes(w)));
 function viewList(){
-  const qq=q.trim().toLowerCase(),now=today();
-  const L=list.filter(c=>!qq||[c.nume,c.locatie].some(v=>String(v||"").toLowerCase().includes(qq)))
+  const qq=srcN(q),now=today();
+  const L=list.filter(c=>!qq||srcHit(srcCt(c),qq))
     .sort((a,b)=>{const fa=(a.dataEv||"")>=now,fb=(b.dataEv||"")>=now;if(fa!==fb)return fa?-1:1;return fa?String(a.dataEv).localeCompare(b.dataEv):String(b.dataEv).localeCompare(a.dataEv)});
   let h=`<div class="st-top"><div><p class="ev-sub">${list.length} ${list.length===1?"contract":"contracte"}</p><p class="ev-file">Le vezi doar tu. Barmanii nu au acces la contracte.</p></div>
     <div class="st-acts"><button class="btn primary" data-c="new">Contract nou</button><button class="btn" data-c="meniu">Doar meniu (fără contract)</button><button class="btn" data-c="firma">Datele firmei</button><button class="btn" data-bk="1">Backup Drive</button></div></div>`;
+  h+=`<div class="ct-sbar"><input class="search ct-q" type="search" placeholder="🔍 Caută: nume, locație, telefon, dată (12.06), notițe…" value="${esc(q)}" aria-label="Caută contracte și cereri">${q?`<button class="btn" data-c="qclr">Șterge căutarea</button>`:""}</div>`;
+  if(qq){
+    /* în timp ce cauți: doar rezultatele (contracte + cereri de ofertă), fără celelalte casete */
+    const LD=((window.__qr&&window.__qr.data&&window.__qr.data().LEADS)||[]).filter(x=>srcHit(srcN([x.nume,x.tel,x.loc,x.msg,x.evn,x.data,shortDate(x.data)].join(" ")),qq));
+    h+=`<p class="ev-file">${L.length} ${L.length===1?"contract":"contracte"} · ${LD.length} ${LD.length===1?"cerere":"cereri"} de ofertă</p>`;
+    if(LD.length)h+=`<h2 class="ev-h2">Cereri de ofertă</h2>`+LD.slice(0,20).map(x=>`<div class="ct-card"><div class="ct-h"><b>${esc(tcase(x.nume||""))}</b><span>${esc([shortDate(x.data),x.inv?x.inv+" invitați":"",x.loc||""].filter(Boolean).join(" · "))}</span></div>
+      <div class="ct-m">${esc(x.tel||"")}${x.msg?" · "+esc(String(x.msg).slice(0,140)):""}${x.st==="ct"?" · <b>devenit contract</b>":x.st==="pierdut"?" · pierdută":x.offer?" · ofertă trimisă":""}</div>
+      ${x.tel?`<div class="ct-b"><a class="btn" href="https://wa.me/${telWa(x.tel)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:${esc(String(x.tel).replace(/\s/g,""))}">Sună</a></div>`:""}</div>`).join("");
+    if(!L.length&&!LD.length)return h+`<div class="ev-ok">Nimic găsit pentru „${esc(q)}”.</div>`;
+    if(L.length)h+=`<h2 class="ev-h2">Contracte</h2>`;
+  }else{
   h+=gPick();
   if(window.__rez)h+=window.__rez.html();
   if(window.__qr)h+=window.__qr.leadsHTML();
@@ -219,7 +234,7 @@ function viewList(){
   const R=list.filter(c=>c.rent&&c.rent.calc&&(c.dataEv||"")<now);
   if(R.length){const v=R.reduce((a,c)=>a+c.rent.calc.venit,0),pr=R.reduce((a,c)=>a+c.rent.calc.profit,0);
     h+=`<div class="ct-card"><div class="ct-h"><b>Rentabilitate, evenimente trecute</b><span>${R.length} ${R.length===1?"eveniment":"evenimente"} calculate</span></div><div class="ct-m">Venit ${lei(v)} · profit <b>${lei(pr)}</b> · marjă medie ${pct(v?pr/v:0)}</div></div>`}
-  h+=`<input class="search ct-q" type="search" placeholder="Caută client sau locație" value="${esc(q)}">`;
+  }
   let lastPast=null;
   L.forEach(c=>{const past=(c.dataEv||"")<now;
     if(past!==lastPast){h+=`<h2 class="ev-h2">${past?"Trecute":"Următoarele"}</h2>`;lastPast=past}
@@ -1397,6 +1412,7 @@ V.addEventListener("click",async e=>{
   if(a==="savedet"){b.disabled=true;await saveDet();return}
   if(a==="addnote"){const tx=($("#ntT").value||"").trim(),d=$("#ntD").value||today();if(!tx){toast("Scrie ce s-a discutat.");return}
     saveNotes([...(cur.notes||[]),{d,t:tx,at:new Date().toISOString()}],"Notița a fost salvată.");return}
+  if(a==="qclr"){q="";render();const i=$(".ct-q");if(i)i.focus();return}
   if(a==="firma"){mode="firma";render();return}
   if(a==="savefirma"){const x={};V.querySelectorAll("[data-fi]").forEach(i=>x[i.dataset.fi]=i.value.trim());
     try{await F.fs.doc(`${F.base}/privat/firma`).set(x);firma={...FIRMA_DEF,...x};mode="list";render();toast("Datele firmei au fost salvate.")}catch(e2){toast("Nu am putut salva datele firmei.")}return}

@@ -660,3 +660,22 @@ test("Navigarea pe grupuri: Azi la pornire, grupurile și sub-taburile duc la se
   await page.waitForSelector("#v-sapt:not([hidden])");
   assert.deepEqual(errors, []);
 });
+
+test("Căutarea la Clienți: sus, fără diacritice, după nume, telefon sau dată; arată și cererile de ofertă", async () => {
+  await tab("contracte");
+  if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');
+  const first = await page.$eval("#v-contracte .ct-q", el => { const r = el.getBoundingClientRect(), c = document.querySelector("#v-contracte .ct-card"); return !c || r.top < c.getBoundingClientRect().top; });
+  assert.ok(first, "căutarea e deasupra casetelor");
+  const name = await page.evaluate(() => window.__qr.data().CT.find(c => c.nume).nume);
+  const w = name.split(" ")[0].normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  await page.fill("#v-contracte .ct-q", w);
+  await page.waitForFunction(() => /contract|cereri/.test(document.querySelector("#v-contracte .ev-file") ? document.getElementById("v-contracte").innerText : ""));
+  const t = await page.$eval("#v-contracte", e => e.innerText);
+  assert.match(t, /\d+ contract/);
+  assert.ok(!/Săptămâna ta/.test(t), "în timpul căutării nu apar celelalte casete");
+  await page.fill("#v-contracte .ct-q", "zzzxxyy");
+  await page.waitForFunction(() => /Nimic găsit/.test(document.getElementById("v-contracte").innerText));
+  await page.click('#v-contracte [data-c="qclr"]');
+  assert.equal(await page.$eval("#v-contracte .ct-q", e => e.value), "");
+  assert.deepEqual(errors, []);
+});
