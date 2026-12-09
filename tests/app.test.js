@@ -556,3 +556,22 @@ test("Contract incomplet: se salvează și se descarcă PDF-ul chiar dacă lipse
   await page.click('#v-contracte [data-c="back"]');
   assert.deepEqual(errors, []);
 });
+
+test("Contract: salvarea din formular nu șterge ce s-a schimbat între timp (semnătura din portal, avansul, notițele)", async () => {
+  await tab("contracte");
+  if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');
+  await page.click('#v-contracte [data-ed="c1"]');
+  await page.waitForSelector('#v-contracte [data-f="nume"]');
+  // între timp, pe alt dispozitiv / din portal:
+  await page.evaluate(() => { const k = [...window.__STORE.keys()].find(k => /\/contracte\/c1$/.test(k)); const d = window.__STORE.get(k);
+    window.__STORE.set(k, { ...d, avansPlatit: true, portalResp: { ...(d.portalResp || {}), signedAt: "2026-12-09T10:00:00Z" }, notes: [...(d.notes || []), { d: "2026-12-09", t: "notă nouă", at: "x" }] }); });
+  await page.fill('#v-contracte [data-f="locatie"]', "Hotel Test");
+  await page.click('#v-contracte [data-c="save"]');
+  await page.waitForFunction(() => { const k = [...window.__STORE.keys()].find(k => /\/contracte\/c1$/.test(k)); return /hotel test/i.test(window.__STORE.get(k).locatie || ""); }, null, { timeout: 8000 });
+  const d = await page.evaluate(() => window.__STORE.get([...window.__STORE.keys()].find(k => /\/contracte\/c1$/.test(k))));
+  assert.equal(d.avansPlatit, true);
+  assert.equal(d.portalResp.signedAt, "2026-12-09T10:00:00Z");
+  assert.ok(d.notes.some(n => n.t === "notă nouă"));
+  if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');
+  assert.deepEqual(errors, []);
+});

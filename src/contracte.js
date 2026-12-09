@@ -295,9 +295,15 @@ function render(){try{if(!G.tc)gPrep()}catch(e){}
 function grab(){if((mode!=="form"&&mode!=="meniu")||!f)return;V.querySelectorAll("[data-f]").forEach(el=>{const k=el.dataset.f,v=el.value;if(f.ocr&&f.ocr[k]&&f[k]!==v)delete f.ocr[k];f[k]=v});
   V.querySelectorAll("[data-cb]").forEach(el=>{f[el.dataset.cb]=el.checked})}
 const clean=x=>{const o={...x};delete o.id;delete o.ocr;delete o.pretAuto;if(o.pachetTip===PACH_AI||o.pachetTip===PACH_BAR)o.unitate=o.pachetTip===PACH_BAR?"TOTAL":"/ PERSOANĂ";if(o.pachetTip===PACH_NEG&&o.unitate!=="TOTAL")o.unitate="/ PERSOANĂ";if(o.pachetTip!==PACH_BAR)delete o.barmani;["nume","strada","localitate","judet","serie","locatie","obiect"].forEach(k=>o[k]=k==="strada"?String(o[k]||"").trim():up(o[k]));o.cnp=String(o.cnp||"").replace(/\D/g,"");o.at=new Date().toISOString();return o};
+const CT_KEEP=["notes","driveId","calId","calHash","signedId","signedName","signedMime","signedAt","portalTok","portalResp","portalSaved","payOrder","thanksAt","thanksSkip","rent","det","avansPlatit","restPlatit","evSkip"];
 async function save(){
   const data=clean(f);
-  try{if(f.id)await F.fs.doc(`${F.base}/contracte/${f.id}`).set(data);else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}MORE.add(f.id);return true}
+  try{if(f.id){
+      /* câmpurile pe care formularul nu le editează (semnătura, portalul, plățile, notițele, Drive/calendar) le iau din baza de date,
+         nu din copia de când s-a deschis formularul: altfel o salvare le-ar șterge dacă s-au schimbat între timp */
+      const ref=F.fs.doc(`${F.base}/contracte/${f.id}`),now=await ref.get().then(d=>d.exists?d.data():null).catch(()=>null);
+      if(now)CT_KEEP.forEach(k=>{if(k in now){data[k]=now[k];f[k]=now[k]}else{delete data[k];delete f[k]}});
+      await ref.set(data)}else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}MORE.add(f.id);return true}
   catch(e){toast(e&&e.code==="permission-denied"?"Nu am drept să salvez contractul. Verifică regulile din Firebase (contracte).":"Contractul nu s-a salvat. Verifică internetul.");return false}
 }
 
