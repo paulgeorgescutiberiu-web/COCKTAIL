@@ -836,6 +836,7 @@ loadData();render();
 /*@include meniu.js*/
 /*@include bani.js*/
 /*@include sapt.js*/
+/*@include utilizare.js*/
 /*@include rezumat.js*/
 /* After a save reloads the page, reopen what was being edited */
 {const id=sess.get("open"),msg=sess.get("okmsg");sess.set("open",null);sess.set("okmsg",null);

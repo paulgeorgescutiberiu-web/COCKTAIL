@@ -71,7 +71,7 @@ if(!NAME){
   closeScreen();
 }
 ls.set("cp-name",NAME);
-fs.doc(`${base}/oameni/${UID}`).set({name:NAME}).catch(()=>{});
+fs.doc(`${base}/oameni/${UID}`).set({name:NAME},{merge:true}).catch(()=>{});   // merge: păstrează contorul de utilizare
 
 /* Rețetele și evenimentele curente, din baza de date */
 try{
@@ -190,7 +190,7 @@ if(foot){
       ${R.map(([a,b])=>`<p style="margin:12px 0 0"><b>${escH(a)}</b><br><span style="color:var(--muted,#666)">${escH(b)}</span></p>`).join("")}</div>`;
     o.addEventListener("click",e=>{if(e.target===o||e.target.id==="ghidX")o.remove()});
     document.body.appendChild(o)};
-  w.querySelector("#fbRename").onclick=()=>{const v=prompt("Numele tău:",NAME);if(v&&v.trim()){ls.set("cp-name",v.trim());fs.doc(`${base}/oameni/${UID}`).set({name:v.trim()}).finally(()=>location.reload())}};
+  w.querySelector("#fbRename").onclick=()=>{const v=prompt("Numele tău:",NAME);if(v&&v.trim()){ls.set("cp-name",v.trim());fs.doc(`${base}/oameni/${UID}`).set({name:v.trim()},{merge:true}).finally(()=>location.reload())}};
   const bIn=w.querySelector("#fbIn"),bOut=w.querySelector("#fbOut");
   if(bIn)bIn.onclick=async()=>{
     const p=new firebase.auth.GoogleAuthProvider();

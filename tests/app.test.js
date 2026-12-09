@@ -605,3 +605,20 @@ test("Ghidul „Unde găsesc…?” se deschide din subsol pentru administrator"
   assert.equal(await page.$("#ghidBox"), null);
   assert.deepEqual(errors, []);
 });
+
+test("Contorul de utilizare: numără taburile și butoanele pe lună și le arată lui Paul", async () => {
+  await tab("stoc"); await tab("evenimente");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.visibilityState; });
+  await page.waitForFunction(() => [...window.__STORE.entries()].some(([k, v]) => /\/oameni\//.test(k) && v && v.uz), null, { timeout: 8000 });
+  const uz = await page.evaluate(() => [...window.__STORE.entries()].find(([k, v]) => /\/oameni\//.test(k) && v && v.uz)[1]);
+  const m = Object.keys(uz.uz)[0];
+  assert.match(m, /^\d{4}-\d{2}$/);
+  assert.ok(Object.keys(uz.uz[m]).some(k => /^Tab · Stoc/.test(k)), JSON.stringify(uz.uz[m]));
+  assert.ok(Object.keys(uz.uz[m]).every(k => !/\d/.test(k)), "fără cifre în chei");
+  await page.click("#fbUz");
+  await page.waitForFunction(() => /Ce se folosește în aplicație/.test((document.getElementById("uzBox") || {}).innerText || ""));
+  assert.match(await page.$eval("#uzBox", e => e.innerText), /Tab · Stoc/);
+  await page.click("#uzX");
+  assert.deepEqual(errors, []);
+});
