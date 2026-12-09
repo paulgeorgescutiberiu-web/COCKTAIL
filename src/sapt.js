@@ -93,15 +93,44 @@ function extra(ev,cnt){
   if(N.length)h+=`<p class="sp-g">Ce a intervenit</p>`+N.map(x=>`<p class="sp-note">${esc(x.t)}<small>${esc(when(x.at))}</small><button class="sp-x" data-sdn="${esc(x.id)}" aria-label="Șterge">×</button></p>`).join("");
   return h;
 }
+/* ---------- De făcut: pregătire și depozit ----------
+   Listă permanentă, nu ține de fișa săptămânii: merge și în săptămânile fără evenimente. privat/sarcini = {items:[{id,t,cat,zi?,at,done?}]}.
+   Cele făcute se văd la „Făcute” și dispar singure după 30 de zile. */
+const CAT=[["pregatire","Pregătire"],["depozit","Depozit"],["altele","Altele"]];
+let SR={items:[]},srSub=null,srCat="pregatire",srSaving=null;
+const srRef=()=>F.fs.doc(`${F.base}/privat/sarcini`);
+function srStart(){if(srSub||!F.isAdmin)return;srSub=srRef().onSnapshot(s=>{if(srSaving)return;SR=s.exists?{items:[],...s.data()}:{items:[]};render();document.dispatchEvent(new Event("cp-sarcini"))},()=>{})}
+function srSave(){const lim=Date.now()-30*864e5;SR.items=SR.items.filter(x=>!x.done||new Date(x.done).getTime()>lim);document.dispatchEvent(new Event("cp-sarcini"));
+  clearTimeout(srSaving);srSaving=setTimeout(async()=>{try{await srRef().set({items:SR.items,at:new Date().toISOString()})}catch(e){window.toast&&toast("Nu s-a salvat lista De făcut. Verifică internetul.")}srSaving=null},300)}
+function srAdd(t,cat,z){t=String(t||"").trim().slice(0,160);if(!t)return null;const x={id:rid(),t,cat:CAT.some(c=>c[0]===cat)?cat:"altele",...(z?{zi:z}:{}),at:new Date().toISOString()};SR.items=[...SR.items,x];srSave();return x}
+function srDone(id,on){SR.items=SR.items.map(x=>x.id===id?(on?{...x,done:new Date().toISOString()}:(({done,...y})=>y)(x)):x);srSave()}
+const srOpen=()=>SR.items.filter(x=>!x.done).sort((a,b)=>(a.zi||"9999").localeCompare(b.zi||"9999")||String(a.at).localeCompare(String(b.at)));
+const srZi=z=>{try{const[y,m,d]=z.split("-").map(Number);return zi(new Date(y,m-1,d))}catch(e){return z}};
+function srRow(x,azi){const late=x.zi&&x.zi<azi&&!x.done;
+  return `<label class="sp-row${x.done?" ok":""}"><input type="checkbox" data-srk="${esc(x.id)}"${x.done?" checked":""}><span><b>${esc(x.t)}</b>${x.zi?`<small class="${late?"sp-no":""}">${late?"întârziat · ":""}până ${esc(srZi(x.zi))}</small>`:""}</span><button class="sp-x" data-srx="${esc(x.id)}" aria-label="Șterge">×</button></label>`}
+function srHTML(){
+  const azi=iso(new Date()),O=srOpen(),Fc=SR.items.filter(x=>x.done).sort((a,b)=>String(b.done).localeCompare(String(a.done)));
+  let h=`<div class="sp-card sp-sr"><h3>De făcut: pregătire și depozit</h3>
+    <form class="sr-f" id="srF"><input class="sr-t" id="srT" maxlength="160" autocomplete="off" placeholder="ex. de spălat paharele din depozit" aria-label="Ce e de făcut">
+    <div class="sr-o">${CAT.map(([k,t])=>`<button type="button" class="sr-c${k===srCat?" on":""}" data-src="${k}" aria-pressed="${k===srCat}">${t}</button>`).join("")}
+    <label class="sr-dl">până la <input type="date" class="sr-d" id="srD" aria-label="Până când (opțional)" title="Până când (opțional)"></label><button class="btn primary">Adaugă</button></div></form>`;
+  if(!O.length)h+=`<p class="ev-file">Nimic de făcut aici. Scrie mai sus ce ai de pregătit sau de rezolvat la depozit (data e opțională).</p>`;
+  CAT.forEach(([k,t])=>{const L=O.filter(x=>x.cat===k);if(L.length)h+=`<p class="sp-g">${t}</p>`+L.map(x=>srRow(x,azi)).join("")});
+  if(Fc.length)h+=`<details class="sp-metro"><summary>Făcute (${Fc.length})</summary>${Fc.map(x=>srRow(x,azi)).join("")}</details>`;
+  return h+`</div>`;
+}
+window.__sarcini={list(){srStart();return srOpen()},done(id){srDone(id,true)}};
+
 const when=a=>{try{const d=new Date(a);return `${ZI[d.getDay()]} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`}catch(e){return ""}};
-function render(){
+function render(force){
   if(!started)return;
-  if(document.activeElement&&V.contains(document.activeElement)&&document.activeElement.matches(".sp-in"))return;
-  if(!D){BODY.innerHTML=`<div class="ev-alert">Nu e încărcată fișa săptămânii. Fă-o sau încarc-o la <b>Evenimente</b>, apoi revino.</div>`;return}
+  if(!force&&document.activeElement&&V.contains(document.activeElement)&&document.activeElement.matches(".sp-in,.sr-t,.sr-d"))return;
+  const S=srHTML();
+  if(!D){BODY.innerHTML=S+`<div class="ev-alert">Nu e încărcată fișa săptămânii. Fă-o sau încarc-o la <b>Evenimente</b>, apoi revino.</div>`;return}
   /* doar săptămâna curentă: evenimentele dinainte de lunea asta nu se mai arată (rămân la „Vezi fișa trecută”) */
   const W=window.__cpWeek,vechi=W&&!VECHI?D.events.filter(W.old):[];
   if(W&&!VECHI&&vechi.length===D.events.length){BODY.innerHTML=`<div class="sp-card"><h3>Săptămâna asta nu ai evenimente</h3><p class="ev-file">Fișa încărcată e de săptămâna trecută. Când pui evenimentele săptămânii (Evenimentul → Eveniment nou sau Preia din calendar), pașii apar aici.</p>
-    <p><button class="btn" data-spv="1">Vezi pașii săptămânii trecute</button></p></div>`;return}
+    <p><button class="btn" data-spv="1">Vezi pașii săptămânii trecute</button></p></div>`+S;return}
   const evs=D.events.filter(e=>!vechi.includes(e)).sort((a,b)=>(a.date||0)-(b.date||0));
   let tot=0,ok=0;const cnt=(on)=>{tot++;if(on)ok++};
   let h="";
@@ -123,17 +152,22 @@ function render(){
       <span class="sp-pr${eo===et?" ok":""}">${eo}/${et}</span></summary>${rows}</details>`});
   const pct=tot?Math.round(ok/tot*100):0;
   h=(VECHI?`<p class="ev-file">Vezi și săptămâna trecută · <button class="ev-link" data-spv="1">ascunde-o</button></p>`:vechi.length?`<p class="ev-file">${vechi.length} ${vechi.length===1?"eveniment de săptămâna trecută e ascuns":"evenimente de săptămâna trecută sunt ascunse"} · <button class="ev-link" data-spv="1">arată-le</button></p>`:"")+`<div class="sp-top"><div><p class="ev-sub">Săptămâna</p><p class="ev-file">${esc(D.title&&D.title.big||"")} · ${evs.length} ${evs.length===1?"eveniment":"evenimente"}</p></div>
-    <div class="sp-big"><b>${pct}%</b><small>${ok} din ${tot} pași</small></div></div><div class="sp-bar"><i style="width:${pct}%"></i></div>`+w+ev+
+    <div class="sp-big"><b>${pct}%</b><small>${ok} din ${tot} pași</small></div></div><div class="sp-bar"><i style="width:${pct}%"></i></div>`+S+w+ev+
     (/[?&]sapt\b/.test(location.search)?"":`<p class="ev-file sp-sep">O poți deschide și separat, ca aplicație pe telefon: <a href="${esc(location.pathname+"?sapt"+location.hash)}" target="_blank" rel="noopener">deschide doar Săptămâna</a>, apoi „Adaugă pe ecranul principal”.</p>`);
   BODY.innerHTML=h;
 }
 function save(){clearTimeout(saving);saving=setTimeout(async()=>{try{await stRef().set({...ST,at:new Date().toISOString()})}catch(e){window.toast&&toast("Nu s-a salvat bifa. Verifică internetul.")}saving=null},400)}
-V.addEventListener("change",e=>{const k=e.target.dataset.sk;if(k){ST.checks={...ST.checks,[k]:e.target.checked};save();render()}});
+V.addEventListener("change",e=>{const sr=e.target.dataset.srk;if(sr){srDone(sr,e.target.checked);render(true);return}
+  const k=e.target.dataset.sk;if(k){ST.checks={...ST.checks,[k]:e.target.checked};save();render()}});
 V.addEventListener("input",e=>{const k=e.target.dataset.st;if(k){ST.txt={...ST.txt,[k]:e.target.value};const has=!!e.target.value.trim();
   if(has!==done(k)){ST.checks={...ST.checks,[k]:has};const cb=e.target.closest(".sp-row").querySelector("[data-sk]");if(cb)cb.checked=has}save()}});
 V.addEventListener("focusout",e=>{if(e.target.matches(".sp-in"))setTimeout(render,50)});
 V.addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-se]");if(d&&e.target===d){ST.open={...(ST.open||{}),[d.dataset.se]:d.open};save()}},true);
-V.addEventListener("click",e=>{if(e.target.closest("[data-spv]")){VECHI=!VECHI;render()}});
+V.addEventListener("click",e=>{if(e.target.closest("[data-spv]")){VECHI=!VECHI;render()}
+  const c=e.target.closest("[data-src]");if(c){srCat=c.dataset.src;V.querySelectorAll("[data-src]").forEach(b=>{const on=b===c;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});return}
+  const x=e.target.closest("[data-srx]");if(x){e.preventDefault();SR.items=SR.items.filter(y=>y.id!==x.dataset.srx);srSave();render(true)}});
+V.addEventListener("submit",e=>{if(e.target.id!=="srF")return;e.preventDefault();const t=V.querySelector("#srT"),d=V.querySelector("#srD");
+  if(!srAdd(t.value,srCat,d.value))return;render(true);const n=V.querySelector("#srT");if(n)n.focus()});
 V.addEventListener("click",async e=>{
   const dt=e.target.closest("[data-sdt]"),dn=e.target.closest("[data-sdn]");
   if(dt||dn){e.preventDefault();if(dt){delTodo(dt.dataset.sdt)}else{ST.note=(ST.note||[]).filter(x=>x.id!==dn.dataset.sdn)}save();render();return}
@@ -148,12 +182,13 @@ const CH={busy:false,chat:null,model:null,live:"",status:""};
 const rid=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);
 function delTodo(id){ST.todo=(ST.todo||[]).filter(x=>x.id!==id);const c={...ST.checks};delete c["t:"+id];ST.checks=c}
 function evById(id){return D&&id?D.events.find(e=>e.id===id):null}
+const srStare=()=>SR.items.map(x=>({id:"s:"+x.id,pas:x.t,categorie:x.cat,...(x.zi?{pana_la:x.zi}:{}),facut:!!x.done}));
 function stare(){
-  if(!D)return {eroare:"Nu e încărcată fișa săptămânii."};
+  if(!D)return {saptamana:"",fara_fisa:"Nu e încărcată fișa săptămânii; merge doar lista De făcut (pregătire și depozit).",de_facut_pregatire_depozit:srStare()};
   const step=(id,t,a,extra)=>({id,pas:t,facut:!!(a&&a.ok)||done(id),...(a&&a.ok?{automat:true}:{}),...(a&&a.why?{detaliu:a.why}:{}),...(ST.txt[id]?{text:ST.txt[id]}:{}),...extra});
   const ex=ev=>({de_facut:(ST.todo||[]).filter(x=>(x.ev||null)===ev).map(x=>({id:"t:"+x.id,pas:x.t,facut:done("t:"+x.id)})),
     a_intervenit:(ST.note||[]).filter(x=>(x.ev||null)===ev).map(x=>({id:"n:"+x.id,text:x.t,cand:when(x.at)}))});
-  return {saptamana:D.title&&D.title.big||"",
+  return {saptamana:D.title&&D.title.big||"",de_facut_pregatire_depozit:srStare(),
     pentru_toata_saptamana:{pasi:WEEK.map(s=>step("w:"+s.k,s.t)),...ex(null)},
     evenimente:D.events.slice().sort((a,b)=>(a.date||0)-(b.date||0)).map(e=>{const c=matchC(e);
       return {eveniment_id:e.id,nume:e.name,zi:zi(e.date),ora:e.time||"",persoane:e.persons||"",echipa:e.team,contract_gasit:!!c,
@@ -164,26 +199,29 @@ function lockedWhy(id){
   const m=/^(.+):([a-z]+)$/.exec(id);if(!m||m[1]==="w"||m[1]==="t")return null;const e=evById(m[1]);if(!e)return null;
   const a=auto(m[2],e,matchC(e));return a&&a.ok?"se bifează singur din aplicație":null;
 }
-const okId=id=>/^t:/.test(id)?(ST.todo||[]).some(x=>"t:"+x.id===id):/^w:/.test(id)?WEEK.some(s=>"w:"+s.k===id):(()=>{const m=/^(.+):([a-z]+)$/.exec(id);return !!(m&&evById(m[1])&&EV.some(s=>s.k===m[2]))})();
+const okId=id=>/^s:/.test(id)?SR.items.some(x=>"s:"+x.id===id):/^t:/.test(id)?(ST.todo||[]).some(x=>"t:"+x.id===id):/^w:/.test(id)?WEEK.some(s=>"w:"+s.k===id):(()=>{const m=/^(.+):([a-z]+)$/.exec(id);return !!(m&&evById(m[1])&&EV.some(s=>s.k===m[2]))})();
 const TOOLS={
   stare,
   bifeaza({pasi,facut}){const L=[].concat(pasi||[]).map(String),ok=[],nu=[];const f=facut!==false;
     L.forEach(id=>{if(!okId(id)){nu.push({id,motiv:"nu există; cheamă stare pentru id-uri"});return}
+      if(/^s:/.test(id)){srDone(id.slice(2),f);ok.push(id);return}
       const w=lockedWhy(id);if(w&&!f){nu.push({id,motiv:w+", nu se poate debifa de aici"});return}
       if(w){ok.push(id);return}
       ST.checks={...ST.checks,[id]:f};ok.push(id)});
     save();render();return {ok:true,bifate:f?ok:[],debifate:f?[]:ok,...(nu.length?{nereusite:nu}:{})}},
   completeaza({id,text}){if(!/:(bar|transport)$/.test(String(id))||!okId(id))return {eroare:"Doar pașii Bar și Transport se completează cu text."};
     const t=String(text||"").trim();ST.txt={...ST.txt,[id]:t};ST.checks={...ST.checks,[id]:!!t};save();render();return {ok:true}},
-  adauga_de_facut({text,eveniment_id}){const t=String(text||"").trim();if(!t)return {eroare:"Ce anume?"};
-    if(eveniment_id&&!evById(eveniment_id))return {eroare:"Nu găsesc evenimentul; cheamă stare."};
+  adauga_de_facut({text,eveniment_id,categorie,pana_la}){const t=String(text||"").trim();if(!t)return {eroare:"Ce anume?"};
+    if(!eveniment_id){const x=srAdd(t,categorie,/^\d{4}-\d{2}-\d{2}$/.test(String(pana_la||""))?pana_la:"");render();return {ok:true,id:"s:"+x.id,lista:"De făcut: pregătire și depozit"}}
+    if(!evById(eveniment_id))return {eroare:"Nu găsesc evenimentul; cheamă stare."};
     const x={id:rid(),t,ev:eveniment_id||null,at:new Date().toISOString()};ST.todo=[...(ST.todo||[]),x];save();render();return {ok:true,id:"t:"+x.id}},
   noteaza({text,eveniment_id}){const t=String(text||"").trim();if(!t)return {eroare:"Ce să notez?"};
     if(eveniment_id&&!evById(eveniment_id))return {eroare:"Nu găsesc evenimentul; cheamă stare."};
     const x={id:rid(),t,ev:eveniment_id||null,at:new Date().toISOString()};ST.note=[...(ST.note||[]),x];save();render();return {ok:true,id:"n:"+x.id}},
-  sterge({id}){id=String(id||"");if(/^t:/.test(id)){if(!okId(id))return {eroare:"Nu există."};delTodo(id.slice(2))}
+  sterge({id}){id=String(id||"");if(/^s:/.test(id)){if(!okId(id))return {eroare:"Nu există."};SR.items=SR.items.filter(x=>"s:"+x.id!==id);srSave();render();return {ok:true}}
+    if(/^t:/.test(id)){if(!okId(id))return {eroare:"Nu există."};delTodo(id.slice(2))}
     else if(/^n:/.test(id)){const n=(ST.note||[]).length;ST.note=(ST.note||[]).filter(x=>"n:"+x.id!==id);if(ST.note.length===n)return {eroare:"Nu există."}}
-    else return {eroare:"Se pot șterge doar pașii adăugați în plus (t:…) și notițele (n:…)."};save();render();return {ok:true}}
+    else return {eroare:"Se pot șterge doar pașii adăugați în plus (s:… sau t:…) și notițele (n:…)."};save();render();return {ok:true}}
 };
 const P=(type,description,extra)=>({type,description,...extra});
 const DECL=[
@@ -192,8 +230,8 @@ const DECL=[
     parameters:P("object","",{properties:{pasi:P("array","id-urile pașilor",{items:P("string","")}),facut:P("boolean","true = făcut")},required:["pasi"]})},
   {name:"completeaza",description:"Scrie textul la pașii Bar sau Transport ai unui eveniment (id …:bar sau …:transport), de ex. „barul alb + 2 mese”, „Dacia, Andra conduce, plecăm 15:00”.",
     parameters:P("object","",{properties:{id:P("string",""),text:P("string","")},required:["id","text"]})},
-  {name:"adauga_de_facut",description:"Adaugă un pas nou de făcut (cu bifă), la un eveniment sau, fără eveniment_id, pentru toată săptămâna.",
-    parameters:P("object","",{properties:{text:P("string","Ce e de făcut, scurt, ca pe o listă"),eveniment_id:P("string","opțional")},required:["text"]})},
+  {name:"adauga_de_facut",description:"Adaugă un pas nou de făcut (cu bifă). Cu eveniment_id: la acel eveniment. Fără eveniment_id: în lista permanentă „De făcut: pregătire și depozit” (rămâne și săptămânile următoare până e făcut).",
+    parameters:P("object","",{properties:{text:P("string","Ce e de făcut, scurt, ca pe o listă"),eveniment_id:P("string","opțional"),categorie:P("string","fără eveniment: pregatire, depozit sau altele",{enum:["pregatire","depozit","altele"]}),pana_la:P("string","opțional, data până când, AAAA-LL-ZZ")},required:["text"]})},
   {name:"noteaza",description:"Notează ceva ce a intervenit (o schimbare, o problemă, ce a cerut clientul), la un eveniment sau pentru toată săptămâna.",
     parameters:P("object","",{properties:{text:P("string",""),eveniment_id:P("string","opțional")},required:["text"]})},
   {name:"sterge",description:"Șterge un pas adăugat în plus (t:…) sau o notiță (n:…).",parameters:P("object","",{properties:{id:P("string","")},required:["id"]})}
@@ -207,12 +245,12 @@ Reguli:
 - Răspunzi DOAR în română, scurt și direct (una-trei propoziții), fără markdown și fără emoji.
 - Înainte să schimbi ceva, chemi stare ca să ai id-urile; nu inventa pași, evenimente sau date.
 - „Am făcut / am trimis / am luat / e gata …” = bifeaza pașii potriviți (pot fi mai mulți, la mai multe evenimente). Dacă nu există un pas potrivit, adaugi unul cu adauga_de_facut și îl bifezi.
-- „Trebuie să… / mai am de… / nu uita…” = adauga_de_facut (la evenimentul despre care e vorba, altfel pe săptămână).
+- „Trebuie să… / mai am de… / nu uita…” = adauga_de_facut: la evenimentul despre care e vorba; dacă nu ține de un eveniment anume (depozit, curățenie, cumpărături, pregătiri generale), fără eveniment_id, cu categoria potrivită și cu pana_la dacă Paul zice o zi.
 - „A intervenit / s-a schimbat / clientul a zis / a apărut o problemă…” = noteaza la evenimentul respectiv; dacă din asta rezultă ceva de făcut, adaugi și pasul.
 - Bar și Transport se completează cu text (completeaza).
 - Pașii automați (contract, meniu, echipă, retur, diferență, mulțumire, comanda) se bifează singuri din aplicație; dacă Paul zice că i-a făcut dar nu sunt bifați, îi spui ce lipsește în aplicație (de ex. contractul nesemnat sau avansul nemarcat).
 - Dacă nu e clar despre care eveniment e vorba, întrebi scurt.
-- „Ce mai am de făcut?” = din stare spui ce nu e făcut, întâi ce e mai aproape ca dată, grupat pe eveniment, scurt.
+- „Ce mai am de făcut?” = din stare spui ce nu e făcut, întâi ce e mai aproape ca dată, grupat pe eveniment, apoi lista De făcut, scurt.
 - După o schimbare confirmi într-o propoziție ce ai bifat sau notat.${hist?`
 
 Conversația de până acum (continu-o):
@@ -295,7 +333,7 @@ window.__saptTodo=()=>{
 };
 function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administratorul vede Săptămâna.</p>`;return}
   if(!started){started=true;buildChat();BODY=document.createElement("div");V.appendChild(BODY);subs.push(F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{CT=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}))}
-  load();render();paintChat()}
+  srStart();load();render();paintChat()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="sapt")start()}));
 window.__saptRefresh=()=>{if(started){load();render()}};
 if(/[?&]sapt\b/.test(location.search)){document.documentElement.classList.add("only-sapt");const ml=document.querySelector('link[rel="manifest"]');if(ml)ml.href="saptamana.webmanifest";document.title="Săptămâna · Cocktail Philosophy";const at=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(at)at.content="Săptămâna";const b=document.querySelector('nav.tabs button[data-view="sapt"]');if(b)setTimeout(()=>{b.click()},0)}

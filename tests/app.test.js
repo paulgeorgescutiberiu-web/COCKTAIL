@@ -713,3 +713,35 @@ test("Fișa trecută nu se mai arată la Evenimentul; rămâne la „Vezi fișa 
   assert.equal(await page.$$eval(".ev-trow", r => r.length), n[1]);
   assert.deepEqual(errors, []);
 });
+
+test("De făcut (pregătire și depozit): se adaugă din Săptămâna, cu categorie și dată, apare la Azi și se bifează", async () => {
+  await tab("sapt");
+  await page.waitForSelector("#v-sapt #srF");
+  await page.click('#v-sapt [data-src="depozit"]');
+  await page.fill("#v-sapt #srT", "Spălat paharele din depozit");
+  await page.fill("#v-sapt #srD", "2020-01-02");
+  await page.press("#v-sapt #srT", "Enter");
+  await page.fill("#v-sapt #srT", "Etichete noi pentru siropuri");
+  await page.click("#v-sapt #srF .btn");
+  const doc = () => page.evaluate(() => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e ? e[1] : null; });
+  await page.waitForFunction(() => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e && e[1].items.length === 2; });
+  const d = await doc();
+  assert.deepEqual(d.items.map(x => [x.t, x.cat, x.zi || ""]), [["Spălat paharele din depozit", "depozit", "2020-01-02"], ["Etichete noi pentru siropuri", "depozit", ""]]);
+  const t = await page.$eval("#v-sapt .sp-sr", e => e.innerText);
+  assert.match(t, /Depozit/);
+  assert.match(t, /întârziat/);
+  // la Azi: apare, iar „✓ Făcut” o bifează
+  await page.click('nav.grpnav [data-g="azi"]');
+  await page.waitForSelector('#v-azi [data-act="sr"]');
+  assert.match(await page.$eval("#v-azi", e => e.innerText), /Spălat paharele din depozit/);
+  await page.click(`#v-azi [data-act="sr"][data-id="${d.items[0].id}"]`);
+  await page.waitForFunction(id => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e && e[1].items.find(x => x.id === id).done; }, d.items[0].id);
+  await page.waitForFunction(id => !document.querySelector(`#v-azi [data-act="sr"][data-id="${id}"]`), d.items[0].id);
+  // înapoi în Săptămâna: e la „Făcute”, iar × o șterge pe cealaltă
+  await tab("sapt");
+  await page.waitForSelector("#v-sapt .sp-sr details");
+  assert.match(await page.$eval("#v-sapt .sp-sr details summary", e => e.textContent), /Făcute \(1\)/);
+  await page.click(`#v-sapt [data-srx="${d.items[1].id}"]`);
+  await page.waitForFunction(() => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e && e[1].items.length === 1; });
+  assert.deepEqual(errors, []);
+});
