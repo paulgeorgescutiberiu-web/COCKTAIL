@@ -132,4 +132,85 @@
     }
     hero.insertBefore(bule, hero.firstChild);
   }
+  /* 7. meniul de sus transparent peste poza mare din hero, crem după ce derulezi */
+  var heroPlin = document.querySelector('.hero-plin'), top = document.querySelector('.top');
+  if (heroPlin && top) {
+    document.body.classList.add('cu-hero');
+    var logo = top.querySelector('.logo img'), srcZi = logo && logo.getAttribute('src'), srcNoapte = srcZi && srcZi.replace('logo.svg', 'logo-negativ.svg');
+    function stareTop() {
+      var peste = window.scrollY < heroPlin.offsetHeight - top.offsetHeight - 10;
+      if (peste === top.classList.contains('transparent')) return;
+      top.classList.toggle('transparent', peste);
+      if (logo && srcNoapte !== srcZi) logo.setAttribute('src', peste ? srcNoapte : srcZi);
+    }
+    stareTop();
+    window.addEventListener('scroll', stareTop, { passive: true });
+    window.addEventListener('resize', stareTop);
+  }
+
+  /* 8. titlul din hero intră rând cu rând, de jos */
+  var h1 = document.querySelector('.hero-plin h1');
+  if (h1) {
+    h1.innerHTML = h1.innerHTML.split(/<br\s*\/?>/i).map(function (r, i) {
+      return '<span class="fx-rand"><span style="animation-delay:' + (150 + i * 220) + 'ms">' + r.trim() + '</span></span>';
+    }).join('');
+    h1.classList.add('fx-randuri');
+  }
+
+  /* 9. galeria se deschide pe tot ecranul: săgeți, Esc, glisare pe telefon */
+  $$('.gallery').forEach(function (gal) {
+    var poze = $$('img', gal);
+    if (!poze.length) return;
+    var cut = document.createElement('div'), poza = document.createElement('img'), txt = document.createElement('p'), idx = 0, x0 = null, ultimul = null;
+    cut.className = 'fx-lumina'; cut.setAttribute('role', 'dialog'); cut.setAttribute('aria-modal', 'true'); cut.setAttribute('aria-label', 'Galerie foto'); cut.hidden = true;
+    cut.innerHTML = '<button type="button" class="fx-l-x" aria-label="Închide">×</button><button type="button" class="fx-l-st" aria-label="Poza anterioară">‹</button><button type="button" class="fx-l-dr" aria-label="Poza următoare">›</button>';
+    cut.appendChild(poza); cut.appendChild(txt); document.body.appendChild(cut);
+    function arata(i) { idx = (i + poze.length) % poze.length; var im = poze[idx]; poza.src = im.currentSrc || im.src; poza.alt = im.alt; txt.textContent = im.alt + '  ·  ' + (idx + 1) + ' / ' + poze.length; }
+    function deschide(i) { ultimul = document.activeElement; arata(i); cut.hidden = false; document.body.classList.add('fx-fara-scroll'); cut.querySelector('.fx-l-x').focus(); }
+    function inchide() { cut.hidden = true; document.body.classList.remove('fx-fara-scroll'); if (ultimul) ultimul.focus(); }
+    poze.forEach(function (im, i) {
+      im.classList.add('fx-clic'); im.setAttribute('tabindex', '0'); im.setAttribute('role', 'button');
+      im.addEventListener('click', function () { deschide(i); });
+      im.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); deschide(i); } });
+    });
+    cut.querySelector('.fx-l-x').onclick = inchide;
+    cut.querySelector('.fx-l-st').onclick = function () { arata(idx - 1); };
+    cut.querySelector('.fx-l-dr').onclick = function () { arata(idx + 1); };
+    cut.addEventListener('click', function (e) { if (e.target === cut) inchide(); });
+    document.addEventListener('keydown', function (e) {
+      if (cut.hidden) return;
+      if (e.key === 'Escape') inchide(); else if (e.key === 'ArrowLeft') arata(idx - 1); else if (e.key === 'ArrowRight') arata(idx + 1);
+    });
+    cut.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    cut.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) arata(idx + (dx < 0 ? 1 : -1)); x0 = null; });
+  });
+
+  /* 10. în banda de meniu, numele cocktailurilor se schimbă pe rând */
+  var bMeniu = document.querySelector('#meniu .banda-scurta .txt b');
+  if (bMeniu) {
+    var nume = bMeniu.textContent.split(',').map(function (n) { return n.trim(); }).filter(Boolean);
+    var linie = document.createElement('p'), cuv = document.createElement('span'), k = 0;
+    linie.className = 'fx-rotire'; linie.setAttribute('aria-hidden', 'true');
+    cuv.textContent = nume[0]; linie.appendChild(cuv);
+    bMeniu.closest('.txt').parentNode.insertBefore(linie, bMeniu.closest('.txt'));
+    setInterval(function () {
+      cuv.classList.add('iese');
+      setTimeout(function () { k = (k + 1) % nume.length; cuv.textContent = nume[k]; cuv.classList.remove('iese'); }, 350);
+    }, 2200);
+  }
+
+  /* 11. la „Cum lucrăm”, linia aurie se trage pe măsură ce derulezi și aprinde pașii */
+  $$('.steps').forEach(function (st) {
+    var pasi = $$('.step', st);
+    st.classList.add('fx-linie');
+    function trage() {
+      var r = st.getBoundingClientRect(), vh = window.innerHeight;
+      var p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (vh * 0.5)));
+      st.style.setProperty('--fx-p', p.toFixed(3));
+      pasi.forEach(function (ps, i) { ps.classList.toggle('aprins', p >= (i + 0.5) / pasi.length); });
+    }
+    trage();
+    window.addEventListener('scroll', trage, { passive: true });
+    window.addEventListener('resize', trage);
+  });
 })();
