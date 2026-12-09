@@ -1,0 +1,122 @@
+/* Accesul barmanilor cu cod pe săptămână: fără cod doar Disponibilitatea; cu cod, aplicația întreagă; Paul dă și oprește coduri.
+   Firebase simulat (fără reguli): aici verificăm ce face aplicația; regulile Firestore fac blocarea reală. */
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs"), path = require("path");
+const { chromium } = require("playwright");
+const { seed } = require("./date-test.js");
+
+const ROOT = path.join(__dirname, "..");
+const ORIGIN = "https://app.test/";
+const FAKE = fs.readFileSync(path.join(__dirname, "fake-firebase.js"), "utf8");
+let browser;
+const BARMAN = { uid: "uid-ana", email: null, emailVerified: false, isAnonymous: true, displayName: null };
+const viitor = () => new Date(Date.now() + 3 * 864e5).toISOString();
+
+async function open(user, extra = {}) {
+  const S = seed();
+  const docs = { ...S.docs, ...extra };
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 860 }, locale: "ro-RO", timezoneId: "Europe/Bucharest", serviceWorkers: "block" });
+  await ctx.addInitScript(s => { window.__SEED = s; try { localStorage.setItem("cp-name", s.name); } catch (e) {} }, { docs, user, name: user ? "Ana" : "Paul" });
+  await ctx.route("**/*", async route => {
+    const url = route.request().url();
+    if (url.startsWith(ORIGIN)) {
+      const rel = decodeURIComponent(new URL(url).pathname.slice(1)) || "index.html";
+      const f = path.join(ROOT, rel);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: "" });
+      return route.fulfill({ status: 200, contentType: /\.html$/.test(f) ? "text/html; charset=utf-8" : "application/octet-stream", body: fs.readFileSync(f) });
+    }
+    if (/firebasejs\/[\d.]+\/firebase-app-compat\.js/.test(url)) return route.fulfill({ contentType: "text/javascript", body: FAKE });
+    if (/firebasejs\/[\d.]+\/firebase-[a-z-]+-compat\.js/.test(url)) return route.fulfill({ contentType: "text/javascript", body: "" });
+    if (/xlsx(\.full)?\.min\.js/.test(url)) return route.fulfill({ contentType: "text/javascript", body: "window.XLSX={utils:{},read(){return{SheetNames:[],Sheets:{}}},writeFile(){}};" });
+    if (/fonts\.(googleapis|gstatic)\.com/.test(url)) return route.fulfill({ contentType: "text/css", body: "" });
+    return route.abort();
+  });
+  const page = await ctx.newPage();
+  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  await page.goto(ORIGIN + "index.html#k=" + S.TEAM);
+  await page.waitForFunction(() => window.CPFS && document.querySelector(".grpnav"), null, { timeout: 15000 });
+  return { page, ctx, S, errors };
+}
+const grupuri = page => page.$$eval(".grpnav [data-g]", b => b.map(x => x.textContent.trim()));
+
+before(async () => { browser = await chromium.launch(); });
+after(async () => { if (browser) await browser.close(); });
+
+test("barmanul fără cod vede doar Disponibilitatea și nu primește fișa", async () => {
+  const { page, ctx, S, errors } = await open(BARMAN, { [`echipe/TESTTESTTESTTESTTEST1234/coduri/ABC234`]: { nume: "Ana", pana: viitor() } });
+  assert.equal(await page.evaluate(() => window.CPFS.acces), false);
+  assert.deepEqual(await grupuri(page), ["Disponibilitate"]);
+  assert.equal(await page.evaluate(() => document.getElementById("events-data").textContent), "null");
+  await page.waitForSelector("#acIn");
+  assert.ok(await page.$(".disp-cal"), "calendarul de disponibilitate lipsește");
+  assert.equal(await page.$('[data-dv="fb"]'), null, "feedbackul nu trebuie să apară fără cod");
+  // își marchează o zi: se salvează doar la el
+  await page.click(".disp-d:not([disabled]) >> nth=3");
+  await page.waitForFunction(() => window.__WRITES.some(w => /\/disp\/uid-ana$/.test(w.path)));
+  // scrie codul (cu litere mici și spațiu): îl ia pe telefonul lui și se leagă
+  await page.fill("#acIn", "abc 234");
+  await page.click("#acF button");
+  await page.waitForFunction(() => window.__WRITES.some(w => /\/acces\/uid-ana$/.test(w.path)));
+  const W = await page.evaluate(() => window.__WRITES);
+  const cod = W.find(w => /\/coduri\/ABC234$/.test(w.path));
+  assert.equal(cod.op, "update");
+  assert.equal(cod.data.uid, "uid-ana");
+  assert.equal(W.find(w => /\/acces\/uid-ana$/.test(w.path)).data.cod, "ABC234");
+  assert.ok(!W.some(w => w.path.startsWith(S.B + "/config")), "barmanul nu scrie în fișă");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("cu un cod valabil, barmanul vede aplicația întreagă până luni", async () => {
+  const B = "echipe/TESTTESTTESTTESTTEST1234";
+  const { page, ctx, errors } = await open(BARMAN, {
+    [`${B}/coduri/ABC234`]: { nume: "Ana", pana: viitor(), uid: "uid-ana" },
+    [`${B}/acces/uid-ana`]: { cod: "ABC234", nume: "Ana" },
+  });
+  assert.equal(await page.evaluate(() => window.CPFS.acces), true);
+  const g = await grupuri(page);
+  assert.ok(g.includes("Evenimentul") && g.includes("Disponibilitate"), g.join(","));
+  assert.notEqual(await page.evaluate(() => document.getElementById("events-data").textContent), "null");
+  await page.click('.grpnav [data-g="echipa"]');
+  await page.waitForSelector(".ac-ok");
+  assert.match(await page.textContent(".ac-ok"), /Ai acces la aplicație până/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("codul expirat nu mai dă acces", async () => {
+  const B = "echipe/TESTTESTTESTTESTTEST1234";
+  const { page, ctx } = await open(BARMAN, {
+    [`${B}/coduri/ABC234`]: { nume: "Ana", pana: new Date(Date.now() - 36e5).toISOString(), uid: "uid-ana" },
+    [`${B}/acces/uid-ana`]: { cod: "ABC234", nume: "Ana" },
+  });
+  assert.equal(await page.evaluate(() => window.CPFS.acces), false);
+  assert.deepEqual(await grupuri(page), ["Disponibilitate"]);
+  await ctx.close();
+});
+
+test("Paul dă cod barmanilor din fișă și îl poate opri", async () => {
+  const { page, ctx, S, errors } = await open({});
+  await page.evaluate(() => window.__go("echipa"));
+  await page.waitForSelector('[data-acnou="Andrei"]');
+  assert.ok(await page.$('[data-acnou="Mihai"]'));
+  await page.click('[data-acnou="Andrei"]');
+  await page.waitForSelector(".ac-cod");
+  const c = await page.evaluate(B => [...window.__STORE.entries()].filter(([k]) => k.startsWith(B + "/coduri/")), S.B);
+  assert.equal(c.length, 1);
+  const [p, d] = c[0];
+  assert.match(p.split("/").pop(), /^[A-HJKMNP-Z2-9]{6}$/);
+  assert.equal(d.nume, "Andrei");
+  const pana = new Date(d.pana);
+  assert.equal(pana.getDay(), 1, "codul trebuie să meargă până luni");
+  assert.equal(pana.getHours(), 23);
+  assert.ok(pana > new Date() && pana - new Date() <= 8 * 864e5);
+  assert.equal(await page.$('[data-acnou="Andrei"]'), null, "Andrei are deja cod");
+  await page.click("[data-acstop]");
+  await page.click("[data-acstop]");
+  await page.waitForFunction(B => ![...window.__STORE.keys()].some(k => k.startsWith(B + "/coduri/")), S.B);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

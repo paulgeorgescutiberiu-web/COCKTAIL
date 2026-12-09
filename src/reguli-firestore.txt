@@ -8,18 +8,50 @@ service cloud.firestore {
       return logat() && request.auth.token.email == "paul.georgescu.tiberiu@gmail.com"
         && request.auth.token.email_verified == true;
     }
-    // Echipa: fiecare barman își scrie doar disponibilitatea lui; toți din echipă o pot citi
+    // Barmanii văd aplicația doar cu un cod de la Paul, valabil până luni seara, pe un singur telefon.
+    // acces/{uid} spune ce cod a scris telefonul; coduri/{cod} are termenul (pana) și telefonul care l-a luat (uid).
+    function areAcces(t) {
+      return paul() || (logat() && echipaOk(t)
+        && exists(/databases/$(database)/documents/echipe/$(t)/acces/$(request.auth.uid))
+        && codBun(t, get(/databases/$(database)/documents/echipe/$(t)/acces/$(request.auth.uid)).data.cod));
+    }
+    function codBun(t, cod) {
+      let c = /databases/$(database)/documents/echipe/$(t)/coduri/$(cod);
+      return exists(c) && get(c).data.uid == request.auth.uid && get(c).data.pana > request.time;
+    }
+    match /echipe/{t}/coduri/{cod} {
+      allow read, create, delete: if paul() && echipaOk(t);
+      // barmanul îl vede doar pe al lui, după ce l-a luat
+      allow get: if logat() && resource.data.uid == request.auth.uid;
+      // îl ia o singură dată, cât e valabil: scrie doar cine e (uid) și când
+      allow update: if paul() || (logat() && echipaOk(t) && !('uid' in resource.data)
+        && resource.data.pana > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'folosit'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.folosit is string && request.resource.data.folosit.size() <= 30);
+    }
+    match /echipe/{t}/acces/{uid} {
+      allow read: if logat() && (request.auth.uid == uid || paul());
+      allow delete: if logat() && (request.auth.uid == uid || paul());
+      allow create, update: if logat() && echipaOk(t) && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['cod', 'nume', 'at'])
+        && request.resource.data.cod is string && request.resource.data.cod.size() <= 10
+        && codBun(t, request.resource.data.cod);
+    }
+    // Disponibilitatea: oricine are linkul echipei își poate marca zilele (fără cod); pe ale altora le văd doar cei cu acces
     match /echipe/{t}/disp/{uid} {
-      allow read: if logat() && echipaOk(t);
-      allow write: if logat() && echipaOk(t) && request.auth.uid == uid;
+      allow read: if logat() && echipaOk(t) && (request.auth.uid == uid || areAcces(t));
+      allow write: if logat() && echipaOk(t) && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'days', 'conf', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
     }
 
     match /echipe/{t}/config/{doc} {
-      allow read: if logat() && echipaOk(t);
+      allow read: if areAcces(t);
       allow write: if paul() && echipaOk(t);
     }
     match /echipe/{t}/oameni/{uid} {
-      allow read: if logat() && echipaOk(t);
+      allow read: if logat() && echipaOk(t) && (request.auth.uid == uid || areAcces(t));
       allow write: if logat() && echipaOk(t) && request.auth.uid == uid;
     }
     match /echipe/{t}/contracte/{doc} {
@@ -29,15 +61,15 @@ service cloud.firestore {
       allow read, write: if paul() && echipaOk(t);
     }
     match /echipe/{t}/alias/{doc} {
-      allow read: if logat() && echipaOk(t);
+      allow read: if areAcces(t);
       allow write: if paul() && echipaOk(t);
     }
     match /echipe/{t}/stoc/{doc} {
-      allow read: if logat() && echipaOk(t);
+      allow read: if areAcces(t);
       allow write: if paul() && echipaOk(t);
     }
     match /echipe/{t}/{tip}/{ds}/events/{ev} {
-      allow read, write: if logat() && echipaOk(t) && tip in ['checks', 'retur'];
+      allow read, write: if areAcces(t) && tip in ['checks', 'retur'];
     }
     match /portal/{tok} {
       allow get: if tok.size() >= 24;
@@ -81,8 +113,8 @@ service cloud.firestore {
         && request.resource.data.n == resource.data.n + 1;
     }
     match /barFeedback/{id} {
-      // îl văd doar Paul și oamenii din echipă (cei care au intrat în aplicație cu linkul echipei)
-      allow read: if paul() || (logat() && exists(/databases/$(database)/documents/echipe/TOKEN_ECHIPA/oameni/$(request.auth.uid)));
+      // îl văd doar Paul și barmanii cu cod valabil
+      allow read: if areAcces('TOKEN_ECHIPA');
       allow delete: if paul();
       allow update: if false;
       allow create: if request.resource.data.keys().hasOnly(['r', 'ck', 'msg', 'nm', 'ev', 'evn', 'at'])

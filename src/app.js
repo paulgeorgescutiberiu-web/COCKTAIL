@@ -629,7 +629,7 @@ function parseRet(s){s=String(s).trim().replace(",",".");if(s==="")return null;c
 
 function heading(){
   const h=document.querySelector("h1");if(!h)return;
-  const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=`Stoc<span class="yr">depozit</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=`Săptămâna<span class="yr">pașii până la eveniment</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
+  const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=`Stoc<span class="yr">depozit</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=`Săptămâna<span class="yr">pașii până la eveniment</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=window.CPFS&&window.CPFS.acces===false?`Disponibilitate<span class="yr">când poți lucra</span>`:`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
   h.innerHTML=tb==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
 }
 function loadData(){
@@ -856,6 +856,7 @@ loadData();render();
 /*@include qr.js*/
 /*@include raport.js*/
 /*@include disp.js*/
+/*@include acces.js*/
 /*@include meniu.js*/
 /*@include bani.js*/
 /*@include sapt.js*/

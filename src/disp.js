@@ -17,7 +17,10 @@ const dsKey=f=>"d-"+String(f).replace(/[^A-Za-z0-9_\-.~:@+]/g,"-").slice(0,150);
 let ALL={},sub=null,TEL=null,started=false,view="mine";
 const me=()=>({uid:F.UID,name:F.NAME||""});
 const my=()=>ALL[F.UID]||{days:{},conf:{}};
-function subscribe(){if(sub)return;sub=F.fs.collection(`${F.base}/disp`).onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]=d.data());ALL=n;render();banner();document.dispatchEvent(new Event("cp-disp"))},()=>{V.innerHTML=`<p class="notice">Disponibilitatea nu se poate încărca. ${F.isAdmin?"Verifică regulile din Firebase (disp).":"Verifică internetul."}</p>`})}
+const LIM=!F.isAdmin&&F.acces===false;   // fără cod de la Paul: doar zilele lui
+function subscribe(){if(sub)return;
+  if(LIM){sub=F.fs.doc(`${F.base}/disp/${F.UID}`).onSnapshot(d=>{ALL=d.exists?{[F.UID]:d.data()}:{};render()},()=>{V.innerHTML=`<p class="notice">Disponibilitatea nu se poate încărca. Verifică internetul.</p>`});return}
+  sub=F.fs.collection(`${F.base}/disp`).onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]=d.data());ALL=n;render();banner();document.dispatchEvent(new Event("cp-disp"))},()=>{V.innerHTML=`<p class="notice">Disponibilitatea nu se poate încărca. ${F.isAdmin?"Verifică regulile din Firebase (disp).":"Verifică internetul."}</p>`})}
 const save=part=>F.fs.doc(`${F.base}/disp/${F.UID}`).set({name:F.NAME||"",...part,at:new Date().toISOString()},{merge:true}).catch(()=>toast("Nu am putut salva. Verifică internetul."));
 
 /* evenimentele săptămânii încărcate și cine e în echipă */
@@ -61,6 +64,8 @@ async function saveDays(days){ALL[F.UID]={...my(),days};render();
   await F.fs.doc(`${F.base}/disp/${F.UID}`).set({name:F.NAME||"",days,conf:my().conf||{},at:new Date().toISOString()}).catch(()=>toast("Nu am putut salva."))}
 function render(){
   if(!started)return;
+  if(LIM){V.innerHTML=`<div class="st-top"><div><p class="ev-sub">Salut, ${esc(F.NAME||"")}!</p><p class="ev-file">Aici îți marchezi zilele în care poți lucra. Paul le vede când face echipa.</p></div></div><div id="accesCod"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();
+    document.dispatchEvent(new Event("cp-disp-render"));return}
   let h=`<div class="st-top"><div><p class="ev-sub">${F.isAdmin?"Echipa":"Salut, "+esc(F.NAME||"")+"!"}</p><p class="ev-file">${F.isAdmin?"Cine poate lucra și cine a confirmat evenimentele.":"Evenimentele la care ești în echipă și zilele în care poți lucra."}</p></div>`;
   const vb=(k,t)=>`<button class="btn${view===k?" primary":""}" data-dv="${k}">${t}</button>`,nNew=fbNew();
   h+=`<div class="st-acts">${F.isAdmin?vb("team","Echipa"):""}${vb("mine","Zilele mele")}${vb("fb","Feedback ⭐"+(nNew?` <span class="fb-n">${nNew}</span>`:""))}</div>`;
@@ -70,8 +75,8 @@ function render(){
   else{const L=mine().filter(x=>!x.d||x.d>=iso(new Date()));h+=`<h2 class="ev-h2">Evenimentele mele</h2>`;
     if(!L.length)h+=`<div class="ev-ok">Nu ești în echipă la evenimentele din săptămâna încărcată.</div>`;
     else{const c=my().conf||{};h+=`<div class="ev-list">`+L.map(x=>`<div class="disp-r"><span><b>${esc(x.e.name)}</b><small>${x.d?esc(fday(x.d)):""}${x.e.time?" · ora "+esc(x.e.time):""}${x.e.persons?" · "+x.e.persons+" persoane":""} · echipa: ${esc((x.e.team||[]).join(", "))}</small></span><span class="qr-la">${c[x.key]==="da"?`<span class="ct-chip on">✓ confirmat</span>`:c[x.key]==="nu"?`<span class="ct-chip">✕ nu pot</span>`:""}<button class="btn${c[x.key]==="da"?"":" primary"}" data-dc="da" data-k="${esc(x.key)}">Confirm</button><button class="btn" data-dc="nu" data-k="${esc(x.key)}">Nu pot</button></span></div>`).join("")+`</div>`}
-    h+=`<h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
-  V.innerHTML=h;
+    h+=`<div id="accesCod"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
+  V.innerHTML=h;document.dispatchEvent(new Event("cp-disp-render"));
 }
 /* ---------- feedback de la invitați (QR-ul de pe bar) ---------- */
 let FB=null,fbSub=null,fbEv="",fbDel=null;
@@ -100,7 +105,7 @@ function fbHTML(){
   return h+`<p class="ev-file">Feedbackul îl văd doar Paul și echipa, în aplicație. Pe pagina de la bar, toți invitații văd butonul de recenzie Google: sus, sub meniu, și după feedback.</p>`;
 }
 function teamHTML(){
-  const {D,ds}=weekEvents();let h="";
+  const {D,ds}=weekEvents();let h=`<div id="accesAdm"></div>`;
   if(D&&D.events.length){h+=`<h2 class="ev-h2">Echipa săptămânii · ${esc(D.title.big)}</h2><div class="ev-list">`;
     D.events.forEach(e=>{const key=`${ds}|${e.col}`,d=evISO(e,D),T=e.team||[];
       h+=`<div class="disp-r disp-ev"><span><b>${esc(e.name)}</b><small>${d?esc(fday(d)):""}${e.time?" · ora "+esc(e.time):""}</small></span><span class="disp-ppl">${T.length?T.map(n=>{const c=confOf(n,key),tel=TEL&&TEL[first(n)];
@@ -135,13 +140,13 @@ V.addEventListener("change",e=>{const s=e.target.closest("[data-fbev]");if(s){fb
 /* Pentru asistentul vocal: cine e disponibil într-o zi (AAAA-LL-ZZ) */
 window.__dispFor=async d=>{let got=false;const h=()=>got=true;document.addEventListener("cp-disp",h,{once:true});subscribe();
   for(let i=0;i<40&&!got&&!Object.keys(ALL).length;i++)await new Promise(r=>setTimeout(r,100));return availFor(d)};
-function start(){if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;view=F.isAdmin?"team":"mine"}subscribe();fbSubscribe();
+function start(){if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;view=F.isAdmin?"team":"mine"}subscribe();if(!LIM)fbSubscribe();
   if(F.isAdmin&&!TEL)F.fs.doc(`${F.base}/privat/echipa`).get().then(d=>{const t=d.exists&&d.data().tel||{};TEL={};Object.entries(t).forEach(([k,v])=>TEL[first(k)]=v);render()}).catch(()=>{TEL={}});
   render()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="echipa")start()}));
 if(store.get("tab","evenimente")==="echipa")start();
 /* pornește în fundal ca să apară bannerul și disponibilitatea în fișă */
 setTimeout(subscribe,1200);
-window.__disp={availFor,banner};
+window.__disp={availFor,banner,weekEvents,first,fday,telWa,render};
 document.addEventListener("cp-evd",banner);
 })();

@@ -1,7 +1,7 @@
 /* ---------- Navigarea pe fluxul de lucru (dec. 2026) ----------
    În loc de 10 taburi, grupuri care urmează drumul unui client:
      Azi · Clienți (contracte, cereri, oferte) · Săptămâna (pași, stoc, echipă) · Evenimentul (fișa zilei) · Bani (încasări, raport) · Mai mult (rețetar, postări)
-   Barmanii: Evenimentul · Rețetar · Disponibilitate · Mai mult (stoc, oferte).
+   Barmanii: Evenimentul · Rețetar · Disponibilitate · Mai mult (stoc, oferte). Fără cod pe săptămână: doar Disponibilitate.
    Taburile vechi rămân în pagină, ascunse: grupurile doar le apasă, așa că tot ce era legat de ele merge la fel. */
 (function(){
 const F=window.CPFS||{};
@@ -14,6 +14,8 @@ const G=admin?[
   {k:"ev",t:"Evenimentul",v:[["evenimente","Fișa evenimentelor"]]},
   {k:"bani",t:"Bani",v:[["bani","Încasări"],["raport","Raport și barmani"]]},
   {k:"mai",t:"Mai mult",v:[["retete","Rețetar"],["postare","Postări"]]},
+]:F.acces===false?[
+  {k:"echipa",t:"Disponibilitate",v:[["echipa","Disponibilitate"]]},    // fără cod: doar disponibilitatea
 ]:[
   {k:"ev",t:"Evenimentul",v:[["evenimente","Fișa evenimentelor"]]},
   {k:"retete",t:"Rețetar",v:[["retete","Rețetar"]]},

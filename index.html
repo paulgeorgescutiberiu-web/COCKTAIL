@@ -638,6 +638,9 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .az-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:55%}.az-x{opacity:.75}
 @media (max-width:520px){.az-i{flex-direction:column;align-items:stretch}.az-b{max-width:none;justify-content:flex-start}}
 .ev-gol .ev-gol-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ev-gol .ev-gol-b span{display:contents}
+.ac-box{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);margin:6px 0 14px}.ac-box p{margin:6px 0}
+.ac-f{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.ac-f input{flex:1 1 160px;min-width:0;font-size:1.05rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
+#acIn{text-transform:uppercase;letter-spacing:.15em;font-weight:700}.ac-cod{font-weight:700;letter-spacing:.1em}.ac-sug{flex-wrap:wrap;margin:8px 0}.ac-ok{margin:4px 0 10px}
 </style>
 </head>
 <body>
@@ -1651,7 +1654,7 @@ function parseRet(s){s=String(s).trim().replace(",",".");if(s==="")return null;c
 
 function heading(){
   const h=document.querySelector("h1");if(!h)return;
-  const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=`Stoc<span class="yr">depozit</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=`Săptămâna<span class="yr">pașii până la eveniment</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
+  const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=`Stoc<span class="yr">depozit</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=`Săptămâna<span class="yr">pașii până la eveniment</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=window.CPFS&&window.CPFS.acces===false?`Disponibilitate<span class="yr">când poți lucra</span>`:`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
   h.innerHTML=tb==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
 }
 function loadData(){
@@ -5175,7 +5178,10 @@ const dsKey=f=>"d-"+String(f).replace(/[^A-Za-z0-9_\-.~:@+]/g,"-").slice(0,150);
 let ALL={},sub=null,TEL=null,started=false,view="mine";
 const me=()=>({uid:F.UID,name:F.NAME||""});
 const my=()=>ALL[F.UID]||{days:{},conf:{}};
-function subscribe(){if(sub)return;sub=F.fs.collection(`${F.base}/disp`).onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]=d.data());ALL=n;render();banner();document.dispatchEvent(new Event("cp-disp"))},()=>{V.innerHTML=`<p class="notice">Disponibilitatea nu se poate încărca. ${F.isAdmin?"Verifică regulile din Firebase (disp).":"Verifică internetul."}</p>`})}
+const LIM=!F.isAdmin&&F.acces===false;   // fără cod de la Paul: doar zilele lui
+function subscribe(){if(sub)return;
+  if(LIM){sub=F.fs.doc(`${F.base}/disp/${F.UID}`).onSnapshot(d=>{ALL=d.exists?{[F.UID]:d.data()}:{};render()},()=>{V.innerHTML=`<p class="notice">Disponibilitatea nu se poate încărca. Verifică internetul.</p>`});return}
+  sub=F.fs.collection(`${F.base}/disp`).onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]=d.data());ALL=n;render();banner();document.dispatchEvent(new Event("cp-disp"))},()=>{V.innerHTML=`<p class="notice">Disponibilitatea nu se poate încărca. ${F.isAdmin?"Verifică regulile din Firebase (disp).":"Verifică internetul."}</p>`})}
 const save=part=>F.fs.doc(`${F.base}/disp/${F.UID}`).set({name:F.NAME||"",...part,at:new Date().toISOString()},{merge:true}).catch(()=>toast("Nu am putut salva. Verifică internetul."));
 
 /* evenimentele săptămânii încărcate și cine e în echipă */
@@ -5219,6 +5225,8 @@ async function saveDays(days){ALL[F.UID]={...my(),days};render();
   await F.fs.doc(`${F.base}/disp/${F.UID}`).set({name:F.NAME||"",days,conf:my().conf||{},at:new Date().toISOString()}).catch(()=>toast("Nu am putut salva."))}
 function render(){
   if(!started)return;
+  if(LIM){V.innerHTML=`<div class="st-top"><div><p class="ev-sub">Salut, ${esc(F.NAME||"")}!</p><p class="ev-file">Aici îți marchezi zilele în care poți lucra. Paul le vede când face echipa.</p></div></div><div id="accesCod"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();
+    document.dispatchEvent(new Event("cp-disp-render"));return}
   let h=`<div class="st-top"><div><p class="ev-sub">${F.isAdmin?"Echipa":"Salut, "+esc(F.NAME||"")+"!"}</p><p class="ev-file">${F.isAdmin?"Cine poate lucra și cine a confirmat evenimentele.":"Evenimentele la care ești în echipă și zilele în care poți lucra."}</p></div>`;
   const vb=(k,t)=>`<button class="btn${view===k?" primary":""}" data-dv="${k}">${t}</button>`,nNew=fbNew();
   h+=`<div class="st-acts">${F.isAdmin?vb("team","Echipa"):""}${vb("mine","Zilele mele")}${vb("fb","Feedback ⭐"+(nNew?` <span class="fb-n">${nNew}</span>`:""))}</div>`;
@@ -5228,8 +5236,8 @@ function render(){
   else{const L=mine().filter(x=>!x.d||x.d>=iso(new Date()));h+=`<h2 class="ev-h2">Evenimentele mele</h2>`;
     if(!L.length)h+=`<div class="ev-ok">Nu ești în echipă la evenimentele din săptămâna încărcată.</div>`;
     else{const c=my().conf||{};h+=`<div class="ev-list">`+L.map(x=>`<div class="disp-r"><span><b>${esc(x.e.name)}</b><small>${x.d?esc(fday(x.d)):""}${x.e.time?" · ora "+esc(x.e.time):""}${x.e.persons?" · "+x.e.persons+" persoane":""} · echipa: ${esc((x.e.team||[]).join(", "))}</small></span><span class="qr-la">${c[x.key]==="da"?`<span class="ct-chip on">✓ confirmat</span>`:c[x.key]==="nu"?`<span class="ct-chip">✕ nu pot</span>`:""}<button class="btn${c[x.key]==="da"?"":" primary"}" data-dc="da" data-k="${esc(x.key)}">Confirm</button><button class="btn" data-dc="nu" data-k="${esc(x.key)}">Nu pot</button></span></div>`).join("")+`</div>`}
-    h+=`<h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
-  V.innerHTML=h;
+    h+=`<div id="accesCod"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
+  V.innerHTML=h;document.dispatchEvent(new Event("cp-disp-render"));
 }
 /* ---------- feedback de la invitați (QR-ul de pe bar) ---------- */
 let FB=null,fbSub=null,fbEv="",fbDel=null;
@@ -5258,7 +5266,7 @@ function fbHTML(){
   return h+`<p class="ev-file">Feedbackul îl văd doar Paul și echipa, în aplicație. Pe pagina de la bar, toți invitații văd butonul de recenzie Google: sus, sub meniu, și după feedback.</p>`;
 }
 function teamHTML(){
-  const {D,ds}=weekEvents();let h="";
+  const {D,ds}=weekEvents();let h=`<div id="accesAdm"></div>`;
   if(D&&D.events.length){h+=`<h2 class="ev-h2">Echipa săptămânii · ${esc(D.title.big)}</h2><div class="ev-list">`;
     D.events.forEach(e=>{const key=`${ds}|${e.col}`,d=evISO(e,D),T=e.team||[];
       h+=`<div class="disp-r disp-ev"><span><b>${esc(e.name)}</b><small>${d?esc(fday(d)):""}${e.time?" · ora "+esc(e.time):""}</small></span><span class="disp-ppl">${T.length?T.map(n=>{const c=confOf(n,key),tel=TEL&&TEL[first(n)];
@@ -5293,15 +5301,97 @@ V.addEventListener("change",e=>{const s=e.target.closest("[data-fbev]");if(s){fb
 /* Pentru asistentul vocal: cine e disponibil într-o zi (AAAA-LL-ZZ) */
 window.__dispFor=async d=>{let got=false;const h=()=>got=true;document.addEventListener("cp-disp",h,{once:true});subscribe();
   for(let i=0;i<40&&!got&&!Object.keys(ALL).length;i++)await new Promise(r=>setTimeout(r,100));return availFor(d)};
-function start(){if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;view=F.isAdmin?"team":"mine"}subscribe();fbSubscribe();
+function start(){if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;view=F.isAdmin?"team":"mine"}subscribe();if(!LIM)fbSubscribe();
   if(F.isAdmin&&!TEL)F.fs.doc(`${F.base}/privat/echipa`).get().then(d=>{const t=d.exists&&d.data().tel||{};TEL={};Object.entries(t).forEach(([k,v])=>TEL[first(k)]=v);render()}).catch(()=>{TEL={}});
   render()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="echipa")start()}));
 if(store.get("tab","evenimente")==="echipa")start();
 /* pornește în fundal ca să apară bannerul și disponibilitatea în fișă */
 setTimeout(subscribe,1200);
-window.__disp={availFor,banner};
+window.__disp={availFor,banner,weekEvents,first,fday,telWa,render};
 document.addEventListener("cp-evd",banner);
+})();
+
+/* ---------- Accesul barmanilor: un cod pe săptămână, până luni seara ----------
+   Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul dă coduri, din Săptămâna → Echipa,
+   doar celor aleși în săptămâna respectivă. Codul se scrie o singură dată pe telefon și merge până luni la 23:59.
+   Date: echipe/{T}/coduri/{COD} = {nume, pana, at, uid?, folosit?}; echipe/{T}/acces/{uid} = {cod, nume, at}.
+   Verificarea adevărată o fac regulile Firestore (funcția areAcces din src/reguli-firestore.txt). */
+(function(){
+const F=window.CPFS;if(!F||!F.fs)return;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast=m=>{const t=document.getElementById("toast");if(!t)return;t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3500)};
+const zi=d=>d.toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"});
+const toD=p=>p&&p.toDate?p.toDate():p?new Date(p):null;
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),ms))]);
+const ALF="ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // fără 0/O, 1/I/L: se citesc greșit
+function codNou(){const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>ALF[x%ALF.length]).join("")}
+/* luni seara: următoarea zi de luni (dacă azi e luni, lunea de săptămâna viitoare), ora 23:59 */
+function pana(){const d=new Date();d.setHours(23,59,0,0);do{d.setDate(d.getDate()+1)}while(d.getDay()!==1);return d}
+
+/* ---------- barmanul: scrie codul o dată ---------- */
+function barman(){
+  const B=document.getElementById("accesCod");if(!B||F.isAdmin)return;
+  if(F.acces){B.innerHTML=F.pana?`<p class="ev-file ac-ok">✓ Ai acces la aplicație până ${esc(zi(F.pana))}, seara.</p>`:"";return}
+  if(B.dataset.on)return;B.dataset.on="1";
+  B.innerHTML=`<div class="ac-box"><b>Lucrezi săptămâna asta?</b><p class="ev-file">Dacă Paul ți-a dat un cod, scrie-l aici o singură dată. Apoi vezi evenimentele, fișele și rețetarul, până luni seara.</p>
+    <form class="ac-f" id="acF"><input id="acIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codul (6 caractere)" aria-label="Codul primit de la Paul"><button class="btn primary" type="submit">Intră</button></form><p class="ev-file" id="acMsg" role="status"></p></div>`;
+  B.querySelector("#acF").onsubmit=async e=>{e.preventDefault();
+    const msg=B.querySelector("#acMsg"),cod=B.querySelector("#acIn").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if(cod.length!==6){msg.textContent="Codul are 6 caractere (litere și cifre).";return}
+    msg.textContent="Verific…";const at=new Date().toISOString();
+    try{await timeout(F.fs.doc(`${F.base}/coduri/${cod}`).update({uid:F.UID,folosit:at}),10000)}catch(x){if(x&&x.code==="timeout"){msg.textContent="Nu am semnal. Încearcă din nou când ai internet.";return}}  // dacă l-a folosit deja pe telefonul ăsta, merge mai departe
+    try{await timeout(F.fs.doc(`${F.base}/acces/${F.UID}`).set({cod,nume:F.NAME||"",at}),10000);
+      msg.textContent="Gata! Se deschide aplicația…";setTimeout(()=>location.reload(),600)}
+    catch(x){msg.textContent=x&&x.code==="timeout"?"Nu am semnal. Încearcă din nou când ai internet.":"Codul nu e bun, a expirat sau a fost folosit pe alt telefon. Cere-i lui Paul unul nou."}};
+}
+
+/* ---------- Paul: dă și oprește coduri ---------- */
+let COD=null,sub=null,TEL=null,oprit=null,curatat=false;
+function adminStart(){if(sub)return;
+  sub=F.fs.collection(`${F.base}/coduri`).onSnapshot(s=>{COD=s.docs.map(d=>({...d.data(),id:d.id}));
+    if(!curatat){curatat=true;const acum=new Date();COD.filter(c=>{const p=toD(c.pana);return p&&p<acum}).forEach(c=>F.fs.doc(`${F.base}/coduri/${c.id}`).delete().catch(()=>{}))}   // codurile expirate nu mai trebuie
+    admin()},()=>{COD="err";admin()});
+  F.fs.doc(`${F.base}/privat/echipa`).get().then(d=>{TEL=(d.exists&&d.data().tel)||{};admin()}).catch(()=>{TEL={}});
+}
+const D=()=>window.__disp||{};
+const firstN=n=>D().first?D().first(n):String(n||"").split(" ")[0].toUpperCase();
+function telOf(n){if(!TEL)return "";const f=firstN(n);const k=Object.keys(TEL).find(x=>firstN(x)===f);return k?TEL[k]:""}
+const mesaj=c=>`Salut, ${c.nume}! Codul tău pentru aplicația Cocktail Philosophy: ${c.id}. Îl scrii o singură dată în aplicație, la Disponibilitate. Merge până ${zi(toD(c.pana))}, seara.`;
+function admin(){
+  const B=document.getElementById("accesAdm");if(!B||!F.isAdmin)return;
+  if(COD==="err"){B.innerHTML=`<div class="ev-alert">Codurile nu se pot încărca. Verifică regulile din Firebase (coduri).</div>`;return}
+  if(!COD){B.innerHTML=`<p class="ev-file">Se încarcă accesul…</p>`;return}
+  const acum=new Date(),activ=COD.filter(c=>{const p=toD(c.pana);return p&&p>acum}).sort((a,b)=>String(a.nume).localeCompare(String(b.nume)));
+  const au=new Set(activ.map(c=>firstN(c.nume)));
+  let nume=[];try{const w=D().weekEvents&&D().weekEvents();if(w&&w.D)w.D.events.forEach(e=>(e.team||[]).forEach(n=>{if(n&&!nume.some(x=>firstN(x)===firstN(n)))nume.push(n)}))}catch(e){}
+  const lipsa=nume.filter(n=>!au.has(firstN(n)));
+  let h=`<h2 class="ev-h2">Acces în aplicație</h2><p class="ev-file">Fără cod, barmanii văd doar Disponibilitatea. Codul nou merge până ${esc(zi(pana()))}, seara, și se poate folosi pe un singur telefon.</p>`;
+  if(lipsa.length)h+=`<div class="qr-la ac-sug">${lipsa.map(n=>`<button class="btn primary" data-acnou="${esc(n)}">Dă cod: ${esc(n)}</button>`).join("")}</div>`;
+  h+=`<form class="ac-f" id="acAltF"><input id="acAlt" maxlength="30" placeholder="Alt nume" aria-label="Numele barmanului"><button class="btn" type="submit">Dă cod</button></form>`;
+  if(activ.length)h+=`<div class="ev-list">`+activ.map(c=>{const t=telOf(c.nume);
+    return `<div class="disp-r"><span><b>${esc(c.nume)}</b> · <code class="ac-cod">${esc(c.id)}</code><small>${c.uid?"✓ l-a introdus pe telefon":"încă nu l-a introdus"} · până ${esc(zi(toD(c.pana)))}</small></span><span class="qr-la">`+
+      (t?`<a class="btn" href="https://wa.me/${D().telWa?D().telWa(t):t}?text=${encodeURIComponent(mesaj(c))}" target="_blank" rel="noopener">💬 WhatsApp</a>`:"")+
+      `<button class="btn" data-accopy="${esc(c.id)}">Copiază mesajul</button><button class="btn" data-acstop="${esc(c.id)}">${oprit===c.id?"Sigur oprești?":"Oprește"}</button></span></div>`}).join("")+`</div>`;
+  else h+=`<div class="ev-ok">Nimeni nu are cod acum. Barmanii pot doar să-și marcheze zilele.</div>`;
+  B.innerHTML=h;
+  B.querySelector("#acAltF").onsubmit=e=>{e.preventDefault();const v=B.querySelector("#acAlt").value.trim();if(v)da(v)};
+}
+async function da(n){
+  const id=codNou(),p=pana(),TS=window.firebase&&firebase.firestore&&firebase.firestore.Timestamp;
+  try{await F.fs.doc(`${F.base}/coduri/${id}`).set({nume:n,pana:TS?TS.fromDate(p):p.toISOString(),at:new Date().toISOString()});toast(`Cod pentru ${n}: ${id}`)}
+  catch(e){toast("Nu am putut crea codul. Verifică internetul.")}
+}
+document.addEventListener("click",async e=>{
+  const a=e.target.closest("[data-acnou]");if(a&&F.isAdmin){da(a.dataset.acnou);return}
+  const c=e.target.closest("[data-accopy]");if(c&&Array.isArray(COD)){const x=COD.find(y=>y.id===c.dataset.accopy);if(!x)return;
+    try{await navigator.clipboard.writeText(mesaj(x));toast("Am copiat mesajul. Lipește-l pe WhatsApp.")}catch(er){prompt("Copiază mesajul:",mesaj(x))}return}
+  const s=e.target.closest("[data-acstop]");if(s&&F.isAdmin){const id=s.dataset.acstop;
+    if(oprit!==id){oprit=id;admin();setTimeout(()=>{if(oprit===id){oprit=null;admin()}},4000);return}
+    oprit=null;await F.fs.doc(`${F.base}/coduri/${id}`).delete().catch(()=>toast("Nu am putut opri codul."));toast("Codul e oprit. Barmanul vede doar Disponibilitatea.")}
+});
+document.addEventListener("cp-disp-render",()=>{if(F.isAdmin){adminStart();admin()}else barman()});
+document.addEventListener("cp-evd",()=>{if(F.isAdmin)admin()});
 })();
 
 /* ---------- Meniul 2026: aceeași listă în aplicație, pe site, în portal și la bar ---------- */
@@ -5920,7 +6010,7 @@ if(F.isAdmin){const put=()=>{const g=document.getElementById("fbGhid");if(!g||do
 /* ---------- Navigarea pe fluxul de lucru (dec. 2026) ----------
    În loc de 10 taburi, grupuri care urmează drumul unui client:
      Azi · Clienți (contracte, cereri, oferte) · Săptămâna (pași, stoc, echipă) · Evenimentul (fișa zilei) · Bani (încasări, raport) · Mai mult (rețetar, postări)
-   Barmanii: Evenimentul · Rețetar · Disponibilitate · Mai mult (stoc, oferte).
+   Barmanii: Evenimentul · Rețetar · Disponibilitate · Mai mult (stoc, oferte). Fără cod pe săptămână: doar Disponibilitate.
    Taburile vechi rămân în pagină, ascunse: grupurile doar le apasă, așa că tot ce era legat de ele merge la fel. */
 (function(){
 const F=window.CPFS||{};
@@ -5933,6 +6023,8 @@ const G=admin?[
   {k:"ev",t:"Evenimentul",v:[["evenimente","Fișa evenimentelor"]]},
   {k:"bani",t:"Bani",v:[["bani","Încasări"],["raport","Raport și barmani"]]},
   {k:"mai",t:"Mai mult",v:[["retete","Rețetar"],["postare","Postări"]]},
+]:F.acces===false?[
+  {k:"echipa",t:"Disponibilitate",v:[["echipa","Disponibilitate"]]},    // fără cod: doar disponibilitatea
 ]:[
   {k:"ev",t:"Evenimentul",v:[["evenimente","Fișa evenimentelor"]]},
   {k:"retete",t:"Rețetar",v:[["retete","Rețetar"]]},
@@ -6157,8 +6249,23 @@ if(!NAME){
 ls.set("cp-name",NAME);
 fs.doc(`${base}/oameni/${UID}`).set({name:NAME},{merge:true}).catch(()=>{});   // merge: păstrează contorul de utilizare
 
+/* Accesul barmanilor: fără un cod valabil de la Paul văd doar Disponibilitatea.
+   Codul îl scriu o singură dată; telefonul ține minte (acces/{uid} → coduri/{cod}). Regulile Firestore fac verificarea reală. */
+let ACCES=isAdmin,PANA=null;
+if(!isAdmin){
+  try{
+    const a=await withTimeout(fs.doc(`${base}/acces/${UID}`).get(),8000);
+    if(a.exists&&a.data().cod){const c=await withTimeout(fs.doc(`${base}/coduri/${a.data().cod}`).get(),8000);
+      const p=c.exists&&c.data().pana;PANA=p&&p.toDate?p.toDate():p?new Date(p):null}
+    ACCES=!!(PANA&&PANA>new Date());ls.set("cp-acces",ACCES?PANA.toISOString():"");
+  }catch(e){
+    if(e&&e.code==="permission-denied"){ACCES=false;ls.set("cp-acces","")}
+    else{const p=ls.get("cp-acces");PANA=p?new Date(p):null;ACCES=!!(PANA&&PANA>new Date())}   // fără semnal: ce știe telefonul
+  }
+}
+
 /* Rețetele și evenimentele curente, din baza de date */
-try{
+if(ACCES)try{
   const [rs,es]=await withTimeout(Promise.all([fs.doc(`${base}/config/retete`).get(),fs.doc(`${base}/config/evenimente`).get()]),10000);
   if(rs.exists&&rs.data().json)document.getElementById("recipes-data").textContent=rs.data().json;
   if(es.exists&&es.data().json)document.getElementById("events-data").textContent=es.data().json;
@@ -6234,7 +6341,7 @@ const db={
 };
 window.claude={use:async n=>n==="artifact"?artifact:n==="user"?user:n==="db"?db:null};
 
-window.CPFS={fs,base,isAdmin,NAME,UID,cfg:CFG,recaptcha:RECAPTCHA_SITE_KEY};
+window.CPFS={fs,base,isAdmin,acces:ACCES,pana:PANA,NAME,UID,cfg:CFG,recaptcha:RECAPTCHA_SITE_KEY};
 /* Data și ora: pe telefon deschide direct calendarul / ceasul la atingere oriunde în câmp */
 document.addEventListener("click",e=>{const i=e.target;
   if(i&&i.tagName==="INPUT"&&(i.type==="date"||i.type==="time"||i.type==="datetime-local")&&!i.readOnly&&!i.disabled&&typeof i.showPicker==="function"){try{i.showPicker()}catch(x){}}

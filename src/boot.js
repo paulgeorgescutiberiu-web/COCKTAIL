@@ -73,8 +73,23 @@ if(!NAME){
 ls.set("cp-name",NAME);
 fs.doc(`${base}/oameni/${UID}`).set({name:NAME},{merge:true}).catch(()=>{});   // merge: păstrează contorul de utilizare
 
+/* Accesul barmanilor: fără un cod valabil de la Paul văd doar Disponibilitatea.
+   Codul îl scriu o singură dată; telefonul ține minte (acces/{uid} → coduri/{cod}). Regulile Firestore fac verificarea reală. */
+let ACCES=isAdmin,PANA=null;
+if(!isAdmin){
+  try{
+    const a=await withTimeout(fs.doc(`${base}/acces/${UID}`).get(),8000);
+    if(a.exists&&a.data().cod){const c=await withTimeout(fs.doc(`${base}/coduri/${a.data().cod}`).get(),8000);
+      const p=c.exists&&c.data().pana;PANA=p&&p.toDate?p.toDate():p?new Date(p):null}
+    ACCES=!!(PANA&&PANA>new Date());ls.set("cp-acces",ACCES?PANA.toISOString():"");
+  }catch(e){
+    if(e&&e.code==="permission-denied"){ACCES=false;ls.set("cp-acces","")}
+    else{const p=ls.get("cp-acces");PANA=p?new Date(p):null;ACCES=!!(PANA&&PANA>new Date())}   // fără semnal: ce știe telefonul
+  }
+}
+
 /* Rețetele și evenimentele curente, din baza de date */
-try{
+if(ACCES)try{
   const [rs,es]=await withTimeout(Promise.all([fs.doc(`${base}/config/retete`).get(),fs.doc(`${base}/config/evenimente`).get()]),10000);
   if(rs.exists&&rs.data().json)document.getElementById("recipes-data").textContent=rs.data().json;
   if(es.exists&&es.data().json)document.getElementById("events-data").textContent=es.data().json;
@@ -150,7 +165,7 @@ const db={
 };
 window.claude={use:async n=>n==="artifact"?artifact:n==="user"?user:n==="db"?db:null};
 
-window.CPFS={fs,base,isAdmin,NAME,UID,cfg:CFG,recaptcha:RECAPTCHA_SITE_KEY};
+window.CPFS={fs,base,isAdmin,acces:ACCES,pana:PANA,NAME,UID,cfg:CFG,recaptcha:RECAPTCHA_SITE_KEY};
 /* Data și ora: pe telefon deschide direct calendarul / ceasul la atingere oriunde în câmp */
 document.addEventListener("click",e=>{const i=e.target;
   if(i&&i.tagName==="INPUT"&&(i.type==="date"||i.type==="time"||i.type==="datetime-local")&&!i.readOnly&&!i.disabled&&typeof i.showPicker==="function"){try{i.showPicker()}catch(x){}}
