@@ -282,7 +282,7 @@ test("Raport: profit pe eveniment, de la cel mai bun la cel mai slab", async () 
   assert.deepEqual(errors, []);
 });
 
-test("Preia din calendar: cu Google conectat, citește singur calendarul (și pentru Sofia)", async () => {
+test("Preia din calendar: cu Google conectat, citește singur calendarul", async () => {
   const r = await page.evaluate(async () => {
     const d = new Date(); d.setDate(d.getDate() + 1);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -378,7 +378,8 @@ test("Doar meniu: link fără contract, clientul alege între minim și maxim, r
   const ales = await p2.evaluate(t => window.__STORE.get("portal/" + t).resp.menuIds, doc.tok);
   assert.equal(ales.length, 3 + 4, "3 cu alcool + toate cele 4 fără alcool");
   // detaliile evenimentului: se salvează singure, întrebările condiționate apar la nevoie
-  assert.match(await p2.$eval("#det", e => e.innerText), /Nu e grabă/);
+  // mesajul depinde de cât mai e până la eveniment (data din test e fixă): oricare dintre cele două e corect
+  assert.match(await p2.$eval("#det", e => e.innerText), /Nu e grabă|Mai e puțin până la eveniment/);
   assert.equal(await p2.$eval('[data-dt="whiskySticle"]', e => e.closest(".dt-q").classList.contains("dt-hide")), true);
   await p2.check('[data-dt="whisky"][value="Da"]', { force: true });
   assert.equal(await p2.$eval('[data-dt="whiskySticle"]', e => e.closest(".dt-q").classList.contains("dt-hide")), false);

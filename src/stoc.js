@@ -59,7 +59,7 @@ function catalog(){
 window.__cpAI={loadAI,models:AI_MODELS,ready:aiReady,err:aiErr};
 window.__stocAvail=()=>null;   // stocul nu se mai ține din facturi: fără avertismente în fișă
 /* Pentru asistentul vocal: tot stocul, după ce s-au citit mișcările din depozit */
-/* pentru Sofia și rezumat: ultima numărătoare minus necesarul evenimentelor bifate */
+/* pentru rezumat: ultima numărătoare minus necesarul evenimentelor bifate */
 window.__stocAll=async()=>{if(!NX.loaded){loadCount();for(let i=0;i<40&&!NX.loaded;i++)await new Promise(r=>setTimeout(r,100))}
   const A=allArticles(fluxData());return Object.entries(A).filter(([k])=>typeof NX.count[k]==="number"||A[k].q>0).map(([k,x])=>{const h=NX.count[k];
     return {articol:x.label,categorie:x.cat,numarat:typeof h==="number"?h:null,necesar:Math.round(x.q*100)/100,stoc:typeof h==="number"?h:0,disponibil:typeof h==="number"?Math.round((h-x.q)*100)/100:-Math.round(x.q*100)/100,numarat_la:NX.at||null}})};

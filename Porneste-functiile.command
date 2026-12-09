@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pornește funcțiile Firebase ale aplicației: postările programate, Sofia live și emailul de luni.
+# Pornește funcțiile Firebase ale aplicației: postările programate, emailul de luni și backup-ul.
 # Dublu-clic pe fișier (sau în Terminal: bash Porneste-functiile.command). Cheile le lipești doar aici, în Terminal.
 cd "$(dirname "$0")" || exit 1
 echo ""
@@ -31,7 +31,6 @@ secret() { # $1 = nume, $2 = explicație
 }
 echo ""
 echo "2/4 · Cheile (le lipești tu aici; nu se văd pe ecran și nu ajung nicăieri altundeva)"
-secret GEMINI_API_KEY "Cheia Gemini: din aistudio.google.com → Get API key, pe proiectul cocktail-philosophy-dc34b."
 secret GMAIL_USER "Adresa de Gmail de pe care pleacă emailul de luni (și la care vine)."
 secret GMAIL_APP_PASSWORD "Parola de aplicație Gmail (16 litere): myaccount.google.com/apppasswords. Cere verificarea în 2 pași pornită."
 
@@ -46,7 +45,7 @@ echo "4/4 · Public funcțiile (2–5 minute; dacă întreabă ceva, răspunde y
 if $FB deploy --only functions --project cocktail-philosophy-dc34b --force; then
   echo ""
   echo "✓ Gata. Postările programate pleacă singure (verificare la 10 minute),"
-  echo "  Sofia are voce live, iar emailul „Săptămâna ta” vine lunea la 07:20."
+  echo "  Emailul „Săptămâna ta” vine lunea la 07:20, backup-ul duminica noaptea."
 else
   echo ""
   echo "✗ Publicarea nu a mers. Fă o poză ultimelor rânduri de mai sus și trimite-o lui Claude."

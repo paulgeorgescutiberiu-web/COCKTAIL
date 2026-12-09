@@ -8,7 +8,7 @@ Aplicația publicată (`/index.html`) e un singur fișier, construit din sursele
 bash src/build.sh
 ```
 
-Pașii, în ordine: `build2` → `dates` → `consp` → `evp` → `ctrp` → `ofp` → `tabp` → `qrp` → `retp` → `rapp` → `syncp` → `extrap` → `calp` → `vocep` → `meniup` → `build`.
+Pașii, în ordine: `build2` → `dates` → `consp` → `evp` → `ctrp` → `ofp` → `tabp` → `qrp` → `retp` → `rapp` → `syncp` → `extrap` → `calp` → `meniup` → `build`.
 Fiecare pas citește `base2.html`, inserează o parte a aplicației și îl scrie la loc; `build.py` adaugă
 Firebase (`boot.js`) și produce `index.html`, care se copiază în rădăcina repo-ului.
 
@@ -27,14 +27,13 @@ Firebase (`boot.js`) și produce `index.html`, care se copiază în rădăcina r
 | `raport.js` | Raportul lunar și plata barmanilor |
 | `disp.js` | Echipa: disponibilitatea barmanilor și confirmarea evenimentelor |
 | `qr.js` | QR-ul de la bar, cererile de ofertă, pagina publică `bar.html` |
-| `voce.js` | Sofia, asistentul vocal în română, cu funcții pentru rețete, evenimente, stoc, contracte, încasări, disponibilitate, bani („adaugă un eveniment” salvează contractul, îl pune în calendarul Google și PDF-ul în Drive). Două moduri (⚙︎ în panou): **Gemini Live** (implicit, cu biletul de la funcția `sofiaLive` din `functions/`, pentru că biblioteca Firebase pentru web nu trimite App Check pe Live; fără funcție, spune o dată de ce și trece 6 ore pe vocea telefonului: conversație în timp real, voce naturală, se poate întrerupe, se închide singură după 45 s de liniște sau la „gata”; pe difuzor vocea ei trece printr-o legătură WebRTC locală, ca telefonul să-i anuleze ecoul, iar cât vorbește microfonul trimite liniște până vorbești clar mai tare decât ecoul; setarea „Întreruperi: doar prin atingere” îl ține închis de tot. Vocea: 8 voci Gemini (implicit Sulafat), două „motoare” (3.1 Live rapid, 2.5 audio nativ expresiv), „🔊 Ascult-o” o pornește ca s-o auzi; redare la 24 kHz cu rezervă de 120 ms la începutul frazei. Pe laptop (Mac): ⌥S deschide/închide, Space pornește, întrerupe sau oprește) și **vocea telefonului** (rezervă: răspunsul vine în flux și e citit propoziție cu propoziție, ascultă până taci, conversație continuă). Scrierile se confirmă; în Live, a doua chemare cu `confirmat=true` trece doar după un „da” auzit sau apăsat |
 | `meniu.js` | Aducerea rețetarului la Meniul 2026 de pe site, o singură dată (rețetele au și câmpurile pentru meniul clienților) |
 | `cp-core.js` | Logica comună, fără ecran: regulile de urmărire a cererilor, șabloanele mesajelor, rezumatul săptămânii și emailul. O folosesc aplicația (`window.CPCore`), emailul de luni (`tools/rezumat/`) și testele |
 | `rezumat.js` | Cardul „Săptămâna ta” din Contracte; salvează în `privat/rezumat` fișa săptămânii și ce lipsește din stoc, pentru emailul de luni |
 | `corep.py` | Pasul de construire care pune `cp-core.js`, `rezumat.js` și stilurile lor în aplicație |
 | `reguli-firestore.txt` | Regulile de securitate Firebase (se pun manual în consolă) |
 
-Serverul (Firebase Functions) e în `functions/`: funcția `sofiaLive` dă biletul pentru conversația live a Sofiei, iar `postariProgramate` publică la 10 minute postările programate (logica în `functions/social.js`, testată de `tests/social.test.js`). Instalarea: `functions/README.md`.
+Serverul (Firebase Functions) e în `functions/`: funcția `postariProgramate` publică la 10 minute postările programate (logica în `functions/social.js`, testată de `tests/social.test.js`). Instalarea: `functions/README.md`.
 
 Pagini separate, în rădăcină: `portal.html` (portalul clientului) și `bar.html` (pagina invitaților de la bar).
 
@@ -75,5 +74,5 @@ npm test
 
 `tests/app.test.js` pornește `index.html` cu un Firebase simulat (`tests/fake-firebase.js`, date în `tests/date-test.js`),
 deschide toate taburile și verifică cererile și „Săptămâna ta”. `tests/core.test.js` verifică regulile, `tests/site.test.js` verifică site-ul,
-`tests/functii.test.js` verifică serverul pentru conversația live, `tests/sofia.test.js` verifică asistentul vocal (cu Gemini, vocea și microfonul simulate), iar `tests/build.test.js` verifică dacă `index.html` e construit din sursele actuale. Pe GitHub rulează singure la fiecare modificare
+`tests/asistent.test.js` verifică chatul din Săptămâna (cu Gemini simulat), iar `tests/build.test.js` verifică dacă `index.html` e construit din sursele actuale. Pe GitHub rulează singure la fiecare modificare
 (`.github/workflows/verificare.yml`). Cu `CP_SHOTS=capturi npm test` se salvează și o captură de ecran.

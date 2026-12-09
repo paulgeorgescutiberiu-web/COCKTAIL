@@ -7,7 +7,7 @@ Textele din aplicații și mesajele de commit sunt tot în română.
 
 | Ce spune Paul | Fișierul publicat | Sursele |
 |---|---|---|
-| **Aplicația** / „app evenimente” / rețetarul / contracte / stoc / Sofia | `index.html` (construit, NU se editează direct) | `src/` (vezi `src/README.md`) |
+| **Aplicația** / „app evenimente” / rețetarul / contracte / stoc | `index.html` (construit, NU se editează direct) | `src/` (vezi `src/README.md`) |
 | Portalul clientului („Evenimentul tău”) | `portal.html` | direct în fișier |
 | Pagina de la bar (QR, invitații) | `bar.html` | direct în fișier |
 | Taskuri (notițe rapide, sincronizate prin Firebase) | `taskuri.html` | direct în fișier |
@@ -15,13 +15,13 @@ Textele din aplicații și mesajele de commit sunt tot în română.
 | Site-ul nou (cocktailphilosophy.ro) | `site-nou/` | prețurile în `site-nou/preturi.js` |
 | Postări Instagram + Facebook | din aplicație sau `social/coada/` | `social/README.md` |
 | Emailul de luni „Săptămâna ta” | funcția Firebase `rezumatLuni` | `functions/rezumat.js`, `src/cp-core.js` |
-| Serverul Firebase (Sofia Live, postări programate, emailul de luni) | `functions/` | `functions/README.md`, `Porneste-functiile.command` |
+| Serverul Firebase (postări programate, emailul de luni, backup) | `functions/` | `functions/README.md`, `Porneste-functiile.command` |
 
 ## Aplicația de evenimente (`index.html`)
 
 - Un singur fișier HTML, **construit** din `src/`: după orice modificare în `src/` rulează `bash src/build.sh`
   (sau `npm run build`) și urcă și `index.html`. Testul `tests/build.test.js` pică dacă `index.html` nu e reconstruit.
-- Unde e fiecare parte (evenimente, contracte, oferte, stoc, consum, raport, echipă, QR, Sofia): tabelul din `src/README.md`.
+- Unde e fiecare parte (evenimente, contracte, oferte, stoc, consum, raport, echipă, QR, Săptămâna): tabelul din `src/README.md`.
   Pe scurt: `src/base.html` = rețetarul și evenimentele, `src/evnou.js` = eveniment nou / fișa evenimentului,
   `src/contracte.js` = contracte, portal, plăți, postări, `src/boot.js` = Firebase și salvarea.
 - Fiecare `src/*p.py` e un pas de construire care inserează un `.js` în aplicație; un fișier `.js` nou are nevoie de pasul lui în `build.sh`.

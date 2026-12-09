@@ -353,7 +353,7 @@ function ciParse(ev,contracts,dayN){
 function ciOpen(wk){CI={wk:wk?1:0,list:null,msg:"",busy:false,target:null};route="cal";render();
   /* dacă Google e deja conectat, citesc calendarul direct, fără încă o apăsare */
   if(window.__gcal&&window.__gcal.ready&&window.__gcal.ready())return ciLoad();return Promise.resolve()}
-/* pentru Sofia: deschide „Preia din calendar” și întoarce ce a găsit */
+/* deschide „Preia din calendar” și întoarce ce a găsit */
 window.__ciOpen=async wk=>{const b=document.querySelector('nav.tabs button[data-view="evenimente"]');if(b)b.click();await ciOpen(wk);
   if(!CI)return {eroare:"Nu am putut deschide."};
   if(CI.list===null)return {google:false};

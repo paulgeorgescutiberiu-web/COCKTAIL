@@ -1,7 +1,7 @@
 {
   "name": "cocktail-functions",
   "private": true,
-  "description": "Funcțiile Firebase ale aplicației Cocktail Philosophy (Sofia live, postări programate, emailul de luni)",
+  "description": "Funcțiile Firebase ale aplicației Cocktail Philosophy (postări programate, emailul de luni, backup)",
   "main": "index.js",
   "engines": {
     "node": "22"

@@ -136,7 +136,7 @@ V.addEventListener("click",async e=>{
 window.__saptMark=k=>{if(!ds)load();if(!ds)return;ST.checks={...ST.checks,["w:"+k]:true};save()};
 
 /* ---------- Chat: îi spui ce ai făcut, ce mai e de făcut, ce a intervenit; ea bifează și notează ----------
-   Gemini (serviciul AI al aplicației, ca la facturi și Sofia), cu funcții doar pentru Săptămâna. Conversația stă în privat/sapt-<fișa>. */
+   Gemini (serviciul AI al aplicației, ca la facturi), cu funcții doar pentru Săptămâna. Conversația stă în privat/sapt-<fișa>. */
 const CH={busy:false,chat:null,model:null,live:"",status:""};
 const rid=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);
 function delTodo(id){ST.todo=(ST.todo||[]).filter(x=>x.id!==id);const c={...ST.checks};delete c["t:"+id];ST.checks=c}
