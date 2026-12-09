@@ -20,8 +20,10 @@ function menuAll(extra){let R0=[];try{R0=JSON.parse(document.getElementById("rec
     ing:r.ingM?r.ingM.split(/\s*,\s*/).filter(Boolean):(r.ing||[]).map(i=>i.n).filter(Boolean).slice(0,5)}))}
 const nrm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9 ]+/g," ").split(/\s+/).filter(w=>w.length>2);
 function matchContract(e,D){
+  if(e.ct)return CT.find(c=>c.id===e.ct)||null;   // legătura fermă din fișă (COD CONTRACT)
   const d=iso(evDate(e,D));if(!d)return null;
-  const same=CT.filter(c=>c.dataEv===d);if(!same.length)return null;
+  const legate=new Set(D.events.filter(x=>x.ct).map(x=>x.ct));
+  const same=CT.filter(c=>c.dataEv===d&&!legate.has(c.id));if(!same.length)return null;
   const en=nrm(e.name);
   const hit=same.find(c=>{const w=nrm(c.locatie+" "+c.nume);return w.some(x=>en.includes(x))});
   if(hit)return hit;
@@ -354,5 +356,5 @@ function sameDayHTML(d,skipId,adding){const r=sameDay(d,skipId);if(!r||!r.ev.len
   const n=r.ev.length+(adding?1:0),c=r.cap,over=c.bar&&n>c.bar;
   return `<div class="${over?"ev-alert":"ev-ok"} ov-box"><b>${r.ev.length===1?"Mai ai un eveniment":"Mai ai "+r.ev.length+" evenimente"} în ziua asta:</b> ${r.ev.map(x=>esc(x.n)+(x.t?" ("+esc(x.t)+")":"")).join(", ")}.`+
     (c.bar||c.car||c.ppl?` <br>Cu acesta: <b>${n} ${n===1?"eveniment":"evenimente"}</b>${c.bar?` · ai ${c.bar} ${c.bar===1?"bar":"baruri"}`:""}${c.car?` · ${c.car} ${c.car===1?"mașină":"mașini"}`:""}${c.ppl?` · ${c.ppl} oameni (cam ${Math.floor(c.ppl/Math.max(1,n))} pe eveniment)`:""}.${over?" <b>Nu-ți ajung barurile.</b>":c.car&&n>c.car?" <b>Nu-ți ajung mașinile.</b>":""}`:` <small>Pune la Datele firmei câte baruri, mașini și oameni ai, ca să-ți spun dacă îți ajung.</small>`)+`</div>`}
-window.__qr={code,link,leadsHTML,show,sync,pendHTML,sameDayHTML,data:()=>({CT,LEADS})};window.__qr.logo=LOGO_SVG;
+window.__qr={code,link,leadsHTML,show,sync,pendHTML,sameDayHTML,match:matchContract,data:()=>({CT,LEADS})};window.__qr.logo=LOGO_SVG;
 })();

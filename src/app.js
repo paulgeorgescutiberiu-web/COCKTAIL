@@ -347,6 +347,7 @@ function parseAOA(aoa,fileName){
     if(L==="ORA"||L.startsWith("ORA ")){events.forEach(e=>e.time=fmtTime(row[e.col]));continue}
     if(L.startsWith("ECHIPA")){events.forEach(e=>{if(!blank(row[e.col]))e.team=String(row[e.col]).split(/[\s,;\/+]+/).filter(Boolean).map(capL)});continue}
     if(L.startsWith("TRANSPORT")){events.forEach(e=>{if(!blank(row[e.col]))e.transport=capL(row[e.col])});continue}
+    if(L.startsWith("COD CONTRACT")){events.forEach(e=>{if(!blank(row[e.col]))e.ct=String(row[e.col]).trim()});continue}
     if(L.startsWith("MENIU SERII")){events.forEach(e=>{if(!blank(row[e.col]))e.menu=String(row[e.col]).split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean)});continue}
     if(L.startsWith("MENTIUNI")){inNotes=true;events.forEach(e=>{if(!blank(row[e.col]))e.notesRaw.push(String(row[e.col]).trim())});continue}
     const known=KNOWN[L],key="i"+r+"_"+L.replace(/[^A-Z0-9]/g,"");

@@ -46,8 +46,10 @@ function load(){
   }catch(x){D=null}
 }
 function matchC(e){
+  if(e.ct)return CT.find(c=>c.id===e.ct)||null;   // legătura fermă din fișă (COD CONTRACT)
   const d=iso(e.date||(D&&D.title&&D.title.date));if(!d)return null;
-  const same=CT.filter(c=>c.dataEv===d);if(!same.length)return null;
+  const legate=new Set(D.events.filter(x=>x.ct).map(x=>x.ct));
+  const same=CT.filter(c=>c.dataEv===d&&!legate.has(c.id));if(!same.length)return null;
   const en=nrm(e.name),hit=same.find(c=>nrm((c.locatie||"")+" "+(c.nume||"")).some(x=>en.includes(x)));if(hit)return hit;
   const sameDay=D.events.filter(x=>iso(x.date||(D.title&&D.title.date))===d).length;
   return same.length===1&&sameDay===1?same[0]:null;

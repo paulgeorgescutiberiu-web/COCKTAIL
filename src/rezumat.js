@@ -14,7 +14,7 @@ F.fs.collection(`${F.base}/disp`).onSnapshot(s=>{const n={};s.docs.forEach(d=>{c
 /* fișa săptămânii încărcate: evenimente, ore, persoane, echipă */
 function fisa(){try{const e=window.__cp&&window.__cp.evd();if(!e||!e.aoa)return null;const D=window.__cp.parseAOA(e.aoa,e.fileName),ds=dsKey(e.fileName);
   return {ds,title:D.title&&D.title.big||e.fileName,events:D.events.map(x=>{const d=x.date||(D.title&&D.title.date);
-    return {key:`${ds}|${x.col}`,name:x.name,date:d?C.iso(d):"",time:x.time||"",persons:typeof x.persons==="number"?x.persons:(x.persons?String(x.persons):""),team:x.team||[]}})}}catch(err){return null}}
+    return {key:`${ds}|${x.col}`,ct:x.ct||"",name:x.name,date:d?C.iso(d):"",time:x.time||"",persons:typeof x.persons==="number"?x.persons:(x.persons?String(x.persons):""),team:x.team||[]}})}}catch(err){return null}}
 /* ce nu ajunge din stoc pentru evenimentele planificate și ce e sub zero */
 async function stoc(){if(!window.__stocAll)return null;try{const all=await window.__stocAll();
   return {lipsa:all.filter(a=>a.disponibil<0).map(a=>({label:a.articol,lipsa:Math.round(-a.disponibil*100)/100})).sort((a,b)=>b.lipsa-a.lipsa).slice(0,30),

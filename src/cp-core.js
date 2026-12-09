@@ -101,8 +101,10 @@ function rezumat(inp,now){
   const fe=(fisa.events||[]).filter(e=>e.date>=W.de&&e.date<=W.pana),folosite=new Set();
   const ev=CT.filter(c=>c.dataEv>=W.de&&c.dataEv<=W.pana).sort((a,b)=>(a.dataEv+(a.oraEv||"")).localeCompare(b.dataEv+(b.oraEv||""))).map(c=>{
     const w=nrm((c.locatie||"")+" "+(c.nume||""));
-    let f=fe.find(e=>!folosite.has(e.key)&&e.date===c.dataEv&&nrm(e.name).some(x=>w.includes(x)));
-    if(!f){const z=fe.filter(e=>!folosite.has(e.key)&&e.date===c.dataEv);if(z.length===1&&CT.filter(y=>y.dataEv===c.dataEv).length===1)f=z[0]}
+    /* întâi legătura fermă din fișă (COD CONTRACT), apoi ghicit după dată și nume, doar printre evenimentele nelegate */
+    let f=fe.find(e=>e.ct&&e.ct===c.id);
+    if(!f)f=fe.find(e=>!e.ct&&!folosite.has(e.key)&&e.date===c.dataEv&&nrm(e.name).some(x=>w.includes(x)));
+    if(!f){const z=fe.filter(e=>!e.ct&&!folosite.has(e.key)&&e.date===c.dataEv);if(z.length===1&&CT.filter(y=>y.dataEv===c.dataEv).length===1)f=z[0]}
     if(f)folosite.add(f.key);
     const echipa=f?(f.team||[]).map(n=>({nume:n,conf:conf(n,f.key)})):null;
     return {nume:numeEv(c),client:titlu(c.nume||""),data:c.dataEv,ora:c.oraEv||(f&&f.time)||"",invitati:c.invitati||(f&&f.persons)||"",tel:c.tel||"",

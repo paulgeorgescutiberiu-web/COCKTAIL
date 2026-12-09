@@ -584,6 +584,7 @@ test("Fișa: dacă a fost salvată între timp pe alt dispozitiv, nu scriu peste
   await page.waitForSelector('[data-enact="save"]');
   const key = await page.evaluate(() => [...window.__STORE.keys()].find(k => /\/config\/evenimente$/.test(k)));
   // alt dispozitiv salvează între timp o altă fișă
+  const orig = await page.evaluate(k => window.__STORE.get(k), key);
   await page.evaluate(k => { const d = window.__STORE.get(k); const o = JSON.parse(d.json); o.aoa[0] = o.aoa[0].slice(); o.aoa[0][1] = "ALT DISPOZITIV"; window.__STORE.set(k, { ...d, json: JSON.stringify(o) }); }, key);
   let dlg = null; page.once("dialog", d => { dlg = d.message(); d.dismiss(); });
   await page.fill('[data-en="transport"]', "Dacia test conflict");
@@ -593,6 +594,7 @@ test("Fișa: dacă a fost salvată între timp pe alt dispozitiv, nu scriu peste
   assert.match(String(dlg), /modificat între timp pe alt dispozitiv/);
   const after = await page.evaluate(k => JSON.parse(window.__STORE.get(k).json).aoa[0][1], key);
   assert.equal(after, "ALT DISPOZITIV", "versiunea de pe celălalt dispozitiv rămâne");
+  await page.evaluate(([k, o]) => window.__STORE.set(k, o), [key, orig]);   // înapoi la ce are pagina, pentru testele următoare
   const t = errors.filter(e => !/conflict/.test(e)); assert.deepEqual(t, []);
   if (await page.$('[data-enact="cancel"]')) await page.click('[data-enact="cancel"]');
 });
@@ -620,5 +622,18 @@ test("Contorul de utilizare: numără taburile și butoanele pe lună și le ara
   await page.waitForFunction(() => /Ce se folosește în aplicație/.test((document.getElementById("uzBox") || {}).innerText || ""));
   assert.match(await page.$eval("#uzBox", e => e.innerText), /Tab · Stoc/);
   await page.click("#uzX");
+  assert.deepEqual(errors, []);
+});
+
+test("Legătura fermă fișă ↔ contract: fișa făcută din contract păstrează codul contractului (COD CONTRACT)", async () => {
+  await tab("contracte");
+  if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');
+  await page.click('#v-contracte [data-fisa="c1"]');
+  await page.waitForSelector('[data-en="ct"]');
+  assert.equal(await page.$eval('[data-en="ct"]', s => s.value), "c1");
+  await page.click('[data-enact="save"]');
+  await page.waitForFunction(() => { const A = window.__cp.evd().aoa; const r = A.find(r => /^COD CONTRACT/.test(String(r[0] || ""))); return r && r.includes("c1"); }, null, { timeout: 8000 });
+  const ev = await page.evaluate(() => { const e = window.__cp.evd(); const D = window.__cp.parseAOA(e.aoa, e.fileName); const x = D.events.find(x => x.ct === "c1"); return x && { ct: x.ct, m: (window.__qr.match(x, D) || {}).id }; });
+  assert.deepEqual(ev, { ct: "c1", m: "c1" });
   assert.deepEqual(errors, []);
 });
