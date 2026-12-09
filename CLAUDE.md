@@ -11,7 +11,6 @@ Textele din aplicații și mesajele de commit sunt tot în română.
 | Portalul clientului („Evenimentul tău”) | `portal.html` | direct în fișier |
 | Pagina de la bar (QR, invitații) | `bar.html` | direct în fișier |
 | Taskuri (notițe rapide, sincronizate prin Firebase) | `taskuri.html` | direct în fișier |
-| Trading SpaceX (SPCX) | `trading.html` | `tools/trading/` |
 | Site-ul nou (cocktailphilosophy.ro) | `site-nou/` | prețurile în `site-nou/preturi.js` |
 | Postări Instagram + Facebook | din aplicație sau `social/coada/` | `social/README.md` |
 | Emailul de luni „Săptămâna ta” | funcția Firebase `rezumatLuni` | `functions/rezumat.js`, `src/cp-core.js` |
