@@ -8,17 +8,23 @@ Aplicația publicată (`/index.html`) e un singur fișier, construit din sursele
 bash src/build.sh
 ```
 
-Pașii, în ordine: `build2` → `dates` → `consp` → `evp` → `ctrp` → `ofp` → `tabp` → `qrp` → `retp` → `rapp` → `syncp` → `extrap` → `calp` → `meniup` → `build`.
-Fiecare pas citește `base2.html`, inserează o parte a aplicației și îl scrie la loc; `build.py` adaugă
-Firebase (`boot.js`) și produce `index.html`, care se copiază în rădăcina repo-ului.
+`build.py` ia `aplicatie.html` și pune în locul fiecărui semn `/*@include fișier*/` conținutul fișierului respectiv
+(și în fișierele incluse, la fel). Rezultatul e `/index.html`. Tot el copiază `detalii.js` în `portal.html`.
+Nu mai există pași care caută și înlocuiesc text: o funcție nouă = un fișier nou + un rând `/*@include fișier.js*/`
+în `app.js` (înainte de comentariul „After a save reloads the page”) și, dacă are stiluri, în `stil.css`.
+
+(Până în dec. 2026, aplicația se construia din `base.html` + 22 de pași `*p.py` care peticeau textul unul peste altul.
+I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identică octet cu octet.)
 
 ## Ce e în fiecare fișier
 
 | Fișier | Ce conține |
 |---|---|
-| `base.html` | Rețetarul și evenimentele (baza aplicației) |
+| `aplicatie.html` | Scheletul paginii: antetul, taburile, secțiunile, bibliotecile, scripturile mici și semnele `/*@include*/` |
+| `app.js` | Rețetarul și evenimentele (baza aplicației: fișa săptămânii, bifele, returul, ziua evenimentului); include celelalte module |
+| `stil.css` | Toate stilurile aplicației (include `stoc.css`) |
 | `boot.js` | Conectarea la Firebase, autentificarea, salvarea și arhiva săptămânilor |
-| `sapt.js` (+ `saptp.py`) | **Săptămâna**: pașii pentru evenimentele din fișa săptămânii (contract, meniu, echipă, bar, transport, print, WhatsApp, marfă, retur, diferență, mulțumire) cu bife automate din aplicație și manuale (`privat/sapt-<fișă>`), lista pentru Metro; chatul „Spune-mi ce ai făcut” (Gemini, bifează, adaugă pași, notează ce a intervenit; conversația în același document). Separat: `index.html?sapt#k=…` |
+| `sapt.js` | **Săptămâna**: pașii pentru evenimentele din fișa săptămânii (contract, meniu, echipă, bar, transport, print, WhatsApp, marfă, retur, diferență, mulțumire) cu bife automate din aplicație și manuale (`privat/sapt-<fișă>`), lista pentru Metro; chatul „Spune-mi ce ai făcut” (Gemini, bifează, adaugă pași, notează ce a intervenit; conversația în același document). Separat: `index.html?sapt#k=…` |
 | `stoc.js`, `stoc.css` | **Stoc și comandă** (singurul ecran): evenimentele bifate din fișă dau necesarul, Paul numără depozitul („Am”, salvat în `privat/numarare`, cu „Tot depozitul” și „Numărătoare de la zero”), diferența devine comanda la furnizor (Excel/WhatsApp doar alcool, apă, sucuri). Stocul ținut din facturi/ieșiri (codul vechi `totals`, `viewList`) nu mai e folosit în interfață și nu se mai scrie automat. |
 | `cons.js` | Consumația și Excelul de consum pe eveniment |
 | `evnou.js` | „Eveniment nou”, editarea fișei, săptămâni anterioare |
@@ -30,7 +36,6 @@ Firebase (`boot.js`) și produce `index.html`, care se copiază în rădăcina r
 | `meniu.js` | Aducerea rețetarului la Meniul 2026 de pe site, o singură dată (rețetele au și câmpurile pentru meniul clienților) |
 | `cp-core.js` | Logica comună, fără ecran: regulile de urmărire a cererilor, șabloanele mesajelor, rezumatul săptămânii și emailul. O folosesc aplicația (`window.CPCore`), emailul de luni (`tools/rezumat/`) și testele |
 | `rezumat.js` | Cardul „Săptămâna ta” din Contracte; salvează în `privat/rezumat` fișa săptămânii și ce lipsește din stoc, pentru emailul de luni |
-| `corep.py` | Pasul de construire care pune `cp-core.js`, `rezumat.js` și stilurile lor în aplicație |
 | `reguli-firestore.txt` | Regulile de securitate Firebase (se pun manual în consolă) |
 
 Serverul (Firebase Functions) e în `functions/`: funcția `postariProgramate` publică la 10 minute postările programate (logica în `functions/social.js`, testată de `tests/social.test.js`). Instalarea: `functions/README.md`.

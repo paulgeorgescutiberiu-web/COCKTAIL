@@ -272,7 +272,7 @@ let started=false;
 let loaded=false;
 function start(){if(started)return;started=true;mode="flux";if(loaded){render();return}V.innerHTML=`<p class="ev-file">Se încarcă stocul…</p>`;subscribe()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="stoc")start()}));
-if(store.get("tab","retete")==="stoc")start();
+if(store.get("tab","evenimente")==="stoc")start();
 window.__stocRefresh=()=>{if(started&&mode==="flux")render();if(window.__saptRefresh)window.__saptRefresh()};
 if(F&&F.isAdmin)setTimeout(subscribe,1500);
 })();

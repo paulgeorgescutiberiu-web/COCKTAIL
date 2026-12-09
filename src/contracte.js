@@ -211,6 +211,7 @@ function viewList(){
   let h=`<div class="st-top"><div><p class="ev-sub">${list.length} ${list.length===1?"contract":"contracte"}</p><p class="ev-file">Le vezi doar tu. Barmanii nu au acces la contracte.</p></div>
     <div class="st-acts"><button class="btn primary" data-c="new">Contract nou</button><button class="btn" data-c="meniu">Doar meniu (fără contract)</button><button class="btn" data-c="firma">Datele firmei</button><button class="btn" data-bk="1">Backup Drive</button></div></div>`;
   h+=gPick();
+  if(window.__rez)h+=window.__rez.html();
   if(window.__qr)h+=window.__qr.leadsHTML();
   h+=thanksHTML();
   h+=bkHTML();

@@ -22,9 +22,9 @@ Textele din aplicații și mesajele de commit sunt tot în română.
 - Un singur fișier HTML, **construit** din `src/`: după orice modificare în `src/` rulează `bash src/build.sh`
   (sau `npm run build`) și urcă și `index.html`. Testul `tests/build.test.js` pică dacă `index.html` nu e reconstruit.
 - Unde e fiecare parte (evenimente, contracte, oferte, stoc, consum, raport, echipă, QR, Săptămâna): tabelul din `src/README.md`.
-  Pe scurt: `src/base.html` = rețetarul și evenimentele, `src/evnou.js` = eveniment nou / fișa evenimentului,
+  Pe scurt: `src/aplicatie.html` = scheletul paginii, `src/app.js` = rețetarul și evenimentele, `src/stil.css` = stilurile, `src/evnou.js` = eveniment nou / fișa evenimentului,
   `src/contracte.js` = contracte, portal, plăți, postări, `src/boot.js` = Firebase și salvarea.
-- Fiecare `src/*p.py` e un pas de construire care inserează un `.js` în aplicație; un fișier `.js` nou are nevoie de pasul lui în `build.sh`.
+- Construirea doar lipește fișierele: în `aplicatie.html` / `app.js` / `stil.css`, semnul `/*@include fișier*/` e înlocuit cu fișierul. Un modul nou = fișier nou + semnul lui (vezi `src/README.md`). Nu peticim text.
 - Date: Firebase, proiectul `cocktail-philosophy-dc34b` (Firestore: `.../contracte`, `.../privat/*`, `.../config/evenimente`, `barLead`, `portal`, `socialCoada`, `bar/info`).
 - Regulile Firestore: `src/reguli-firestore.txt`. **Paul le pune manual** în Firebase Console; dacă le schimbi, spune-i clar.
 - Funcțiile din `functions/` le publică Paul de pe Mac (`firebase deploy --only functions`); dacă le schimbi, spune-i.

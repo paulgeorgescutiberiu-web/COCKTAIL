@@ -1,380 +1,4 @@
-<!DOCTYPE html>
-<html lang="ro">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cocktail Philosophy · Rețetar și evenimente</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style id="css">
-:root{
-  /* paleta site-ului cocktailphilosophy.ro */
-  --leaf:#467460; --leaf-deep:#2F5242; --gold:#C2862D; --sun:#E3B25C;
-  --paper:#FFFEF1; --card:#FFFFFF; --ink:#1A1A18; --muted:#5E6359;
-  --line:#E2D9BF; --sage:#EFE7CF; --lime:#F3E3B5; --on-leaf:#FFFEF1; --danger:#A3321F;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --paper:#141A16; --card:#1D2620; --ink:#F1EEE2; --muted:#A8AE9F;
-    --line:#33402F; --leaf:#467460; --leaf-deep:#2F5242; --sage:#36463A; --lime:#5E4E25; --danger:#F08A73;
-  }
-}
-:root[data-theme="dark"]{
-  --paper:#141A16; --card:#1D2620; --ink:#F1EEE2; --muted:#A8AE9F;
-  --line:#33402F; --leaf:#467460; --leaf-deep:#2F5242; --sage:#36463A; --lime:#5E4E25; --danger:#F08A73;
-}
-*,*::before,*::after{box-sizing:inherit}
-html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);
-  font-family:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
-.display{font-family:Anton,"Arial Narrow",Impact,sans-serif;font-weight:400;line-height:1;letter-spacing:.01em}
-body.readonly .edit-only{display:none!important}
 
-header{position:relative;overflow:hidden;background:var(--leaf-deep);color:var(--on-leaf);padding:22px 20px 0}
-header .leafdeco{position:absolute;right:-40px;top:-30px;width:230px;height:250px;opacity:.13;pointer-events:none}
-header .leafdeco.two{right:auto;left:-70px;top:70px;width:170px;height:190px;transform:rotate(160deg);opacity:.08}
-.brandrow{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:12px;max-width:980px;margin:0 auto}
-.brand{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.15rem;letter-spacing:.04em;color:var(--gold)}
-.themebtn{background:none;border:1px solid rgba(243,245,236,.3);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--on-leaf);cursor:pointer}
-h1{position:relative;max-width:980px;margin:14px auto 18px;font-size:clamp(3.2rem,13vw,6.4rem);font-weight:400;text-transform:uppercase}
-@media (max-width:600px){h1{font-size:clamp(2.1rem,9.5vw,3.2rem);margin:8px auto 12px}}
-h1 .yr{display:block;color:var(--sun)}
-nav.tabs{position:relative;display:flex;gap:4px;max-width:980px;margin:0 auto}
-nav.tabs button{flex:1 1 0;background:transparent;border:0;border-radius:12px 12px 0 0;padding:12px 8px;font-weight:600;color:rgba(243,245,236,.75);cursor:pointer}
-nav.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink)}
-
-main{max-width:980px;margin:0 auto;padding:18px 16px 60px}
-.view[hidden]{display:none}
-.notice{background:var(--card);border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;color:var(--muted);font-size:.92rem}
-.notice[hidden]{display:none}
-
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
-.search{flex:1 1 220px;min-width:0;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
-.seg{display:flex;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:3px}
-.seg button{border:0;background:none;padding:8px 12px;border-radius:9px;font-weight:600;font-size:.92rem;cursor:pointer;color:var(--muted)}
-.seg button[aria-pressed="true"]{background:var(--leaf);color:var(--on-leaf)}
-
-.list{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
-.list li{border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:end;width:100%;text-align:left;background:none;border:0;padding:16px 4px 14px;cursor:pointer}
-.row:hover .rname{color:var(--leaf)}
-:root[data-theme="dark"] .row:hover .rname{color:var(--sun)}
-.rname{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(2.1rem,7vw,3.3rem);line-height:.9;text-transform:uppercase}
-.rname .zero,.pname .zero,.cname .zero,.oname .zero{font-weight:500;color:var(--gold)}
-.rmeta{grid-column:1;color:var(--muted);font-size:.93rem}
-.rtech{grid-row:1 / span 2;grid-column:2;align-self:center;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;letter-spacing:.02em}
-.chip.tech{background:var(--leaf);color:var(--on-leaf)}
-.chip.nz{background:var(--lime);color:#2B3310}
-:root[data-theme="dark"] .chip.nz{color:var(--ink)}
-.empty{padding:30px 4px;color:var(--muted)}
-
-.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,20,14,.55)}
-.sheet[hidden]{display:none}
-.panel{width:100%;max-width:980px;max-height:92%;overflow:auto;background:var(--paper);border-radius:20px 20px 0 0;
-  padding:18px 18px calc(24px + env(safe-area-inset-bottom,0px));animation:rise .28s ease-out}
-@keyframes rise{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.panel{animation:none}}
-.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.pname{margin:4px 0 6px;font-size:clamp(2.8rem,11vw,5.2rem);font-weight:400;text-transform:uppercase;overflow-wrap:anywhere}
-.pactions{display:flex;gap:8px;flex:none}
-.close{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:1.3rem;cursor:pointer}
-.glass{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.95rem;margin-bottom:14px}
-.glass svg{width:26px;height:26px}
-.servings{display:flex;align-items:center;gap:10px;margin:4px 0 16px;flex-wrap:wrap}
-.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
-.stepper button{width:42px;height:40px;border:0;background:none;font-size:1.25rem;cursor:pointer}
-.stepper output{min-width:36px;text-align:center;font-weight:700}
-.cols{display:grid;grid-template-columns:1fr;gap:12px}
-@media (min-width:760px){.cols{grid-template-columns:1fr 1.25fr .9fr}}
-.box{border-radius:14px;overflow:hidden;border:1.5px solid var(--ink)}
-.box h3{margin:0;padding:12px 16px;font-size:.95rem;font-weight:700;border-bottom:1.5px solid var(--ink)}
-.box .in{padding:14px 16px}
-.box.ing{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf)}
-.box.ing h3{border-color:rgba(243,245,236,.25)}
-.box.met{background:var(--card)}
-.box.gar{background:var(--sun);color:#2A2305;border-color:#C9A40B}
-.box.gar h3{border-color:#C9A40B}
-.panel.nz .box.ing{background:var(--sage);color:var(--ink);border-color:var(--sage)}
-.panel.nz .box.ing h3{border-color:rgba(22,36,28,.2)}
-.panel.nz .box.gar{background:var(--lime);color:#2B3310;border-color:#B9C043}
-:root[data-theme="dark"] .panel.nz .box.gar{color:var(--ink)}
-.ings{list-style:none;margin:0;padding:0}
-.ings li{display:grid;grid-template-columns:5.2rem 1fr;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(243,245,236,.22)}
-.panel.nz .ings li{border-color:rgba(22,36,28,.18)}
-.ings li:last-child{border-bottom:0}
-.q{font-weight:700;font-variant-numeric:tabular-nums}
-.techline{margin:0 0 10px;font-weight:600}
-.techline b{font-family:Anton,Impact,sans-serif;font-size:1.35rem;font-weight:400;letter-spacing:.02em}
-ol.steps{margin:0;padding-left:1.3rem}
-ol.steps li{margin-bottom:8px}
-ol.steps li strong{color:var(--leaf)}
-:root[data-theme="dark"] ol.steps li strong{color:var(--sun)}
-.gar p{margin:0 0 6px;font-weight:600}
-
-/* Editor */
-.editor h2{margin:4px 0 14px;font-size:clamp(2.2rem,8vw,3.4rem);font-weight:400;text-transform:uppercase}
-.fgrid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:18px}
-@media (min-width:700px){.fgrid{grid-template-columns:2fr 1fr 1fr}}
-.field{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
-.editor input[type=text],.editor input[type=number],.editor select{width:100%;min-width:0;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:500;font-size:1rem}
-.editor input:disabled{opacity:.45}
-.check{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
-.check input{width:20px;height:20px;accent-color:var(--leaf)}
-.fset{border:1.5px solid var(--ink);border-radius:14px;padding:12px 14px 14px;margin:0 0 14px;background:var(--card)}
-.fset legend{padding:0 6px;font-weight:700}
-.fset .hint{color:var(--muted);font-size:.85rem;margin:0 0 8px}
-.erow{display:grid;gap:6px;margin-bottom:8px;align-items:center}
-.ing-row{grid-template-columns:5rem 7rem 1fr 8rem 40px;grid-template-areas:"q u n k x"}
-.ing-row .f-q{grid-area:q}.ing-row .f-u{grid-area:u}.ing-row .f-n{grid-area:n}.ing-row .f-k{grid-area:k}.ing-row .x{grid-area:x}
-@media (max-width:640px){.ing-row{grid-template-columns:4.5rem 1fr 1fr 40px;grid-template-areas:"q u k x" "n n n n";padding-bottom:8px;border-bottom:1px dashed var(--line)}}
-.txt-row{grid-template-columns:1fr 40px}
-.x{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font-size:1.15rem}
-.add{border:1.5px dashed var(--line);background:none;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;color:var(--muted)}
-.ebar{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;
-  background:var(--paper);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1.5px solid var(--line)}
-.ebar .grp{display:flex;gap:10px}
-.err{color:var(--danger);font-weight:600;margin:0 0 12px}
-.err:empty{display:none}
-
-.lead{color:var(--muted);max-width:62ch;margin:0 0 16px}
-.calc{display:grid;grid-template-columns:1fr;gap:18px}
-@media (min-width:820px){.calc{grid-template-columns:1fr 1fr}}
-.orders{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
-.orders li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
-.orders .oname{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.5rem;text-transform:uppercase;line-height:1}
-.orders input{width:88px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
-.toggle{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
-.toggle input{width:20px;height:20px;accent-color:var(--leaf)}
-.btn{border:1.5px solid var(--ink);background:var(--card);border-radius:12px;padding:9px 14px;font-weight:600;cursor:pointer}
-.btn.primary{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf)}
-.btn.danger{color:var(--danger);border-color:var(--danger)}
-.btn.danger.armed{background:var(--danger);color:#fff}
-.btn:disabled{opacity:.55;cursor:progress}
-.result{background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:16px;align-self:start}
-.result h2{margin:0 0 4px;font-size:2.2rem;font-weight:400;text-transform:uppercase}
-.total{color:var(--muted);margin:0 0 12px}
-.rgroup{margin-top:14px}
-.rgroup h3{margin:0 0 6px;font-size:.95rem}
-.rtable{width:100%;border-collapse:collapse;font-size:.95rem}
-.rtable td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.rtable td.n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
-.rtable small{color:var(--muted);font-weight:500}
-
-.train{max-width:560px;margin:0 auto}
-.card{position:relative;min-height:320px;border-radius:20px;border:1.5px solid var(--ink);background:var(--card);padding:22px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;overflow:hidden}
-.card .leafdeco{position:absolute;right:-50px;bottom:-60px;width:220px;height:240px;opacity:.07;pointer-events:none;color:var(--leaf)}
-.card .cname{font-size:clamp(2.8rem,12vw,4.6rem);font-weight:400;text-transform:uppercase;margin:0}
-.card .hint{color:var(--muted)}
-.card.revealed{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf)}
-.card.revealed .hint{color:rgba(243,245,236,.75)}
-.card.revealed.zero{background:var(--sage);color:var(--ink);border-color:var(--sage)}
-.card.revealed.zero .hint{color:var(--muted)}
-.reveal{margin-top:12px}
-.reveal p{margin:4px 0}
-.tnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
-.count{color:var(--muted);font-variant-numeric:tabular-nums}
-
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);
-  background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-.toast[hidden]{display:none}
-
-footer{max-width:980px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.85rem}
-footer a{color:inherit}
-/* ---------- Evenimente ---------- */
-:root{--soft:#E1E7D5;--warn:#8A5300;--warn-bg:#FBEFCF;--err:#A3321F;--err-bg:#F8E1DA;
-  --c0:#C98A12;--c1:#B2304A;--c2:#2F7253;--c3:#3F4FA3;--c4:#D0602A;--c5:#7B3D82;--c6:#1D7F8C;--c7:#6B7A1E}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--soft:#1D3226;--warn:#F2B650;--warn-bg:#2E2513;--err:#F08A73;--err-bg:#3A1C1E;
-  --c0:#E0A73A;--c1:#E0607A;--c2:#4FA87E;--c3:#7F8EE6;--c4:#F0874F;--c5:#B77CC0;--c6:#45B3C1;--c7:#A8B94A}}
-:root[data-theme="dark"]{--soft:#1D3226;--warn:#F2B650;--warn-bg:#2E2513;--err:#F08A73;--err-bg:#3A1C1E;
-  --c0:#E0A73A;--c1:#E0607A;--c2:#4FA87E;--c3:#7F8EE6;--c4:#F0874F;--c5:#B77CC0;--c6:#45B3C1;--c7:#A8B94A}
-nav.tabs{overflow-x:auto;scrollbar-width:none}
-nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs button{flex:1 0 auto;padding:12px 12px}
-.ev-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
-.ev-sub{margin:0;font-weight:700}
-.ev-file{margin:2px 0 0;color:var(--muted);font-size:.85rem}
-.ev-alert{background:var(--err-bg);color:var(--err);border-radius:12px;padding:12px 16px;font-weight:700;margin-bottom:12px}
-.ev-alert[hidden]{display:none}
-.ev-tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);display:flex;gap:8px;overflow-x:auto;padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--line);scrollbar-width:none}
-.ev-tabs::-webkit-scrollbar{display:none}
-.ev-tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:600;font-size:.95rem}
-.ev-tab .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.ev-tab small{opacity:.7;font-weight:500}
-.ev-tab[aria-current="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.ev-h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:1.7rem;line-height:1;margin:28px 0 10px}
-.ev-h2 .cnt{font-family:Barlow,system-ui,sans-serif;text-transform:none;font-weight:500;font-size:.85rem;color:var(--muted);margin-left:6px}
-.ev-timeline{display:flex;flex-direction:column;gap:10px}
-.ev-trow{display:grid;grid-template-columns:64px 6px 1fr;gap:14px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:left;width:100%}
-.ev-trow:hover{border-color:var(--c)}
-.ev-time{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.9rem;line-height:1}
-.ev-time.none{font-family:Barlow,system-ui,sans-serif;font-weight:500;font-size:.85rem;color:var(--muted)}
-.ev-bar{border-radius:3px;background:var(--c)}
-.ev-name{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.8rem;line-height:.95;text-transform:uppercase}
-.ev-meta{color:var(--muted);font-size:.93rem;margin-top:4px}
-.ev-flag{display:inline-block;background:var(--warn-bg);color:var(--warn);font-size:.8rem;font-weight:600;border-radius:6px;padding:1px 8px;margin-top:6px}
-.ev-checks{background:var(--warn-bg);border-radius:14px;padding:12px 18px}
-.ev-checks ul{margin:0;padding-left:18px}
-.ev-checks li{margin:6px 0}
-.ev-checks b{color:var(--warn)}
-.ev-ok{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 18px;color:var(--muted)}
-.ev-help{color:var(--muted);font-size:.92rem;margin-top:26px;max-width:62ch}
-.ev-hero{position:relative;background:var(--card);border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;padding:18px 18px 18px 30px}
-.ev-hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--c)}
-.ev-hero h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(2.6rem,10vw,4.4rem);line-height:.9;margin:0 0 16px;overflow-wrap:anywhere}
-.ev-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
-@media (min-width:640px){.ev-facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.ev-fact .k{color:var(--muted);font-size:.85rem}
-.ev-fact .v{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.7rem;line-height:1.05}
-.ev-fact .v.missing{font-family:Barlow,system-ui,sans-serif;color:var(--warn);font-size:1rem;font-weight:700}
-.ev-team{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.ev-chip{background:var(--soft);border-radius:8px;padding:3px 10px;font-weight:700;font-size:.95rem}
-.ev-note{margin-top:14px;border-left:4px solid var(--c);background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0}
-.ev-note .k{font-size:.85rem;color:var(--muted)}
-.ev-note p{margin:2px 0;font-weight:700}
-.ev-note button{margin-top:6px}
-.ev-progress{display:flex;align-items:center;gap:12px;margin:20px 0 0}
-.ev-pbar{flex:1;height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
-.ev-pbar i{display:block;height:100%;background:var(--c);transition:width .25s}
-.ev-ptext{font-size:.92rem;color:var(--muted);white-space:nowrap}
-.ev-link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:4px;font-size:.88rem}
-.ev-list{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
-.ev-item{display:flex;align-items:center;gap:10px;padding:0 16px 0 0;border-top:1px solid var(--line)}
-.ev-item:first-child{border-top:0}
-.ev-item label{flex:1;display:flex;align-items:center;gap:14px;padding:12px 0 12px 16px;cursor:pointer;user-select:none;min-width:0}
-.ev-item input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border:2px solid var(--line);border-radius:7px;flex:0 0 auto;display:grid;place-items:center;cursor:pointer;margin:0;background:var(--paper)}
-.ev-item input:checked{background:var(--c);border-color:var(--c)}
-.ev-item input:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.ev-item .lbl{flex:1;min-width:0}
-.ev-item .lbl small{display:block;color:var(--muted);font-size:.8rem}
-.ev-item .qv{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.7rem;min-width:3ch;text-align:right;line-height:1}
-.ev-item .qv.txt{font-family:Barlow,system-ui,sans-serif;font-size:1rem;font-weight:700}
-.ev-item.blank .qv{color:var(--muted);font-weight:500}
-.ev-item.done .lbl,.ev-item.done .qv{opacity:.4;text-decoration:line-through}
-.ev-rec{flex:0 0 auto;border:1.5px solid var(--leaf);color:var(--leaf);background:none;border-radius:999px;padding:3px 10px;font-weight:700;font-size:.8rem;cursor:pointer}
-:root[data-theme="dark"] .ev-rec{border-color:var(--sun);color:var(--sun)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ev-rec{border-color:var(--sun);color:var(--sun)}}
-.ev-pager{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
-.ev-pager button{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:left}
-.ev-pager button:last-child{text-align:right}
-.ev-pager small{display:block;color:var(--muted);font-size:.8rem}
-.ev-pager b{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:1.3rem}
-.ev-trow2{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:12px 16px;border-top:1px solid var(--line)}
-.ev-trow2:first-child{border-top:0}
-.ev-trow2 .n{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.7rem;text-align:right;line-height:1}
-.ev-trow2.blank>div:first-child,.ev-trow2.blank .n{color:var(--muted)}
-.ev-stack{grid-column:1/-1;display:flex;height:9px;border-radius:99px;overflow:hidden;background:var(--soft)}
-.ev-stack span{background:var(--c);border-right:2px solid var(--card)}
-.ev-stack span:last-child{border-right:0}
-.ev-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 6px;font-size:.88rem;color:var(--muted)}
-.ev-legend span{display:flex;align-items:center;gap:6px}
-.ev-legend i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.ev-bd{grid-column:1/-1;font-size:.8rem;color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.ev-pbar i{transition:none}}
-
-.ev-item .lbl small.who{color:var(--c);font-weight:600;text-decoration:none}
-.ev-mode{margin:6px 0 0;font-size:.82rem;color:var(--muted)}
-
-.ev-seg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin:18px 0 0}
-.ev-seg button{flex:1;border:0;background:none;border-radius:9px;padding:10px 8px;font-weight:700;cursor:pointer;color:var(--muted)}
-.ev-seg button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.ev-ret{display:grid;grid-template-columns:1fr 84px 72px;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
-.ev-ret:first-child{border-top:0}
-.ev-ret .lbl small{display:block;color:var(--muted);font-size:.8rem}
-.ev-ret .lbl small.warn{color:var(--warn);font-weight:700}
-.ev-rin{width:100%;font:inherit;font-size:1.05rem;font-weight:700;text-align:center;padding:9px 6px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
-.ev-rin:focus{outline:none;border-color:var(--c)}
-.ev-ret.has .ev-rin{border-color:var(--c)}
-.ev-ret.over .ev-rin{border-color:var(--warn)}
-.ev-ret .cons{text-align:right;line-height:1.05}
-.ev-ret .cons small{display:block;color:var(--muted);font-size:.72rem}
-.ev-ret .cons b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.6rem}
-.ev-rnote{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical}
-.ev-rnote:focus{outline:none;border-color:var(--c)}
-
-</style>
-</head>
-<body>
-<template id="shell">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="monstera" viewBox="0 0 200 220">
-      <path fill="currentColor" d="M100 212C42 204 6 156 10 98 14 42 58 8 100 10c42-2 86 32 90 88 4 58-32 106-90 114Z"></path>
-      <g stroke="var(--paper)" stroke-width="7" stroke-linecap="round" fill="none">
-        <path d="M100 30v170"></path>
-        <path d="M100 60 30 40M100 92 16 88M100 126 22 142M100 160 50 190"></path>
-        <path d="M100 60l70-20M100 92l84-4M100 126l78 16M100 160l50 30"></path>
-      </g>
-    </symbol>
-    <symbol id="g-glob" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M6 3h12c0 5-2 9-6 9s-6-4-6-9Zm6 9v8m-4 1h8"></path></symbol>
-    <symbol id="g-jar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M7 3h10v3H7zM7 6c-1 1-1.5 2-1.5 3.5V19a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V9.5C18.5 8 18 7 17 6"></path></symbol>
-  </defs>
-</svg>
-<header>
-  <svg class="leafdeco" style="color:var(--sun)" aria-hidden="true"><use href="#monstera"></use></svg>
-  <svg class="leafdeco two" style="color:var(--on-leaf)" aria-hidden="true"><use href="#monstera"></use></svg>
-  <div class="brandrow">
-    <span class="brand">Cocktail Philosophy</span>
-    <button class="themebtn" id="themeBtn" type="button">Temă</button>
-  </div>
-  <h1 class="display">Rețetar<span class="yr">2026</span></h1>
-  <nav class="tabs" role="tablist" aria-label="Secțiuni">
-    <button role="tab" aria-selected="true" aria-controls="v-retete" data-view="retete">Rețete</button>
-    <button role="tab" aria-selected="false" aria-controls="v-evenimente" data-view="evenimente">Evenimente</button>
-    <button role="tab" aria-selected="false" aria-controls="v-antrenament" data-view="antrenament">Antrenament</button>
-  </nav>
-</header>
-<main>
-  <section class="view" id="v-retete" role="tabpanel">
-    <p class="notice" id="localNotice" hidden="">Modificările tale se salvează doar în acest browser. Deschide rețetarul din linkul claude.ai ca să le vadă toată echipa.</p>
-    <div class="tools">
-      <input class="search" id="q" type="search" placeholder="Caută cocktail, spirt sau premix" aria-label="Caută">
-      <div class="seg" role="group" aria-label="Filtru">
-        <button type="button" data-f="all" aria-pressed="true">Toate</button>
-        <button type="button" data-f="alc" aria-pressed="false">Cu alcool</button>
-        <button type="button" data-f="zero" aria-pressed="false">0%</button>
-      </div>
-      <button class="btn primary edit-only" type="button" id="newBtn">Adaugă rețetă</button>
-    </div>
-    <ul class="list" id="list"></ul>
-  </section>
-  <section class="view" id="v-evenimente" role="tabpanel" hidden="">
-    <div class="ev-top">
-      <div><p class="ev-sub" id="evSub"></p><p class="ev-file" id="evFile"></p></div>
-      <div class="edit-only"><button class="btn primary" type="button" id="evUpload">Încarcă alt Excel</button><input type="file" id="evInput" accept=".xlsx,.xls,.xlsm,.ods" hidden=""></div>
-    </div>
-    <div class="ev-alert" id="evAlert" hidden=""></div>
-    <div class="ev-tabs" id="evTabs" aria-label="Evenimente"></div>
-    <div id="evView"></div>
-  </section>
-  <section class="view" id="v-antrenament" role="tabpanel" hidden="">
-    <div class="train">
-      <p class="lead">Pentru barmanii noi: încearcă să spui rețeta din memorie, apoi atinge cardul ca să verifici.</p>
-      <div class="card" id="card" tabindex="0" role="button" aria-label="Arată rețeta"></div>
-      <div class="tnav">
-        <button class="btn" type="button" id="prev">Înapoi</button>
-        <span class="count" id="count"></span>
-        <button class="btn primary" type="button" id="next">Următorul</button>
-      </div>
-      <div class="opts" style="justify-content:center"><button class="btn" type="button" id="shuffle">Amestecă ordinea</button></div>
-    </div>
-  </section>
-</main>
-<footer>Cocktail Philosophy · Str. Tractorului 4, Sibiu · <a href="tel:+40743785655">0743 785 655</a></footer>
-<div class="sheet" id="sheet" hidden=""><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pname" id="panel"></div></div>
-<div class="toast" id="toast" role="status" hidden=""></div>
-</template>
-<script id="recipes-data" type="application/json">[{"id": "erasmus", "name": "Erasmus", "zero": false, "base": "Vodka", "glass": "jar", "tech": "Muddle · Shake · Build", "ing": [{"q": 40, "u": "ml", "n": "Vodka", "k": "spirit"}, {"q": 4, "u": "wedges", "n": "Lime", "k": "fruit"}, {"q": 20, "u": "ml", "n": "Premix Erasmus", "k": "premix"}, {"q": 20, "u": "ml", "n": "Suc de măr verde", "k": "juice"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Muddle: zdrobiți lime-ul împreună cu premixul în borcănaș.", "Shake: adăugați sucul de măr, vodka și gheața; agitați direct în borcănaș.", "Build: completați cu apă minerală și mentă."], "garnish": ["Mentă", "Măr deshidratat (dacă este disponibil)"], "sec": "sig", "gust": "proaspăt · picant", "ingM": "vodka, ghimbir, pere, lime", "desc": "Ghimbirul încălzește, para îmblânzește."}, {"id": "harmony", "name": "Harmony", "zero": false, "base": "Gin", "glass": "", "tech": "Shake", "ing": [{"q": 40, "u": "ml", "n": "Gin", "k": "spirit"}, {"q": 20, "u": "ml", "n": "Suc de lămâie", "k": "juice"}, {"q": 15, "u": "ml", "n": "Premix Harmony", "k": "premix"}, {"q": 40, "u": "ml", "n": "Suc de cranberry", "k": "juice"}], "steps": ["Adăugați toate ingredientele în shaker.", "Agitați energic cu gheață și turnați în pahar."], "garnish": ["Portocală deshidratată"], "sec": "sig", "gust": "floral · fructat", "ingM": "gin, lychee, lămâie, merișoare, sirop de soc", "desc": "Flori de soc și lychee, ușor acrișor."}, {"id": "platon", "name": "Platon", "zero": false, "base": "Gin", "glass": "", "tech": "Shake", "ing": [{"q": 40, "u": "ml", "n": "Gin", "k": "spirit"}, {"q": 20, "u": "ml", "n": "Suc de lămâie", "k": "juice"}, {"q": 10, "u": "ml", "n": "Premix Platon", "k": "premix"}, {"q": 60, "u": "ml", "n": "Suc Aloe Vera", "k": "juice"}], "steps": ["Combinați toate ingredientele lichide.", "Agitați energic cu gheață în shaker."], "garnish": ["Grapefruit (gref) deshidratat", "Crenguță de cimbrișor"], "sec": "sig", "gust": "herbal · citric", "ingM": "gin, lămâie, aloe vera, grapefruit, cimbrișor", "desc": "Limpede, amărui, cu un gând de cimbrișor."}, {"id": "whiskey-sour", "name": "Whiskey Sour", "zero": false, "base": "Whiskey", "glass": "", "tech": "Shake & Strain", "ing": [{"q": 40, "u": "ml", "n": "Whiskey", "k": "spirit"}, {"q": 20, "u": "ml", "n": "Suc de lămâie", "k": "juice"}, {"q": 10, "u": "ml", "n": "Premix Whiskey Sour", "k": "premix"}, {"q": 20, "u": "ml", "n": "Suc de portocale", "k": "juice"}, {"q": null, "u": "stropi", "n": "Angostura Bitter", "k": "other"}], "steps": ["Agitați energic ingredientele cu gheață în shaker.", "Strecurați fin peste altă gheață proaspătă, direct în pahar."], "garnish": ["Coajă de portocală"], "sec": "sig", "gust": "catifelat · acrișor", "ingM": "whiskey, migdale, portocală, lămâie, bitter", "desc": "Clasicul, rescris cu migdale și portocală."}, {"id": "passiflora", "name": "Pasiflora", "zero": false, "base": "Rom", "glass": "", "tech": "Shake", "ing": [{"q": 40, "u": "ml", "n": "Rom Especial", "k": "spirit"}, {"q": 20, "u": "ml", "n": "Suc de lămâie", "k": "juice"}, {"q": 20, "u": "ml", "n": "Premix Passiflora", "k": "premix"}, {"q": 40, "u": "ml", "n": "Suc de portocale", "k": "juice"}], "steps": ["Amestecați viguros toate ingredientele în shaker cu gheață.", "Agitați energic cu gheață și turnați în pahar."], "garnish": ["Portocală deshidratată"], "sec": "sig", "gust": "tropical · dulce-acrișor", "ingM": "rom, fructul pasiunii, lămâie", "desc": "Soare în pahar, pe ritm cubanez."}, {"id": "cuba-libre", "name": "Cuba Libre", "zero": false, "base": "Rom", "glass": "glob", "tech": "Build", "ing": [{"q": 40, "u": "ml", "n": "Rom", "k": "spirit"}, {"q": 2, "u": "pepenași", "n": "Lime", "k": "fruit"}, {"q": null, "u": "top", "n": "Coca-Cola", "k": "other"}], "steps": ["Stoarceți pepenașii de lime în pahar și lăsați-i înăuntru.", "Build: adăugați gheața și romul.", "Top: completați cu Coca-Cola și amestecați ușor."], "garnish": ["Pepenaș de lime"], "sec": "cls", "gust": "", "ingM": "rom, lime, Coca-Cola", "desc": ""}, {"id": "aperol-spritz", "name": "Aperol Spritz", "zero": false, "base": "Aperol", "glass": "glob", "tech": "Build", "ing": [{"q": 50, "u": "ml", "n": "Aperol", "k": "spirit"}, {"q": 75, "u": "ml", "n": "Prosecco", "k": "spirit"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Build: umpleți paharul glob cu gheață.", "Turnați Prosecco, apoi Aperolul.", "Top: completați cu apă minerală și amestecați ușor o dată."], "garnish": ["Felie de portocală"], "sec": "cls", "gust": "", "ingM": "Aperol, prosecco, apă minerală", "desc": ""}, {"id": "hugo", "name": "Hugo", "zero": false, "base": "Prosecco", "glass": "glob", "tech": "Muddle · Build · Top", "ing": [{"q": null, "u": "top", "n": "Prosecco", "k": "spirit"}, {"q": 2, "u": "pepenași", "n": "Lime", "k": "fruit"}, {"q": 20, "u": "ml", "n": "Premix Hugo", "k": "premix"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Muddle: zdrobiți lime-ul împreună cu premixul direct în paharul glob.", "Build: adăugați frunzele de mentă proaspătă și gheața.", "Top: completați la final cu Prosecco și apă minerală."], "garnish": ["Lime deshidratat sau măr deshidratat"], "sec": "cls", "gust": "", "ingM": "prosecco, soc, lime, apă minerală", "desc": ""}, {"id": "gin-tonic", "name": "Botanical Gin & Tonic", "zero": false, "base": "Gin", "glass": "glob", "tech": "Build", "ing": [{"q": 40, "u": "ml", "n": "Gin", "k": "spirit"}, {"q": null, "u": "top", "n": "Apă tonică", "k": "other"}], "steps": ["Build: umpleți paharul glob cu gheață și puneți botanicele.", "Turnați ginul.", "Top: completați cu apă tonică, turnată pe lingurița de bar, și amestecați ușor."], "garnish": ["Rozmarin sau cimbrișor", "Coajă de lămâie sau grapefruit", "Boabe de ienupăr"], "sec": "cls", "gust": "", "ingM": "gin, apă tonică, ierburi & citrice", "desc": ""}, {"id": "pornstar-martini", "name": "Pornstar Martini", "zero": false, "base": "Vodka", "glass": "", "tech": "Shake · Strain", "ing": [{"q": 40, "u": "ml", "n": "Vodka", "k": "spirit"}, {"q": 25, "u": "ml", "n": "Premix Passiflora", "k": "premix"}, {"q": 15, "u": "ml", "n": "Suc de lime", "k": "juice"}, {"q": 30, "u": "ml", "n": "Prosecco (shot alături)", "k": "spirit"}], "steps": ["Shake: vodka, premixul Passiflora și lime-ul, tare, cu gheață.", "Strain: strecurați fin în cupă, fără gheață.", "Serviți cu un shot mic de prosecco alături (sau turnat deasupra, la evenimente mari)."], "garnish": ["Jumătate de fruct al pasiunii"], "sec": "cls", "gust": "fructat · vanilie", "ingM": "vodka, fructul pasiunii, lime, vanilie + shot de prosecco", "desc": "Fructul pasiunii, vanilie și un shot de prosecco alături."}, {"id": "amaretto-sour", "name": "Disaronno Sour", "zero": false, "base": "Amaretto", "glass": "", "tech": "Shake & Strain", "ing": [{"q": 50, "u": "ml", "n": "Disaronno", "k": "spirit"}, {"q": 20, "u": "ml", "n": "Suc de lămâie", "k": "juice"}, {"q": 20, "u": "ml", "n": "Suc de portocale", "k": "juice"}], "steps": ["Agitați energic ingredientele cu gheață în shaker.", "Strecurați peste gheață proaspătă, direct în pahar."], "garnish": ["Coajă de portocală"], "sec": "cls", "gust": "", "ingM": "amaretto, suc de portocale, lămâie", "desc": ""}, {"id": "paloma", "name": "Paloma", "zero": false, "base": "Premix", "glass": "glob", "tech": "Stir", "ing": [{"q": 60, "u": "ml", "n": "Premix Paloma", "k": "premix"}, {"q": 0.5, "u": "buc", "n": "Lime (stors proaspăt)", "k": "fruit"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Combinați sucul din jumătatea de lime proaspăt stors cu premixul, direct în pahar.", "Adăugați gheața și completați cu apă minerală.", "Amestecați ușor pentru integrare."], "garnish": ["Crustă (rim) de Tajin pe buza paharului"], "sec": "cls", "gust": "", "ingM": "tequila, grapefruit, lime, Tajín", "desc": ""}, {"id": "negroni", "name": "Negroni", "zero": false, "base": "Premix", "glass": "glob", "tech": "Stir lung", "ing": [{"q": 60, "u": "ml", "n": "Premix Negroni", "k": "premix"}], "steps": ["Turnați premixul peste gheață, direct în pahar.", "Amestecați prelungit cu lingurița de bar, pentru diluție și răcire optime."], "garnish": ["Portocală deshidratată", "Zest de portocală, cu uleiurile exprimate deasupra"], "sec": "cls", "gust": "", "ingM": "gin, Campari, vermut", "desc": ""}, {"id": "espresso-martini", "name": "Espresso Martini", "zero": false, "base": "Vodka", "glass": "", "tech": "Shake · Strain", "ing": [{"q": 40, "u": "ml", "n": "Vodka", "k": "spirit"}, {"q": 20, "u": "ml", "n": "Lichior de cafea", "k": "spirit"}, {"q": 30, "u": "ml", "n": "Espresso proaspăt", "k": "other"}, {"q": 10, "u": "ml", "n": "Sirop de zahăr", "k": "premix"}], "steps": ["Shake: toate ingredientele cu multă gheață, foarte tare, 15 secunde (face spuma).", "Strain: strecurați fin în cupă sau pahar de martini, fără gheață."], "garnish": ["3 boabe de cafea"], "sec": "cls", "gust": "cafea · catifelat", "ingM": "vodka, espresso, lichior de cafea", "desc": "Cafea și vodka, cu spumă fină."}, {"id": "villa-lobos", "name": "Villalobos", "zero": true, "base": "Cranberry", "glass": "both", "tech": "Build sau Shake", "ing": [{"q": null, "u": "după gust", "n": "Suc de cranberry", "k": "juice"}, {"q": 20, "u": "ml", "n": "Suc de lămâie", "k": "juice"}, {"q": 20, "u": "ml", "n": "Premix Harmony", "k": "premix"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Turnați apa minerală în pahar prima dată.", "Construiți băutura adăugând premixul și sucurile (lămâie, cranberry).", "Amestecați puternic cu lingurița sau folosiți Shake înainte de a turna peste apa minerală."], "garnish": ["Portocală"], "sec": "zero", "gust": "0% alcool", "ingM": "lychee, cranberry, lămâie", "desc": "Roz, fructat, ușor acrișor."}, {"id": "socrate", "name": "Socrate", "zero": true, "base": "Aloe Vera", "glass": "both", "tech": "Build sau Shake", "ing": [{"q": null, "u": "după gust", "n": "Suc de Aloe Vera", "k": "juice"}, {"q": 20, "u": "ml", "n": "Suc de lămâie", "k": "juice"}, {"q": 20, "u": "ml", "n": "Premix Platon", "k": "premix"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Bază: adăugați apa minerală în pahar prima dată.", "Turnați restul ingredientelor (Aloe Vera, lămâie, premix Platon).", "Amestecați puternic pentru omogenizare."], "garnish": ["Grapefruit (gref)"], "sec": "zero", "gust": "0% alcool", "ingM": "aloe vera, grapefruit, lămâie", "desc": "Răcoritor, cu un final amărui."}, {"id": "green-apple", "name": "Special Green Apple", "zero": true, "base": "Măr verde", "glass": "both", "tech": "Build sau Shake", "ing": [{"q": null, "u": "după gust", "n": "Suc de măr verde", "k": "juice"}, {"q": 3, "u": "pepenași", "n": "Lime", "k": "fruit"}, {"q": 20, "u": "ml", "n": "Premix Whiskey Sour", "k": "premix"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Bază: apă minerală în pahar prima dată.", "Adăugați bucățile de lime, premixul și sucul de măr.", "Amestecați puternic pentru a integra aromele."], "garnish": ["Măr deshidratat", "Portocală deshidratată"], "sec": "zero", "gust": "0% alcool", "ingM": "mere verzi, scorțișoară & migdale, lămâie", "desc": "Ca o plăcintă cu mere, dar rece."}, {"id": "limonada-ghimbir", "name": "Tesla", "zero": true, "base": "Lămâie", "glass": "both", "tech": "Build", "ing": [{"q": 40, "u": "ml", "n": "Fresh de lămâie", "k": "juice"}, {"q": 40, "u": "ml", "n": "Premix Erasmus", "k": "premix"}, {"q": null, "u": "top", "n": "Apă minerală", "k": "other"}], "steps": ["Turnați apa minerală în pahar prima dată.", "Adăugați fresh-ul de lămâie și premixul Erasmus (pentru notele de ghimbir).", "Amestecați puternic cu lingurița de bar."], "garnish": ["Mentă proaspătă"], "sec": "zero", "gust": "0% alcool", "ingM": "sirop de ghimbir, pere, lămâie, apă minerală", "desc": "Spumos, cu scânteie de ghimbir."}, {"id": "tonic-botanic", "name": "Tonic Botanic", "zero": true, "base": "Apă tonică", "glass": "glob", "tech": "Build", "ing": [{"q": 40, "u": "ml", "n": "Suc de grapefruit", "k": "juice"}, {"q": 15, "u": "ml", "n": "Suc de lime", "k": "juice"}, {"q": 15, "u": "ml", "n": "Premix Hugo", "k": "premix"}, {"q": 120, "u": "ml", "n": "Apă tonică", "k": "other"}], "steps": ["Build: umpleți paharul glob cu gheață.", "Turnați grapefruitul, lime-ul și premixul Hugo.", "Completați cu apă tonică și amestecați ușor o dată."], "garnish": ["Rozmarin", "Felie de grapefruit"], "sec": "", "gust": "0% alcool · amărui", "ingM": "apă tonică, grapefruit, soc, lime, rozmarin", "desc": "Ca un gin tonic, fără gin."}]</script>
-<script id="events-data" type="application/json">null</script>
-<script id="app">
 (function(){
 const HEAD = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>Cocktail Philosophy · Rețetar și evenimente</title>\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">\n<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>\n';
 const shell = document.getElementById("shell");
@@ -478,7 +102,7 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("clic
   document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+b.dataset.view);
   store.set("tab",b.dataset.view);
 }));
-{const t=store.get("tab","retete");const b=document.querySelector(`nav.tabs button[data-view="${t}"]`);if(b)b.click();}
+{const t=store.get("tab","evenimente");const b=document.querySelector(`nav.tabs button[data-view="${t}"]`);if(b)b.click();}
 const themes=[null,"light","dark"],tlabel={null:"Temă: auto",light:"Temă: luminoasă",dark:"Temă: întunecată"};
 let theme=store.get("theme",null);
 function applyTheme(){theme?document.documentElement.setAttribute("data-theme",theme):document.documentElement.removeAttribute("data-theme");$("#themeBtn").textContent=tlabel[theme]}
@@ -633,30 +257,7 @@ $("#panel").addEventListener("change",e=>{
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet"&&!editing&&!document.querySelector("#panel .editor"))closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden&&!document.querySelector("#panel .editor"))closeSheet()});
 
-/* ---------- Training ---------- */
-let deck=[],pos=0,shown=false;
-function resetDeck(){deck=R.map((_,i)=>i);pos=Math.min(pos,Math.max(0,deck.length-1));shown=false}
-function renderCard(){
-  const c=$("#card");
-  if(!deck.length){c.className="card";c.innerHTML=`<p class="hint">Nu există rețete încă.</p>`;$("#count").textContent="";return}
-  const r=R[deck[pos]];
-  c.className="card"+(shown?" revealed":"")+(r.zero?" zero":"");
-  c.setAttribute("aria-label",shown?"Ascunde rețeta":"Arată rețeta");
-  c.innerHTML=`<svg class="leafdeco" aria-hidden="true"><use href="#monstera"/></svg>
-    <div><p class="cname display">${nameHTML(r)}</p>
-    ${shown?`<div class="reveal">${r.ing.map(i=>`<p><b>${esc(qty(i,1))}</b> ${esc(i.n)}</p>`).join("")}
-      <p style="margin-top:10px"><b>${esc(r.tech)}</b>${r.garnish.length?" · "+r.garnish.map(esc).join(", "):""}</p></div>`:""}</div>
-    <span class="hint">${shown?"Atinge din nou ca să ascunzi":"Ce conține? Atinge ca să verifici"}</span>`;
-  $("#count").textContent=`${pos+1} din ${deck.length}`;
-}
-const flip=()=>{shown=!shown;renderCard()};
-$("#card").addEventListener("click",flip);
-$("#card").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip()}});
-$("#next").onclick=()=>{if(!deck.length)return;pos=(pos+1)%deck.length;shown=false;renderCard()};
-$("#prev").onclick=()=>{if(!deck.length)return;pos=(pos-1+deck.length)%deck.length;shown=false;renderCard()};
-$("#shuffle").onclick=()=>{for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}pos=0;shown=false;renderCard()};
-
-function refreshAll(){renderList();resetDeck();renderCard();if(window.__evRefresh)window.__evRefresh()}
+function refreshAll(){renderList();if(window.__evRefresh)window.__evRefresh()}
 refreshAll();
 
 /* ---------- Evenimente (din Excelul centralizator) ---------- */
@@ -705,33 +306,51 @@ function fmtTime(v){
 }
 function parseTitle(fileName){
   const base=String(fileName||"").replace(/\.[^.]+$/,"").replace(/[_\-]+/g," ").trim();
-  const m=norm(base).match(/(\d{1,2}) ([A-Z]+) (\d{4})/);
-  if(m){const mi=MONTHS.findIndex(x=>norm(x)===m[2]);
-    if(mi>=0){const d=new Date(+m[3],mi,+m[1]);return {big:`${+m[1]} ${MONTHS[mi]}`,day:DAYS[d.getDay()]}}}
+  const m=norm(base).match(/(\d{1,2}) ([0A-Z]+) (\d{4})/);
+  if(m){const mn=m[2].replace(/^0/,"O"),mi=MONTHS.findIndex(x=>norm(x)===mn);
+    if(mi>=0){const d=new Date(+m[3],mi,+m[1]);return {big:`${+m[1]} ${MONTHS[mi]}`,day:DAYS[d.getDay()],date:d}}}
   return {big:base||"Evenimente",day:""};
 }
+function parseDate(v,ref){
+  if(blank(v))return null;
+  const Y=ref?ref.getFullYear():new Date().getFullYear();
+  if(typeof v==="number"){if(v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}return null}
+  if(v instanceof Date)return new Date(v.getFullYear(),v.getMonth(),v.getDate());
+  const s=norm(v);
+  let m=s.match(/(\d{1,2})\s*[.\/\-]\s*(\d{1,2})(?:\s*[.\/\-]\s*(\d{2,4}))?/);
+  if(m){let y=m[3]?+m[3]:Y;if(y<100)y+=2000;const d=new Date(y,+m[2]-1,+m[1]);return isNaN(d)?null:d}
+  m=s.match(/(\d{1,2})\s*([0A-Z]{3,})(?:\s*(\d{4}))?/);
+  if(m){const t=m[2].replace(/^0/,"O"),mi=MONTHS.findIndex(x=>norm(x).startsWith(t.slice(0,3)));if(mi>=0)return new Date(m[3]?+m[3]:Y,mi,+m[1])}
+  const wd=DAYS.findIndex(x=>s.startsWith(norm(x).slice(0,3)));
+  if(wd>=0&&ref){for(let k=-3;k<=3;k++){const d=new Date(ref.getFullYear(),ref.getMonth(),ref.getDate()+k);if(d.getDay()===wd)return d}}
+  return null;
+}
+const dKey=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`:"";
+const dLong=d=>d?`${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`:"";
+const dShort=d=>d?`${DAYS[d.getDay()].slice(0,3)} ${d.getDate()}.${String(d.getMonth()+1).padStart(2,"0")}`:"";
 function parseAOA(aoa,fileName){
   const header=aoa[0]||[];let totalCol=-1;const events=[];
   for(let c=1;c<header.length;c++){
     if(blank(header[c]))continue;
     if(norm(header[c])==="TOTAL"){totalCol=c;continue}
-    events.push({col:c,id:"e"+c,name:titleName(header[c]),persons:null,time:null,team:[],transport:"",notesRaw:[],values:{},textQty:[]});
+    events.push({col:c,id:"e"+c,name:titleName(header[c]),date:null,dateRaw:null,persons:null,time:null,team:[],transport:"",notesRaw:[],values:{},textQty:[]});
   }
   if(!events.length)throw new Error("Nu am găsit evenimente. Numele evenimentelor trebuie să fie pe primul rând, începând cu coloana B.");
   events.forEach((e,i)=>e.c=`--c${i%8}`);
-  const items=[];let inNotes=false;
+  const items=[];let inNotes=false,hasDate=false;const ttl=parseTitle(fileName);
   for(let r=1;r<aoa.length;r++){
     const row=aoa[r]||[],label=row[0],L=norm(label);
     if(blank(label)){if(inNotes)events.forEach(e=>{if(!blank(row[e.col]))e.notesRaw.push(String(row[e.col]).trim())});continue}
     inNotes=false;
     if(L.startsWith("NR PERSOANE")||L==="PERSOANE"){events.forEach(e=>{const v=row[e.col];if(!blank(v))e.persons=typeof v==="number"?v:(parseFloat(String(v).replace(",","."))||String(v))});continue}
+    if(L==="DATA"||L.startsWith("DATA ")||L==="ZIUA"||L==="DATA EVENIMENT"){hasDate=true;events.forEach(e=>{const v=row[e.col];if(!blank(v)){e.dateRaw=v;e.date=parseDate(v,ttl.date)}});continue}
     if(L==="ORA"||L.startsWith("ORA ")){events.forEach(e=>e.time=fmtTime(row[e.col]));continue}
     if(L.startsWith("ECHIPA")){events.forEach(e=>{if(!blank(row[e.col]))e.team=String(row[e.col]).split(/[\s,;\/+]+/).filter(Boolean).map(capL)});continue}
     if(L.startsWith("TRANSPORT")){events.forEach(e=>{if(!blank(row[e.col]))e.transport=capL(row[e.col])});continue}
     if(L.startsWith("MENIU SERII")){events.forEach(e=>{if(!blank(row[e.col]))e.menu=String(row[e.col]).split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean)});continue}
     if(L.startsWith("MENTIUNI")){inNotes=true;events.forEach(e=>{if(!blank(row[e.col]))e.notesRaw.push(String(row[e.col]).trim())});continue}
     const known=KNOWN[L],key="i"+r+"_"+L.replace(/[^A-Z0-9]/g,"");
-    const it={key,label:known?known[0]:capL(label),cat:known?known[1]:"altele",excelTotal:totalCol>=0?row[totalCol]:null};
+    const it={key,excelLabel:L,label:known?known[0]:capL(label),cat:known?known[1]:"altele",excelTotal:totalCol>=0?row[totalCol]:null};
     items.push(it);
     events.forEach(e=>{
       let v=row[e.col];if(blank(v))return;
@@ -744,18 +363,22 @@ function parseAOA(aoa,fileName){
     });
   }
   events.forEach(e=>{e.notes=e.notesRaw.length?e.notesRaw.join(" ").replace(/\s+/g," ").split(/\s(?=-)/).map(s=>{s=s.replace(/^-\s*/,"−");return s.charAt(0).toUpperCase()+s.slice(1)}):[]});
-  return {fileName,events,items,totalCol,title:parseTitle(fileName)};
+  if(!hasDate&&ttl.date)events.forEach(e=>e.date=ttl.date);
+  const days=[...new Set(events.map(e=>dKey(e.date)).filter(Boolean))].sort();
+  return {fileName,events,items,totalCol,title:ttl,hasDate,days};
 }
 function buildChecks(D){
   const out=[],who={};
-  D.events.forEach(e=>e.team.forEach(n=>{const k=norm(n);(who[k]=who[k]||{n,ev:[]}).ev.push(e)}));
-  Object.values(who).filter(x=>x.ev.length>1).forEach(x=>out.push(`<b>${esc(x.n)}</b> e trecut în echipă la ${x.ev.map(e=>esc(e.name)+(e.time?` (${esc(e.time)})`:"")).join(" și la ")}.`));
+  D.events.forEach(e=>e.team.forEach(n=>{const k=norm(n)+"|"+dKey(e.date);(who[k]=who[k]||{n,ev:[]}).ev.push(e)}));
+  Object.values(who).filter(x=>x.ev.length>1).forEach(x=>out.push(`<b>${esc(x.n)}</b> e trecut în echipă la ${x.ev.map(e=>esc(e.name)+(e.time?` (${esc(e.time)})`:"")).join(" și la ")}${x.ev[0].date&&D.days.length>1?`, ambele ${esc(dLong(x.ev[0].date).toLowerCase())}`:""}.`));
+  if(D.hasDate){const nd=D.events.filter(e=>!e.date&&blank(e.dateRaw));if(nd.length)out.push(`Fără dată: ${nd.map(e=>`<b>${esc(e.name)}</b>`).join(", ")}.`);
+    D.events.filter(e=>!e.date&&!blank(e.dateRaw)).forEach(e=>out.push(`La <b>${esc(e.name)}</b> nu am înțeles data „${esc(e.dateRaw)}”. Scrie-o ca 10.10.2026.`))}
   const names=a=>a.map(e=>`<b>${esc(e.name)}</b>`).join(", ");
   [["time","Fără oră de începere"],["persons","Fără număr de persoane"]].forEach(([k,t])=>{const a=D.events.filter(e=>!e[k]);if(a.length)out.push(`${t}: ${names(a)}.`)});
   const nt=D.events.filter(e=>!e.team.length);if(nt.length)out.push(`Fără echipă: ${names(nt)}.`);
   const ntr=D.events.filter(e=>!e.transport);if(ntr.length)out.push(`Fără transport: ${names(ntr)}.`);
   for(let i=0;i<D.events.length;i++)for(let j=i+1;j<D.events.length;j++){const a=D.events[i],b=D.events[j];
-    if(a.persons&&a.persons===b.persons&&a.time===b.time)out.push(`<b>${esc(a.name)}</b> și <b>${esc(b.name)}</b> au aceleași persoane și aceeași oră (${esc(a.persons)}${a.time?", "+esc(a.time):""}). Verifică dacă sunt evenimente diferite.`)}
+    if(a.persons&&a.persons===b.persons&&a.time===b.time&&dKey(a.date)===dKey(b.date)&&!(/\bBAR \d+$/i.test(a.name)&&/\bBAR \d+$/i.test(b.name)))out.push(`<b>${esc(a.name)}</b> și <b>${esc(b.name)}</b> au aceleași persoane și aceeași oră (${esc(a.persons)}${a.time?", "+esc(a.time):""}). Verifică dacă sunt evenimente diferite.`)}
   D.events.forEach(e=>e.textQty.forEach(t=>out.push(`La <b>${esc(e.name)}</b>, ${esc(t.it.label)} e scris „${esc(t.raw)}”. Am socotit ${num(e.values[t.it.key].v)}.`)));
   if(D.totalCol>=0)D.items.forEach(it=>{
     const ns=D.events.map(e=>e.values[it.key]).filter(x=>x&&typeof x.v==="number");if(!ns.length)return;
@@ -776,13 +399,36 @@ const ck=(ev,it)=>`ev:${D.fileName}:${ev}:${it}`;
 const isChecked=(ev,it)=>DB?!!(shared[ev]&&shared[ev][it]):store.get(ck(ev,it),false)===true;
 const whoInfo=(ev,it)=>DB&&shared[ev]&&shared[ev][it]||null;
 function setLocal(ev,it,v){try{v?localStorage.setItem("cp-"+ck(ev,it),"true"):localStorage.removeItem("cp-"+ck(ev,it))}catch(e){}}
-function queueWrite(ev,fn){
+/* Ce s-a modificat pe acest telefon și serverul încă n-a confirmat.
+   Se aplică peste ce vine de la server, ca bifele să nu „dispară” cât timp așteaptă. */
+let SY={ops:{},seq:0,n:0,shown:false,okT:0};
+function syOp(key,op){op.seq=++SY.seq;(SY.ops[key]=SY.ops[key]||[]).push(op);SY.n++;syncUI();return op}
+function syDone(key,op){const L=SY.ops[key];if(!L)return;const i=L.indexOf(op);if(i<0)return;L.splice(i,1);if(!L.length)delete SY.ops[key];SY.n--;syncUI()}
+function syOverlayChecks(next){Object.keys(SY.ops).forEach(k=>{if(k.startsWith("r:"))return;SY.ops[k].forEach(o=>{if(o.t==="reset")next[k]={};else{next[k]=next[k]||{};if(o.val)next[k][o.it]=o.val;else delete next[k][o.it]}})})}
+function syOverlayRet(next){Object.keys(SY.ops).forEach(k=>{if(!k.startsWith("r:"))return;const ev=k.slice(2);SY.ops[k].forEach(o=>{const r=next[ev]=next[ev]||{items:{}};r.items=r.items||{};if(o.t==="ret")r.items[o.k]=o.v;else if(o.t==="note")r.note=o.txt;else if(o.t==="extra"){r.extra=r.extra||{};r.extra[o.k]=o.obj||null}})})}
+function syncUI(){
+  let b=document.getElementById("syncBar");
+  if(!b){b=document.createElement("div");b.id="syncBar";b.setAttribute("role","status");b.setAttribute("aria-live","polite");document.body.appendChild(b)}
+  const off=navigator.onLine===false,n=SY.n;
+  clearTimeout(SY.wait);
+  if(off){b.className="sy-off";b.innerHTML=`<b>Fără conexiune.</b> ${n?`${n} ${n===1?"modificare așteaptă":"modificări așteaptă"} să fie trimise. `:""}Se trimit singure când revine internetul. Nu închide și nu reîncărca aplicația până atunci.`;SY.shown=true;return}
+  if(n){
+    if(SY.shown){b.className="sy-wait";b.innerHTML=`${n} ${n===1?"modificare așteaptă":"modificări așteaptă"} confirmarea serverului…`;return}
+    SY.wait=setTimeout(()=>{SY.shown=true;syncUI()},2000);return}
+  if(SY.shown){SY.shown=false;b.className="sy-ok";b.textContent="Sincronizat ✓ Bifele au ajuns la echipă.";clearTimeout(SY.okT);SY.okT=setTimeout(()=>{if(!SY.n&&navigator.onLine!==false)b.className=""},2500);return}
+  if(b.className!=="sy-ok")b.className="";
+}
+window.addEventListener("online",syncUI);window.addEventListener("offline",syncUI);
+window.addEventListener("beforeunload",e=>{if(SY.n){e.preventDefault();e.returnValue=""}});
+function queueWrite(ev,fn,op){
+  if(op)syOp(ev,op);
   queues[ev]=(queues[ev]||Promise.resolve()).then(async()=>{
-    try{await fn()}catch(e){
+    try{await fn();if(op)syDone(ev,op)}catch(e){
       if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,700+Math.random()*800));try{await fn();return}catch(e2){e=e2}}
       if(e&&(e.code==="invalid_argument"||e.code==="not_granted")){canWrite=false;toast("Nu ai drept să bifezi pentru echipă.")}
       else if(e&&e.code==="quota_exceeded")toast("Spațiul pentru bife e plin. Anunță-l pe Paul.");
       else toast("Bifa nu s-a salvat. Încearcă din nou.");
+      if(op)syDone(ev,op);
       subscribe();
     }
   });
@@ -795,12 +441,12 @@ function setChecked(ev,it,v){
     const ref=colRef().doc(ev);
     if(sharedDocs.has(ev))await ref.update({items:{[it]:val}});
     else{const body={};Object.entries(shared[ev]).forEach(([k,x])=>{if(x)body[k]=x});await ref.set({items:body});sharedDocs.add(ev)}
-  });
+  },{t:"set",it,val});
 }
 function resetEvent(ev,keys){
   if(!DB){keys.forEach(k=>setLocal(ev,k,false));return}
   shared[ev]={};
-  queueWrite(ev,async()=>{await colRef().doc(ev).set({items:{}});sharedDocs.add(ev)});
+  queueWrite(ev,async()=>{await colRef().doc(ev).set({items:{}});sharedDocs.add(ev)},{t:"reset"});
 }
 async function resolveNames(){
   if(!UAPI)return;
@@ -819,10 +465,10 @@ function subscribe(){
   unsub=colRef().onSnapshot(snap=>{
     const next={},docs=new Set();
     snap.docs.forEach(d=>{if(d.exists){docs.add(d.id);next[d.id]=Object.assign({},(d.data()||{}).items||{})}});
-    shared=next;sharedDocs=docs;rerender();resolveNames();
+    syOverlayChecks(next);shared=next;sharedDocs=docs;rerender();resolveNames();
   },err=>{unsub=null;DB=null;toast("Bifele comune nu sunt disponibile acum. Se salvează doar pe acest dispozitiv.");rerender()});
 }
-function rerender(){if(!D)return;const a=document.activeElement;if(a&&a.matches&&a.matches("#evView .ev-rin, #evView .ev-rnote")){pendingRender=true;return}pendingRender=false;const y=window.scrollY;render();window.scrollTo(0,y)}
+function rerender(){if(!D)return;const a=document.activeElement;if(a&&a.matches&&a.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin")){pendingRender=true;return}pendingRender=false;const y=window.scrollY;render();window.scrollTo(0,y)}
 function whoText(x){
   if(!x)return"";
   const t=x.at?new Date(x.at):null;
@@ -845,7 +491,17 @@ function setReturn(ev,k,v){
   const r=returns[ev]=returns[ev]||{items:{}};r.items=r.items||{};r.items[k]=v;Object.assign(r,meta);
   queueWrite("r:"+ev,async()=>{const ref=retRef().doc(ev);
     if(returnDocs.has(ev))await ref.update({items:{[k]:v},by:meta.by,at:meta.at});
-    else{const items={};Object.entries(r.items).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});await ref.set({items,note:r.note||"",by:meta.by,at:meta.at});returnDocs.add(ev)}});
+    else{const items={};Object.entries(r.items).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});await ref.set({items,note:r.note||"",by:meta.by,at:meta.at});returnDocs.add(ev)}},{t:"ret",k,v});
+}
+function retExtra(ev){const x=retFor(ev).extra;const o={};if(x&&typeof x==="object")Object.entries(x).forEach(([k,v])=>{if(v&&typeof v==="object")o[k]=v});return o}
+function setExtra(ev,k,obj){
+  const meta={by:UID||"",at:new Date().toISOString()};
+  if(!DB){const r=retFor(ev);r.extra=r.extra||{};if(obj)r.extra[k]=obj;else delete r.extra[k];Object.assign(r,meta);retSaveLocal(ev,r);return}
+  const r=returns[ev]=returns[ev]||{items:{}};r.extra=r.extra||{};if(obj)r.extra[k]=obj;else delete r.extra[k];Object.assign(r,meta);
+  queueWrite("r:"+ev,async()=>{const ref=retRef().doc(ev);
+    if(returnDocs.has(ev))await ref.update({extra:{[k]:obj||null},by:meta.by,at:meta.at});
+    else{const items={};Object.entries(r.items||{}).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});const extra={};Object.entries(r.extra||{}).forEach(([a,b])=>{if(b)extra[a]=b});
+      await ref.set({items,note:r.note||"",extra,by:meta.by,at:meta.at});returnDocs.add(ev)}},{t:"extra",k,obj});
 }
 function setRetNote(ev,txt){
   const meta={by:UID||"",at:new Date().toISOString()};
@@ -853,7 +509,7 @@ function setRetNote(ev,txt){
   const r=returns[ev]=returns[ev]||{items:{}};r.note=txt;Object.assign(r,meta);
   queueWrite("r:"+ev,async()=>{const ref=retRef().doc(ev);
     if(returnDocs.has(ev))await ref.update({note:txt,by:meta.by,at:meta.at});
-    else{const items={};Object.entries(r.items||{}).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});await ref.set({items,note:txt,by:meta.by,at:meta.at});returnDocs.add(ev)}});
+    else{const items={};Object.entries(r.items||{}).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});await ref.set({items,note:txt,by:meta.by,at:meta.at});returnDocs.add(ev)}},{t:"note",txt});
 }
 function subscribeRetur(){
   if(!DB||!D)return;
@@ -862,8 +518,8 @@ function subscribeRetur(){
   returns={};returnDocs=new Set();dsSubR=dsKey();
   unsubR=retRef().onSnapshot(snap=>{
     const next={},docs=new Set();
-    snap.docs.forEach(d=>{if(d.exists){docs.add(d.id);const x=d.data()||{};next[d.id]={items:Object.assign({},x.items||{}),note:x.note||"",by:x.by||"",at:x.at||""}}});
-    returns=next;returnDocs=docs;rerender();resolveNames();
+    snap.docs.forEach(d=>{if(d.exists){docs.add(d.id);const x=d.data()||{};next[d.id]={items:Object.assign({},x.items||{}),extra:Object.assign({},x.extra||{}),note:x.note||"",by:x.by||"",at:x.at||""}}});
+    syOverlayRet(next);returns=next;returnDocs=docs;rerender();resolveNames();
   },err=>{unsubR=null;toast("Returul comun nu e disponibil acum.")});
 }
 function lastEdit(x){
@@ -890,6 +546,7 @@ function viewRetur(e){
   let h=`<div class="ev-progress"><div class="ev-pbar"><i id="evRetBar" style="width:${all.length?filled/all.length*100:0}%"></i></div><span class="ev-ptext" id="evRetCount">Retur notat la ${filled} din ${all.length}</span></div>
     <p class="ev-mode">Scrie cât s-a întors din fiecare articol. Consumul se calculează singur: trimis minus retur. Lasă gol ce nu ați numărat. ${esc(lastEdit(r))}</p>`;
   if(ro)h+=`<p class="ev-mode">Poți vedea returul, dar nu îl poți modifica.</p>`;
+  if(filled)h+=retIssuesHTML(e,false).replace(/<div class="cx-btns">[\s\S]*?<\/div><\/div>$/,"</div>");
   G.forEach(g=>{
     h+=`<h2 class="ev-h2">${g.name}</h2><div class="ev-list">`;
     g.rows.forEach(({it,x})=>{
@@ -901,7 +558,27 @@ function viewRetur(e){
     h+=`</div>`;
   });
   if(!G.length)h+=`<div class="ev-ok">La acest eveniment nu sunt cantități de marfă de returnat.</div>`;
+  h+=extraHTML(e,ro);
   h+=`<h2 class="ev-h2">Observații</h2><textarea class="ev-rnote" id="evRetNote" rows="3" placeholder="Spargeri, lipsuri, sticle deschise, orice altceva" ${ro?"disabled":""}>${esc(r.note||"")}</textarea>`;
+  return h;
+}
+/* Luat în plus: articole fără cantitate trimisă în fișă */
+const XADD={};
+function extraCand(e){return D.items.filter(it=>QTY_CATS.includes(it.cat)&&!(e.values[it.key]&&typeof e.values[it.key].v==="number"&&e.values[it.key].v>0))}
+function extraHTML(e,ro){
+  const C=extraCand(e);if(!C.length)return "";
+  const X=retExtra(e.id),add=XADD[e.id]=XADD[e.id]||[],keys=[...new Set([...Object.keys(X),...add])].filter(k=>C.some(it=>it.key===k));
+  const lab=k=>(C.find(it=>it.key===k)||{}).label||k,nv=v=>typeof v==="number"?num(v):"";
+  let h=`<h2 class="ev-h2">Luat în plus <span class="cnt">fără cantitate în fișă</span></h2>
+    <p class="ev-mode">Dacă ați luat la eveniment ceva ce nu era trecut în fișă, adaugă-l aici: cât s-a luat și cât s-a întors. Consumul = luat minus întors. Intră în Excelul de consum și în stoc.</p>`;
+  if(keys.length)h+=`<div class="ev-list">`+keys.map(k=>{const x=X[k]||{},over=typeof x.luat==="number"&&typeof x.retur==="number"&&x.retur>x.luat;
+    return `<div class="ev-ret ev-xrow ${x.luat!=null?"has":""} ${over?"over":""}" data-xk="${esc(k)}"><div class="lbl">${esc(lab(k))}<small>fără cantitate trimisă</small>${over?`<small class="warn">Întors mai mult decât s-a luat</small>`:""}</div>
+      <label class="xf"><small>luat</small><input class="ev-xin" data-f="luat" type="text" inputmode="decimal" autocomplete="off" value="${nv(x.luat)}" aria-label="Luat ${esc(lab(k))}" ${ro?"disabled":""}></label>
+      <label class="xf"><small>întors</small><input class="ev-xin" data-f="retur" type="text" inputmode="decimal" autocomplete="off" value="${nv(x.retur)}" aria-label="Întors ${esc(lab(k))}" ${ro?"disabled":""}></label>
+      <div class="cons">${typeof x.luat==="number"?consHTML(x.luat,typeof x.retur==="number"?x.retur:0):`<small>Consum</small><b>—</b>`}</div>
+      ${ro?"":`<button class="ev-xdel" data-xdel="${esc(k)}" aria-label="Scoate ${esc(lab(k))}">✕</button>`}</div>`}).join("")+`</div>`;
+  if(!ro){const left=C.filter(it=>!keys.includes(it.key));
+    if(left.length)h+=`<select class="ev-xadd" aria-label="Adaugă articol luat în plus"><option value="">+ Adaugă un articol luat în plus…</option>${CATS.filter(c=>QTY_CATS.includes(c.id)).map(c=>{const L=left.filter(it=>it.cat===c.id);return L.length?`<optgroup label="${esc(c.name)}">${L.map(it=>`<option value="${esc(it.key)}">${esc(it.label)}</option>`).join("")}</optgroup>`:""}).join("")}</select>`}
   return h;
 }
 function pagerHTML(prev,next){
@@ -912,24 +589,24 @@ function viewConsum(){
   D.events.forEach(e=>{const {all,filled}=retStats(e);
     h+=`<button class="ev-trow" data-rr="${e.id}" style="--c:var(${e.c})"><div class="ev-time ${e.time?"":"none"}">${esc(e.time||"—")}</div><div class="ev-bar"></div>
       <div><div class="ev-name">${esc(e.name)}</div><div class="ev-meta">${e.persons?esc(e.persons)+" persoane, ":""}retur notat la ${filled} din ${all.length}</div>
-      ${!filled&&all.length?`<span class="ev-flag">retur nenotat</span>`:""}${retFor(e.id).note?`<div class="ev-meta">Observații: ${esc(retFor(e.id).note)}</div>`:""}</div></button>`});
+      ${!filled&&all.length?`<span class="ev-flag">retur nenotat</span>`:""}${(()=>{if(!filled)return "";const I=retIssues(e);return (I.over.length?`<span class="ev-flag">${I.over.length} cu retur mai mare decât trimis</span> `:"")+(I.miss.length?`<span class="ev-flag">${I.miss.length} fără retur</span>`:"")})()}${retFor(e.id).note?`<div class="ev-meta">Observații: ${esc(retFor(e.id).note)}</div>`:""}</div></button>`});
   h+=`</div>`;
   let any=false;
   CATS.filter(c=>QTY_CATS.includes(c.id)).forEach(c=>{
     let rows="";
     D.items.filter(it=>it.cat===c.id).forEach(it=>{
-      const parts=D.events.map(e=>{const x=e.values[it.key];if(!x||typeof x.v!=="number"||!(x.v>0))return null;const rv=retVal(e.id,it.key);return rv==null?null:{e,sent:x.v,cons:x.v-rv}}).filter(Boolean);
+      const parts=D.events.map(e=>{const x=e.values[it.key];if(!x||typeof x.v!=="number"||!(x.v>0)){const xe=retExtra(e.id)[it.key];return xe&&typeof xe.luat==="number"&&xe.luat>0?{e,sent:xe.luat,cons:Math.max(0,xe.luat-(typeof xe.retur==="number"?xe.retur:0)),plus:true}:null}const rv=retVal(e.id,it.key);return rv==null?null:{e,sent:x.v,cons:x.v-rv}}).filter(Boolean);
       if(!parts.length)return;any=true;
       const tot=parts.reduce((s,p)=>s+p.cons,0),sent=parts.reduce((s,p)=>s+p.sent,0),pos=parts.filter(p=>p.cons>0),pt=pos.reduce((s,p)=>s+p.cons,0);
       rows+=`<div class="ev-trow2"><div>${esc(it.label)}<div class="ev-bd">${sent?Math.round(tot/sent*100)+"% din ce s-a trimis":""}</div></div><div class="n">${num(tot)}</div>
         ${pt>0?`<div class="ev-stack">${pos.map(p=>`<span style="--c:var(${p.e.c});width:${p.cons/pt*100}%" title="${esc(p.e.name)}: ${num(p.cons)}"></span>`).join("")}</div>`:""}
-        <div class="ev-bd">${parts.map(p=>`${esc(p.e.name)} ${num(p.cons)} din ${num(p.sent)}`).join(", ")}</div></div>`;
+        <div class="ev-bd">${parts.map(p=>`${esc(p.e.name)} ${num(p.cons)} din ${num(p.sent)}${p.plus?" (luat în plus)":""}`).join(", ")}</div></div>`;
     });
     if(rows)h+=`<h2 class="ev-h2">${c.name}</h2><div class="ev-list">${rows}</div>`;
   });
   if(!any)h+=`<h2 class="ev-h2">Consum</h2><div class="ev-ok">Nu s-a notat încă niciun retur. Deschide un eveniment și alege „Retur și consum”.</div>`;
   else h=`<p class="ev-mode" style="margin:0 0 12px">Consumul apare doar la articolele la care s-a notat returul.</p>`+h;
-  return h;
+  return h+cxButtons();
 }
 function updateRetRow(inp,v){
   const row=inp.closest(".ev-ret"),sent=parseFloat(inp.dataset.sent);
@@ -943,16 +620,17 @@ function parseRet(s){s=String(s).trim().replace(",",".");if(s==="")return null;c
 
 function heading(){
   const h=document.querySelector("h1");if(!h)return;
-  h.innerHTML=store.get("tab","retete")==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
+  const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=`Stoc<span class="yr">depozit</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=`Săptămâna<span class="yr">pașii până la eveniment</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
+  h.innerHTML=tb==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
 }
 function loadData(){
   try{D=parseAOA(EVD.aoa,EVD.fileName)}catch(e){D=null}
   CHECKS=D?buildChecks(D):[];
   if(D){
     const pers=D.events.reduce((s,e)=>s+(typeof e.persons==="number"?e.persons:0),0);
-    $("#evSub").textContent=`${D.title.day?D.title.day+", ":""}${D.events.length} ${D.events.length===1?"eveniment":"evenimente"}${pers?`, ${pers} persoane în total`:""}`;
+    $("#evSub").textContent=`${D.days.length>1?(()=>{const ds=D.events.map(e=>e.date).filter(Boolean).sort((a,b)=>a-b),a=ds[0],b=ds[ds.length-1];return `${DAYS[a.getDay()]} ${a.getDate()}${a.getMonth()!==b.getMonth()?" "+MONTHS[a.getMonth()]:""} – ${DAYS[b.getDay()]} ${b.getDate()} ${MONTHS[b.getMonth()]}, `})():D.days.length===1&&D.hasDate?dLong(D.events.find(e=>e.date).date)+", ":D.title.day?D.title.day+", ":""}${D.events.length} ${D.events.length===1?"eveniment":"evenimente"}${pers?`, ${pers} persoane în total`:""}`;
     $("#evFile").textContent=D.fileName;
-    if(route!=="ziua"&&route!=="total"&&route!=="consum"&&!D.events.some(e=>e.id===route))route="ziua";
+    if(!["ziua","total","consum","preturi","nou","arh","prep","cal","nec"].includes(route)&&!D.events.some(e=>e.id===route))route="ziua";
     subscribe();
   }else{$("#evSub").textContent="Niciun eveniment încărcat";$("#evFile").textContent=""}
   heading();
@@ -962,25 +640,29 @@ function go(r){route=r;store.set("evroute",r);render();const t=$("#evTabs");if(t
 
 function renderTabs(){
   let h=`<button class="ev-tab" data-r="ziua" aria-current="${route==="ziua"}">Ziua</button>`;
-  D.events.forEach(e=>{h+=`<button class="ev-tab" data-r="${e.id}" style="--c:var(${e.c})" aria-current="${route===e.id}"><span class="dot"></span>${esc(e.name)}${e.time?` <small>${esc(e.time)}</small>`:""}</button>`});
+  D.events.forEach(e=>{h+=`<button class="ev-tab" data-r="${e.id}" style="--c:var(${e.c})" aria-current="${route===e.id}"><span class="dot"></span>${esc(e.name)}${(D.days.length>1&&e.date)||e.time?` <small>${D.days.length>1&&e.date?esc(dShort(e.date))+(e.time?" · ":""):""}${e.time?esc(e.time):""}</small>`:""}</button>`});
   h+=`<button class="ev-tab" data-r="total" aria-current="${route==="total"}">Total marfă</button>`;
-  h+=`<button class="ev-tab" data-r="consum" aria-current="${route==="consum"}">Consum</button>`;
+  h+=`<button class="ev-tab" data-r="consum" aria-current="${route==="consum"}">Consum</button><button class="ev-tab" data-r="prep" aria-current="${route==="prep"}">Preparare</button>`;
   $("#evTabs").innerHTML=h;
   const cur=$("#evTabs [aria-current=\"true\"]");if(cur)$("#evTabs").scrollLeft=cur.offsetLeft-$("#evTabs").clientWidth/2+cur.clientWidth/2;
 }
 function viewZiua(){
-  const s=[...D.events].sort((a,b)=>{const x=a.time||"99",y=b.time||"99";return x<y?-1:x>y?1:0});
-  let h=`<div class="ev-timeline">`;
+  const pend=window.__qr&&window.__qr.pendHTML?window.__qr.pendHTML():"";
+  const s=[...D.events].sort((a,b)=>{const x=(dKey(a.date)||"9999")+(a.time||"99"),y=(dKey(b.date)||"9999")+(b.time||"99");return x<y?-1:x>y?1:0});
+  const multi=D.days.length>1;let h=pend,lastDay=null;
+  if(!multi)h+=`<div class="ev-timeline">`;
   s.forEach(e=>{
+    if(multi&&dKey(e.date)!==lastDay){if(lastDay!==null)h+=`</div>`;lastDay=dKey(e.date);h+=`<h2 class="ev-h2 ev-day">${esc(e.date?dLong(e.date):"Fără dată")}</h2><div class="ev-timeline">`}
     const miss=[];if(!e.time)miss.push("fără oră");if(!e.persons)miss.push("fără nr. persoane");
     const meta=[e.persons?e.persons+" persoane":"",e.team.join(", "),e.transport].filter(Boolean).map(esc).join(", ");
     const dn=D.items.filter(it=>isChecked(e.id,it.key)).length;
     h+=`<button class="ev-trow" data-r="${e.id}" style="--c:var(${e.c})"><div class="ev-time ${e.time?"":"none"}">${esc(e.time||"oră necunoscută")}</div><div class="ev-bar"></div>
       <div><div class="ev-name">${esc(e.name)}</div><div class="ev-meta">${meta}</div>${miss.length?`<span class="ev-flag">${miss.join(", ")}</span>`:""}${dn?`<div class="ev-meta"><b>${dn} din ${D.items.length} bifate</b></div>`:""}${(()=>{const st=retStats(e);return st.filled?`<div class="ev-meta">Retur notat la ${st.filled} din ${st.all.length}</div>`:""})()}</div></button>`;
   });
-  h+=`</div><h2 class="ev-h2">De verificat</h2>`;
+  h+=`</div><p class="edit-only" style="margin:12px 0 0"><button class="btn" type="button" data-qrall="1">🔳 QR-urile pentru bar, toate evenimentele (PDF)</button></p><h2 class="ev-h2">De verificat</h2>`;
   h+=CHECKS.length?`<div class="ev-checks"><ul>${CHECKS.map(c=>`<li>${c}</li>`).join("")}</ul></div>`:`<div class="ev-ok">Nu am găsit nimic de verificat.</div>`;
-  h+=`<p class="ev-help">Pentru alt weekend apasă „Încarcă alt Excel”. Păstrează aceeași structură: evenimentele pe primul rând, începând cu coloana B, și articolele pe rânduri în coloana A. Dacă numești fișierul ca „3_octombrie_2026”, data apare automat sus.</p>`;
+  h+=`<p class="ev-help ro-only">Evenimentele pentru alt weekend le încarcă Paul. Ce vezi aici se actualizează singur când apare săptămâna nouă.</p>`;
+  h+=`<p class="ev-help edit-only">Pentru alt weekend apasă „Încarcă alt Excel”. Păstrează aceeași structură: evenimentele pe primul rând, începând cu coloana B, și articolele pe rânduri în coloana A. Dacă numești fișierul ca „3_octombrie_2026”, data apare automat sus.</p>`;
   return h;
 }
 function groups(e){
@@ -995,18 +677,18 @@ function viewEvent(e){
   const menuRecs=(e.menu||[]).map(m=>({m,r:R.find(r=>norm(r.name)===norm(m)||norm(r.id)===norm(m))}));
   const fact=(k,v,miss)=>`<div class="ev-fact"><div class="k">${k}</div><div class="v ${v?"":"missing"}">${v?esc(v):miss}</div></div>`;
   let h=`<div style="--c:var(${e.c})"><section class="ev-hero"><h2>${esc(e.name)}</h2><div class="ev-facts">
-    ${fact("Începe la",e.time,"Ora lipsește")}${fact("Persoane",e.persons,"Lipsește")}${fact("Transport",e.transport,"Lipsește")}
+    ${D.hasDate||D.days.length?fact("Data",e.date?dLong(e.date):"",e.dateRaw?"Data neclară: "+esc(e.dateRaw):"Data lipsește"):""}${fact("Începe la",e.time,"Ora lipsește")}${fact("Persoane",e.persons,"Lipsește")}${fact("Transport",e.transport,"Lipsește")}
     <div class="ev-fact"><div class="k">Echipa</div>${e.team.length?`<div class="ev-team">${e.team.map(n=>`<span class="ev-chip">${esc(n)}</span>`).join("")}</div>`:`<div class="v missing">Lipsește</div>`}</div></div>
     ${menuRecs.length?`<div class="ev-note ev-menu"><div class="k">Meniul serii · ${menuRecs.length} cocktailuri</div><p>${menuRecs.map(x=>x.r?`<button class="ev-rec" data-rec="${esc(x.r.id)}">${esc(x.r.name)}</button>`:`<span class="ev-chip">${esc(x.m)}</span>`).join(" ")}</p></div>`:""}
     ${e.notes.length?`<div class="ev-note"><div class="k">Mențiuni speciale</div>${e.notes.map(n=>`<p>${esc(n)}</p>`).join("")}${noteRecs.map(r=>`<button class="ev-rec" data-rec="${esc(r.id)}">Rețetă ${esc(r.name)}</button> `).join("")}</div>`:""}
     ${noMasa?`<div class="ev-note"><div class="k">Atenție</div><p>Fără masă</p></div>`:""}</section>`;
-  h+=segHTML();
-  if(evMode==="retur"){h+=viewRetur(e)+pagerHTML(prev,next)+"</div>";return h}
+  h+=enEditBtn(e)+segHTML();
+  if(evMode==="retur"){h+=viewRetur(e)+(cxAdmin()?`<p style="margin:18px 0 0"><button class="btn primary" data-cx="${e.id}">Descarcă Excel consumație</button></p>`:"")+pagerHTML(prev,next)+"</div>";return h}
   h+=`<div class="ev-progress"><div class="ev-pbar"><i style="width:${all.length?done/all.length*100:0}%"></i></div><span class="ev-ptext">${done} din ${all.length} bifate</span>${DB&&canWrite===false?"":`<button class="ev-link" id="evReset">Debifează tot</button>`}</div>
     <p class="ev-mode">${DB?(canWrite===false?"Vezi bifele echipei, dar nu poți bifa.":"Bifele se văd la toată echipa, în timp real."):"Bifele se salvează doar pe acest dispozitiv."}</p>`;
   G.forEach(g=>{
-    const gf=g.rows.filter(r=>!r.blank).length;
-    h+=`<h2 class="ev-h2">${g.name} <span class="cnt">${gf?gf+" completate din "+g.rows.length:"nimic completat"}</span></h2><div class="ev-list">`;
+    const gf=g.rows.filter(r=>isChecked(e.id,r.k)).length,gn=g.rows.length;
+    h+=`<h2 class="ev-h2">${g.name} <span class="cnt ${gf===gn?"all":""}">${gf===gn?"toate bifate ✓":gf?gf+" din "+gn+" bifate":"nimic bifat din "+gn}</span></h2><div class="ev-list">`;
     g.rows.forEach(r=>{const c=isChecked(e.id,r.k),w=c?whoText(whoInfo(e.id,r.k)):"";
       h+=`<div class="ev-item ${c?"done":""} ${r.blank?"blank":""}"><label><input type="checkbox" data-k="${r.k}" ${c?"checked":""} ${DB&&canWrite===false?"disabled":""}><span class="lbl">${esc(r.label)}${r.sub?`<small>${esc(r.sub)}</small>`:""}${w?`<small class="who">${esc(w)}</small>`:""}</span></label>
         ${r.rec?`<button class="ev-rec" data-rec="${esc(r.rec.id)}">Rețetă</button>`:""}<span class="qv ${r.txt?"txt":""}">${esc(r.q)}</span></div>`});
@@ -1030,16 +712,27 @@ function viewTotal(){
     h+=`</div>`;
   });
   return h;
-}
+}/*@include cons.js*//*@include evnou.js*/
 function render(){
-  const v=$("#evView");
+  const v=$("#evView");if(window.__disp)setTimeout(window.__disp.banner);
+  if(EN&&route==="nou"){$("#evTabs").innerHTML="";v.innerHTML=viewNou();return}
+  if(route==="nec"){if(!NC){ncOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewNec();return}
+  if(route==="cal"){if(!CI)CI={wk:0,list:null,msg:"",busy:false,target:null};$("#evTabs").innerHTML="";v.innerHTML=viewCal();return}
+  if(route==="arh"){if(!ARH){ARH={list:null,msg:"",busy:""};arhOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewArh();return}
   if(!D){$("#evTabs").innerHTML="";v.innerHTML=`<div class="ev-ok">Încarcă Excelul cu evenimentele ca să apară aici.</div>`;return}
   renderTabs();
   const e=D.events.find(x=>x.id===route);
-  v.innerHTML=e?viewEvent(e):route==="total"?viewTotal():route==="consum"?viewConsum():viewZiua();
+  v.innerHTML=e?viewEvent(e):route==="total"?viewTotal():route==="consum"?viewConsum():route==="prep"?viewPrep():route==="preturi"?viewPreturi():viewZiua();
 }
 $("#evTabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-r]");if(b)go(b.dataset.r)});
 $("#evView").addEventListener("click",ev=>{
+  if(NC&&route==="nec"&&ev.target.closest("[data-nca],[data-nco]")){ncClick(ev.target);return}
+  if(ciClick(ev.target))return;
+  if(enClick(ev.target))return;
+  if(arhClick(ev.target))return;
+  if(ev.target.closest("[data-prep]")){prepClick(ev.target);return}
+  const ed=ev.target.closest("[data-enedit]");if(ed){enFromEvent(ed.dataset.enedit);return}
+  if(cxClick(ev.target))return;
   const rec=ev.target.closest("[data-rec]");if(rec){openRecipe(rec.dataset.rec,rec);return}
   const md=ev.target.closest("[data-mode]");if(md){evMode=md.dataset.mode;store.set("evmode",evMode);rerender();return}
   const rr=ev.target.closest("[data-rr]");if(rr){evMode="retur";store.set("evmode",evMode);go(rr.dataset.rr);return}
@@ -1048,16 +741,20 @@ $("#evView").addEventListener("click",ev=>{
     if(DB&&!b.dataset.armed){b.dataset.armed="1";b.textContent="Apasă din nou: debifează pentru toată echipa";setTimeout(()=>{if(document.contains(b)){delete b.dataset.armed;b.textContent="Debifează tot"}},4000);return}
     resetEvent(e.id,groups(e).flatMap(g=>g.rows).map(r=>r.k));rerender()}
 });
+$("#evView").addEventListener("click",ev=>{const x=ev.target.closest("[data-xdel]");if(!x)return;const k=x.dataset.xdel;
+  if(!x.dataset.armed){x.dataset.armed="1";x.textContent="Sigur?";setTimeout(()=>{if(document.contains(x)){delete x.dataset.armed;x.textContent="✕"}},3000);return}
+  if(XADD[route])XADD[route]=XADD[route].filter(y=>y!==k);setExtra(route,k,null);rerender()});
 $("#evView").addEventListener("input",ev=>{
   const t=ev.target;if(!t.matches(".ev-rin"))return;
   const v=parseRet(t.value);updateRetRow(t,Number.isNaN(v)?null:v);
 });
 $("#evView").addEventListener("focusout",ev=>{
   if(!pendingRender)return;
-  const nx=ev.relatedTarget;if(nx&&nx.matches&&nx.matches("#evView .ev-rin, #evView .ev-rnote"))return;
+  const nx=ev.relatedTarget;if(nx&&nx.matches&&nx.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin"))return;
   setTimeout(()=>{if(pendingRender)rerender()},0);
 });
 $("#evView").addEventListener("change",ev=>{
+  cxEditChange(ev.target);
   const t=ev.target;
   if(t.matches(".ev-rin")){
     const v=parseRet(t.value);
@@ -1068,12 +765,24 @@ $("#evView").addEventListener("change",ev=>{
     return;
   }
   if(t.id==="evRetNote"){setRetNote(route,t.value.trim());return}
+  if(t.matches(".ev-xadd")){const k=t.value;if(k){const a=XADD[route]=XADD[route]||[];if(!a.includes(k))a.push(k);rerender();const i=document.querySelector(`[data-xk="${CSS.escape(k)}"] .ev-xin`);if(i)i.focus()}return}
+  if(t.matches(".ev-xin")){const row=t.closest("[data-xk]"),k=row.dataset.xk,ins=row.querySelectorAll(".ev-xin"),vals={};let bad=false;
+    ins.forEach(i=>{const v=parseRet(i.value);if(Number.isNaN(v)){bad=true;i.value=""}else{vals[i.dataset.f]=v;i.value=v==null?"":num(v)}});
+    if(bad)toast("Scrie un număr, de exemplu 2 sau 0,5.");
+    if(vals.luat==null&&vals.retur!=null)toast("Scrie și cât s-a luat, altfel nu se poate calcula consumul.");
+    setExtra(route,k,vals.luat==null&&vals.retur==null?null:{luat:vals.luat,retur:vals.retur});
+    const l=vals.luat,r=vals.retur;row.querySelector(".cons").innerHTML=typeof l==="number"?consHTML(l,typeof r==="number"?r:0):`<small>Consum</small><b>—</b>`;
+    row.classList.toggle("has",l!=null);row.classList.toggle("over",typeof l==="number"&&typeof r==="number"&&r>l);return}
   const cb=t;if(!cb.matches("input[type=checkbox][data-k]"))return;
   setChecked(route,cb.dataset.k,cb.checked);rerender();
 });
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",heading));
 
 $("#evUpload").onclick=()=>$("#evInput").click();
+$("#evNou").onclick=()=>enStart({});
+$("#evArh").onclick=()=>arhOpen();
+$("#evCal").onclick=()=>ciOpen(0);
+$("#evNec").onclick=()=>ncOpen();
 $("#evInput").onchange=async ev=>{
   const f=ev.target.files[0];ev.target.value="";if(!f)return;
   try{if(window.needXLSX)await window.needXLSX()}catch(e){}
@@ -1094,7 +803,7 @@ $("#evInput").onchange=async ev=>{
   const t=parseTitle(f.name).big;
   if(!a||readOnly){applyLocal(`Evenimentele pentru ${t} sunt încărcate doar în acest browser.`);btn.disabled=false;btn.textContent=label;return}
   store.set("evroute","ziua");sess.set("open","");sess.set("okmsg",`Evenimentele pentru ${t} sunt încărcate pentru toată echipa.`);
-  try{await a.publish(buildHTML(R,next));EVD=next;route="ziua";loadData();render()}
+  try{await a.publish(buildHTML(R,next));EVD=next;route="ziua";loadData();render();if(window.__stocIesire)window.__stocIesire(next);if(window.__stocRefresh)window.__stocRefresh()}
   catch(e){
     sess.set("open",null);sess.set("okmsg",null);
     const code=e&&e.code;
@@ -1107,6 +816,7 @@ $("#evInput").onchange=async ev=>{
 
 artReady.then(a=>{if(!a){const l=store.get("events",null);if(l&&l.aoa){EVD=l;loadData();render()}}});
 window.__evRefresh=()=>{if(D)render()};
+window.__cp={norm,KNOWN,CATS,QTY_CATS,parseAOA,evd:()=>EVD};
 (async()=>{
   try{
     if(!window.claude||!window.claude.use)return;
@@ -1119,11 +829,15 @@ window.__evRefresh=()=>{if(D)render()};
 loadData();render();
 })();
 
-
+/*@include stoc.js*//*@include contracte.js*//*@include oferte.js*/
+/*@include qr.js*/
+/*@include raport.js*/
+/*@include disp.js*/
+/*@include meniu.js*/
+/*@include bani.js*/
+/*@include sapt.js*/
+/*@include rezumat.js*/
 /* After a save reloads the page, reopen what was being edited */
 {const id=sess.get("open"),msg=sess.get("okmsg");sess.set("open",null);sess.set("okmsg",null);
  if(msg){toast(msg);if(id)openRecipe(id)}}
 })();
-</script>
-</body>
-</html>

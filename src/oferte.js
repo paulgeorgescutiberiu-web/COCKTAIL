@@ -106,5 +106,5 @@ V.addEventListener("click",async e=>{
 let started=false;
 function start(){if(started)return;started=true;load()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="oferte")start()}));
-if(store.get("tab","retete")==="oferte")start();
+if(store.get("tab","evenimente")==="oferte")start();
 })();
