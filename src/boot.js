@@ -162,8 +162,34 @@ const foot=document.querySelector("footer");
 if(foot){
   const w=document.createElement("div");w.className="fb-who";
   w.innerHTML=`Ești <b>${escH(NAME)}</b>${isAdmin?" (administrator)":""} · <button type="button" id="fbRename">Schimbă numele</button> · `+
-    (isAdmin?`<button type="button" id="fbOut">Ieși din administrare</button>`:`<button type="button" id="fbIn">Intră ca administrator</button>`);
+    (isAdmin?`<button type="button" id="fbOut">Ieși din administrare</button>`:`<button type="button" id="fbIn">Intră ca administrator</button>`)+
+    (isAdmin?` · <button type="button" id="fbGhid">Unde găsesc…?</button>`:"");
   foot.appendChild(w);
+  /* Ghidul „Unde găsesc…?”: unde sunt funcțiile mai ascunse (doar pentru administrator) */
+  const G=w.querySelector("#fbGhid");
+  if(G)G.onclick=()=>{
+    const R=[["Înregistrarea unei întâlniri cu clientul (transcriere + rezumat)","Contracte → pe cardul contractului: 🎙️ Înregistrare"],
+      ["Notițele de la discuțiile cu clientul","Contracte → Mai mult → Notițe"],
+      ["Contract cu preț negociat","Contracte → Contract nou → Tipul ofertei: Tarif negociat"],
+      ["Meniul serii pentru un eveniment (îl văd barmanii și apare pe QR)","Evenimente → deschizi evenimentul → Modifică fișa → Meniul serii"],
+      ["Un eveniment cu mai multe baruri","Evenimente → evenimentul → Împarte în baruri"],
+      ["Copiezi marfa de la un eveniment la altul","Evenimente → evenimentul → Copiază fișa la…"],
+      ["Evenimente din calendarul Google în fișă","Evenimente → Preia din calendar"],
+      ["Pașii săptămânii (bife, Metro, chat „Spune-mi ce ai făcut”)","tabul Săptămâna; separat pe telefon: Săptămâna → „deschide doar Săptămâna” → Add to Home screen"],
+      ["Comanda la furnizor","Stoc → numărătoarea → Copiază comanda / Excel"],
+      ["QR-ul unui bar și toate QR-urile zilei","Evenimente → evenimentul → QR pentru bar; jos în ziua evenimentelor: PDF cu toate"],
+      ["Cereri de ofertă de pe site și de la QR","Contracte → caseta „Cereri de ofertă”, sus"],
+      ["Linkul de recenzie Google, datele firmei, semnătura","Contracte → Datele firmei"],
+      ["Postări Instagram + Facebook programate","tabul Postare → Programează"],
+      ["Backup-ul datelor","Contracte → Backup în Google Drive (apare o dată pe săptămână)"]];
+    let o=document.getElementById("ghidBox");if(o){o.remove();return}
+    o=document.createElement("div");o.id="ghidBox";o.setAttribute("role","dialog");o.setAttribute("aria-label","Unde găsesc");
+    o.style.cssText="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";
+    o.innerHTML=`<div style="background:var(--card,#fff);color:var(--ink,#111);width:min(560px,100%);max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:1.15rem">Unde găsesc…?</b><button type="button" class="btn" id="ghidX">Închide</button></div>
+      ${R.map(([a,b])=>`<p style="margin:12px 0 0"><b>${escH(a)}</b><br><span style="color:var(--muted,#666)">${escH(b)}</span></p>`).join("")}</div>`;
+    o.addEventListener("click",e=>{if(e.target===o||e.target.id==="ghidX")o.remove()});
+    document.body.appendChild(o)};
   w.querySelector("#fbRename").onclick=()=>{const v=prompt("Numele tău:",NAME);if(v&&v.trim()){ls.set("cp-name",v.trim());fs.doc(`${base}/oameni/${UID}`).set({name:v.trim()}).finally(()=>location.reload())}};
   const bIn=w.querySelector("#fbIn"),bOut=w.querySelector("#fbOut");
   if(bIn)bIn.onclick=async()=>{

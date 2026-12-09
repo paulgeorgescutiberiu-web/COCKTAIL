@@ -46,6 +46,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resp'])
         && request.resource.data.resp.size() < 15
         && (!('sig' in request.resource.data.resp) || request.resource.data.resp.sig.size() < 300000)
+        && (!('obs' in request.resource.data.resp) || (request.resource.data.resp.obs is string && request.resource.data.resp.obs.size() <= 1000))
+        && (!('nume' in request.resource.data.resp) || (request.resource.data.resp.nume is string && request.resource.data.resp.nume.size() <= 120))
+        && (!('ua' in request.resource.data.resp) || request.resource.data.resp.ua.size() <= 200)
+        && (!('menu' in request.resource.data.resp) || request.resource.data.resp.menu.size() <= 40)
+        && (!('menuIds' in request.resource.data.resp) || request.resource.data.resp.menuIds.size() <= 40)
+        && (!('det' in request.resource.data.resp) || request.resource.data.resp.det.size() <= 60)
         && (!('resp' in resource.data) || !('signedAt' in resource.data.resp)
             || (request.resource.data.resp.signedAt == resource.data.resp.signedAt
                 && request.resource.data.resp.sig == resource.data.resp.sig
@@ -93,8 +99,13 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(['nume', 'tel', 'data', 'inv', 'loc', 'msg', 'ev', 'evn', 'at'])
         && request.resource.data.nume is string && request.resource.data.nume.size() > 0 && request.resource.data.nume.size() <= 60
         && request.resource.data.tel is string && request.resource.data.tel.size() >= 9 && request.resource.data.tel.size() <= 20
-        && request.resource.data.msg.size() <= 500 && request.resource.data.loc.size() <= 80
-        && request.resource.data.ev.size() <= 40 && request.resource.data.evn.size() <= 60;
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 500
+        && request.resource.data.loc is string && request.resource.data.loc.size() <= 80
+        && request.resource.data.data is string && request.resource.data.data.size() <= 10
+        && request.resource.data.inv is string && request.resource.data.inv.size() <= 6
+        && request.resource.data.at is string && request.resource.data.at.size() <= 30
+        && request.resource.data.ev is string && request.resource.data.ev.size() <= 40
+        && request.resource.data.evn is string && request.resource.data.evn.size() <= 60;
     }
   }
 }

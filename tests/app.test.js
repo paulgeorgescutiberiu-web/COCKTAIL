@@ -596,3 +596,12 @@ test("Fișa: dacă a fost salvată între timp pe alt dispozitiv, nu scriu peste
   const t = errors.filter(e => !/conflict/.test(e)); assert.deepEqual(t, []);
   if (await page.$('[data-enact="cancel"]')) await page.click('[data-enact="cancel"]');
 });
+
+test("Ghidul „Unde găsesc…?” se deschide din subsol pentru administrator", async () => {
+  await page.click("#fbGhid");
+  await page.waitForSelector("#ghidBox");
+  assert.match(await page.$eval("#ghidBox", e => e.innerText), /Împarte în baruri/);
+  await page.click("#ghidX");
+  assert.equal(await page.$("#ghidBox"), null);
+  assert.deepEqual(errors, []);
+});

@@ -1,14 +1,14 @@
 # Publică pe Instagram + Facebook postările puse în social/coada/<id>/ (poza.jpg + text.txt).
 # <id> = AAAA-LL-ZZ_HHMM_nume (ora României) sau AAAA-LL-ZZ_nume (de la ora 10). Se publică doar când a venit ora;
-# rulează la fiecare push în coadă și la 30 de minute. Trimite poza și textul la scenariul Make.com (secretul MAKE_WEBHOOK_URL),
+# rulează doar când se pune ceva în coadă (push) sau de mână. Postările programate obișnuite pleacă din aplicație (Postare → Programează),
+# prin funcția Firebase postariProgramate; programarea la 30 de minute de aici a fost oprită (dec. 2026) ca să nu fie două sisteme.
+# Trimite poza și textul la scenariul Make.com (secretul MAKE_WEBHOOK_URL),
 # apoi mută dosarul în social/postate/.
 name: Postare social
 on:
   push:
     branches: [main]
     paths: ["social/coada/**"]
-  schedule:
-    - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
   contents: write

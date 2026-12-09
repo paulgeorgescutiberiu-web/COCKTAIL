@@ -1287,7 +1287,8 @@ const hsh=t=>{let h=0;t=String(t||"");for(let i=0;i<t.length;i++)h=(h*31+t.charC
 async function calPatch(c){
   const ex=await gf(CAL("/"+encodeURIComponent(c.calId)));if(!ex||ex.status==="cancelled")return false;
   const old=String(ex.description||"");if(!old.includes(MARK))return false;
-  const desc=evDesc(c)+(old.includes("— Note anterioare —")?"\n\n— Note anterioare —"+old.split("— Note anterioare —").slice(1).join("— Note anterioare —"):"");
+  /* păstrez tot ce e scris după rândul aplicației (notițe adăugate de mână la sfârșit, „Note anterioare”) */
+  const desc=evDesc(c)+old.slice(old.indexOf(MARK)+MARK.length).replace(/^[^\n]*/,"");
   let atts=(ex.attachments||[]).slice();
   if(c.signedId&&!atts.some(a=>a.fileId===c.signedId)){atts=atts.filter(a=>a.fileId!==c.driveId);atts.push({fileUrl:`https://drive.google.com/file/d/${c.signedId}/view?usp=drivesdk`,fileId:c.signedId,title:c.signedName||"Contract semnat",mimeType:c.signedMime||"application/pdf"})}
   await gf(CAL("/"+encodeURIComponent(c.calId)+"?supportsAttachments=true&sendUpdates=none"),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:desc,attachments:atts})});
