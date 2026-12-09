@@ -575,3 +575,24 @@ test("Contract: salvarea din formular nu șterge ce s-a schimbat între timp (se
   if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');
   assert.deepEqual(errors, []);
 });
+
+test("Fișa: dacă a fost salvată între timp pe alt dispozitiv, nu scriu peste (întreb dacă reîncarc)", async () => {
+  await tab("evenimente");
+  await page.waitForSelector(".ev-trow, [data-enedit]");
+  if (!(await page.$("[data-enedit]"))) await page.click('.ev-trow >> nth=0');
+  await page.click("[data-enedit]");
+  await page.waitForSelector('[data-enact="save"]');
+  const key = await page.evaluate(() => [...window.__STORE.keys()].find(k => /\/config\/evenimente$/.test(k)));
+  // alt dispozitiv salvează între timp o altă fișă
+  await page.evaluate(k => { const d = window.__STORE.get(k); const o = JSON.parse(d.json); o.aoa[0] = o.aoa[0].slice(); o.aoa[0][1] = "ALT DISPOZITIV"; window.__STORE.set(k, { ...d, json: JSON.stringify(o) }); }, key);
+  let dlg = null; page.once("dialog", d => { dlg = d.message(); d.dismiss(); });
+  await page.fill('[data-en="transport"]', "Dacia test conflict");
+  await page.click('[data-enact="save"]');
+  await page.waitForFunction(() => true);
+  await page.waitForTimeout(800);
+  assert.match(String(dlg), /modificat între timp pe alt dispozitiv/);
+  const after = await page.evaluate(k => JSON.parse(window.__STORE.get(k).json).aoa[0][1], key);
+  assert.equal(after, "ALT DISPOZITIV", "versiunea de pe celălalt dispozitiv rămâne");
+  const t = errors.filter(e => !/conflict/.test(e)); assert.deepEqual(t, []);
+  if (await page.$('[data-enact="cancel"]')) await page.click('[data-enact="cancel"]');
+});

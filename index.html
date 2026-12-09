@@ -5921,6 +5921,15 @@ const artifact={
     if(!isAdmin)throw {code:"not_writer"};
     const rj=pick(html,"recipes-data"),ej=pick(html,"events-data");
     const now=new Date().toISOString(),jobs=[];
+    /* Dacă între timp altcineva (alt telefon, alt tab) a salvat fișa sau rețetarul, nu scriu peste: ar șterge ce a salvat el */
+    const chk=async(id,doc,nou)=>{if(nou==null||nou===document.getElementById(id).textContent)return;
+      let srv=null;try{const d=await withTimeout(fs.doc(`${base}/config/${doc}`).get({source:"server"}),6000);srv=d.exists?(d.data().json||null):null}catch(e){return}
+      const mine=document.getElementById(id).textContent;
+      if(srv!=null&&srv!==mine&&srv!==nou){
+        const ce=doc==="evenimente"?"Fișa evenimentelor":"Rețetarul";
+        if(confirm(`${ce} a fost modificat între timp pe alt dispozitiv. Ca să nu se piardă ce s-a salvat acolo, nu am salvat aici.\n\nReîncarc pagina acum, cu versiunea nouă? (Ce ai modificat aici trebuie refăcut.)`))location.reload();
+        throw {code:"conflict"}}};
+    await chk("recipes-data","retete",rj);await chk("events-data","evenimente",ej);
     if(rj!=null&&rj!==document.getElementById("recipes-data").textContent)jobs.push(fs.doc(`${base}/config/retete`).set({json:rj,at:now}));
     const oldEj=document.getElementById("events-data").textContent;
     if(ej!=null&&ej!==oldEj){
