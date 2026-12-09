@@ -745,3 +745,11 @@ test("De făcut (pregătire și depozit): se adaugă din Săptămâna, cu catego
   await page.waitForFunction(() => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e && e[1].items.length === 1; });
   assert.deepEqual(errors, []);
 });
+
+test("titlul de sus la Azi e „Azi” cu data, nu „Rețetar 2026”", async () => {
+  await page.click('nav.grpnav [data-g="azi"]');
+  await page.waitForSelector("#v-azi:not([hidden])");
+  const t = await page.$eval("header h1, .hero h1, h1", e => e.textContent);
+  assert.match(t, /^Azi/);
+  assert.doesNotMatch(t, /Rețetar/);
+});
