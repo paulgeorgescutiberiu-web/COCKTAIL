@@ -41,6 +41,8 @@ async function open() {
 }
 const writes = () => page.evaluate(() => window.__WRITES);
 const store = p => page.evaluate(p => { const d = window.__STORE.get(p); return d ? JSON.parse(JSON.stringify(d)) : null; }, p);
+/* primul eveniment din fișă, cu tot cu cele de săptămâna trecută (care altfel sunt ascunse) */
+async function firstRow() { const o = await page.$('[data-gol="old"]'); if (o) { await o.click(); await page.waitForSelector(".ev-trow"); } await page.click(".ev-trow >> nth=0"); }
 /* taburile vechi sunt ascunse (navigarea pe grupuri le apasă); testele le apasă la fel */
 async function tab(view) { await page.evaluate(v => document.querySelector(`[role=tab][data-view="${v}"]`).click(), view); await page.waitForSelector(`#v-${view}:not([hidden])`); }
 
@@ -456,7 +458,7 @@ test("Împarte în baruri: o fișă devine N fișe, marfa și echipa împărțit
   // din aplicație
   await tab("evenimente");
   const before = await page.evaluate(() => window.__cp.evd().aoa[0].length);
-  await page.click(".ev-trow >> nth=0");
+  await firstRow();
   await page.click("[data-splopen]");
   await page.click('[data-spl="n"][data-k="2"]');
   await page.click('[data-spl="go"]');
@@ -469,7 +471,7 @@ test("Împarte în baruri: o fișă devine N fișe, marfa și echipa împărțit
 
 test("Meniul serii: se alege în fișă, îl văd barmanii și ajunge pe QR (cu tot cu cocktailurile speciale)", async () => {
   await tab("evenimente");
-  await page.click('.ev-trow >> nth=0');
+  await firstRow();
   await page.click("[data-enedit]");
   // implicit e selectat tot meniul (18); „Deselectează tot”, apoi alegem 3; „Selectează tot meniul” le pune înapoi pe toate
   assert.equal(await page.$$eval('[data-enact="mtog"].on', b => b.length), 18);
@@ -486,7 +488,7 @@ test("Meniul serii: se alege în fișă, îl văd barmanii și ajunge pe QR (cu 
   const row = await page.evaluate(() => window.__cp.evd().aoa.find(r => /^MENIU SERII/.test(String(r[0] || ""))));
   assert.ok(row, "lipsește rândul MENIU SERII");
   await page.waitForSelector(".ev-menu, .ev-trow");
-  if (!(await page.$(".ev-menu"))) await page.click('.ev-trow >> nth=0');
+  if (!(await page.$(".ev-menu"))) await firstRow();
   await page.waitForSelector(".ev-menu");
   assert.equal(await page.$$eval(".ev-menu [data-rec]", b => b.length), 3);
   await page.waitForFunction(ids => { const d = window.__STORE.get("bar/info"); return d && Object.values(d.ev || {}).some(x => x.menu && x.menu.length === 3 && ids.every(i => x.menu.includes(i)))
@@ -500,7 +502,7 @@ test("Meniul serii: se alege în fișă, îl văd barmanii și ajunge pe QR (cu 
 
 test("Copiază fișa: marfa și meniul unui eveniment ajung la alt eveniment, care își păstrează numele și data", async () => {
   await tab("evenimente");
-  await page.click('.ev-trow >> nth=0');
+  await firstRow();
   const src = await page.$eval("[data-cpyopen]", b => +b.dataset.cpyopen);
   await page.click("[data-cpyopen]");
   const to = await page.$eval("[data-cpyto]:not([data-cpyto=new]):not([data-cpyto=no])", b => +b.dataset.cpyto);
@@ -580,7 +582,7 @@ test("Contract: salvarea din formular nu șterge ce s-a schimbat între timp (se
 test("Fișa: dacă a fost salvată între timp pe alt dispozitiv, nu scriu peste (întreb dacă reîncarc)", async () => {
   await tab("evenimente");
   await page.waitForSelector(".ev-trow, [data-enedit]");
-  if (!(await page.$("[data-enedit]"))) await page.click('.ev-trow >> nth=0');
+  if (!(await page.$("[data-enedit]"))) await firstRow();
   await page.click("[data-enedit]");
   await page.waitForSelector('[data-enact="save"]');
   const key = await page.evaluate(() => [...window.__STORE.keys()].find(k => /\/config\/evenimente$/.test(k)));
@@ -695,5 +697,19 @@ test("Azi: „✓ Încasat” marchează avansul în contract, „Ascunde” sco
   await page.waitForFunction(k => ![...document.querySelectorAll("#v-azi [data-hide]")].some(b => b.dataset.hide === k), k);
   await page.waitForFunction(k => { const e = [...window.__STORE.entries()].find(([x]) => /\/privat\/azi$/.test(x)); return e && e[1].h && e[1].h[k]; }, k);
   assert.match(await page.$eval("#v-azi", e => e.innerText), /Arată și rândurile ascunse \(\d+\)/);
+  assert.deepEqual(errors, []);
+});
+
+test("Fișa trecută nu se mai arată la Evenimentul; rămâne la „Vezi fișa trecută” / „arată-le”", async () => {
+  await tab("evenimente");
+  await page.evaluate(() => { const b = document.querySelector('[data-r="ziua"]'); if (b) b.click(); });
+  const n = await page.evaluate(() => { const D = window.__cp.parseAOA(window.__cp.evd().aoa, window.__cp.evd().fileName); return [D.events.filter(window.__cpWeek.old).length, D.events.length]; });
+  if (!n[0]) return;   // datele de test nu au evenimente din săptămâna trecută azi
+  const asc = await page.$('[data-gol="ascunde"]'); if (asc) await asc.click();
+  const t = await page.$eval("#evView", e => e.innerText);
+  assert.match(t, n[0] === n[1] ? /nu ai evenimente/ : /săptămâna trecută (e|sunt) ascuns/);
+  await page.click('[data-gol="old"]');
+  await page.waitForSelector(".ev-trow");
+  assert.equal(await page.$$eval(".ev-trow", r => r.length), n[1]);
   assert.deepEqual(errors, []);
 });

@@ -391,6 +391,14 @@ function buildChecks(D){
 }
 
 let D=null,CHECKS=[],route=store.get("evroute","ziua");
+/* Săptămâna curentă (de luni): o fișă cu toate evenimentele înainte de lunea asta e „trecută” și nu se mai arată implicit;
+   rămâne la un buton distanță („Vezi fișa trecută”) și în „Săptămâni anterioare” */
+let SHOW_OLD=false;
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dKey(d)};
+const evDay=e=>dKey(e.date||(D&&D.title&&D.title.date))||"";
+const evOld=e=>{const k=evDay(e);return !!k&&k<weekStart()};
+const fisaVeche=()=>!!(D&&D.events.length&&D.events.every(evOld));
+window.__cpWeek={start:weekStart,old:evOld,stale:fisaVeche,showOld:()=>SHOW_OLD};
 /* Bife: comune pentru echipă (db) când pagina rulează publicată, altfel locale */
 let DB=null,UAPI=null,UID=null,canWrite=null,shared={},sharedDocs=new Set(),unsub=null,names={},dsSub=null;
 const queues={};
@@ -647,10 +655,20 @@ function renderTabs(){
   $("#evTabs").innerHTML=h;
   const cur=$("#evTabs [aria-current=\"true\"]");if(cur)$("#evTabs").scrollLeft=cur.offsetLeft-$("#evTabs").clientWidth/2+cur.clientWidth/2;
 }
+function viewGol(){
+  const last=D.events.map(evDay).filter(Boolean).sort().pop();
+  return `<div class="ev-card ev-gol"><h2 class="ev-h2">Săptămâna asta nu ai evenimente în fișă</h2>
+    <p class="ev-file">Fișa încărcată acum e de săptămâna trecută${last?` (ultimul eveniment: ${esc(last.split("-").reverse().join("."))})`:""}. Ce s-a terminat nu mai apare aici; o găsești oricând mai jos.</p>
+    <p class="ev-gol-b"><span class="edit-only"><button class="btn primary" type="button" data-gol="nou">+ Eveniment nou</button> <button class="btn" type="button" data-gol="cal">Preia din calendar</button> </span><button class="btn" type="button" data-gol="old">Vezi fișa trecută</button> <button class="btn" type="button" data-gol="arh">Săptămâni anterioare</button></p>
+    <p class="ev-help ro-only">Când Paul pune fișa săptămânii, apare aici singură.</p></div>`;
+}
 function viewZiua(){
   const pend=window.__qr&&window.__qr.pendHTML?window.__qr.pendHTML():"";
-  const s=[...D.events].sort((a,b)=>{const x=(dKey(a.date)||"9999")+(a.time||"99"),y=(dKey(b.date)||"9999")+(b.time||"99");return x<y?-1:x>y?1:0});
+  const vechi=SHOW_OLD?[]:D.events.filter(evOld);
+  const s=[...D.events].filter(e=>!vechi.includes(e)).sort((a,b)=>{const x=(dKey(a.date)||"9999")+(a.time||"99"),y=(dKey(b.date)||"9999")+(b.time||"99");return x<y?-1:x>y?1:0});
   const multi=D.days.length>1;let h=pend,lastDay=null;
+  if(vechi.length)h+=`<p class="ev-file">${vechi.length} ${vechi.length===1?"eveniment de săptămâna trecută e ascuns":"evenimente de săptămâna trecută sunt ascunse"} · <button class="ev-link" type="button" data-gol="old">arată-le</button></p>`;
+  if(SHOW_OLD&&D.events.some(evOld))h+=`<p class="ev-file">Vezi și evenimentele trecute · <button class="ev-link" type="button" data-gol="ascunde">ascunde-le</button></p>`;
   if(!multi)h+=`<div class="ev-timeline">`;
   s.forEach(e=>{
     if(multi&&dKey(e.date)!==lastDay){if(lastDay!==null)h+=`</div>`;lastDay=dKey(e.date);h+=`<h2 class="ev-h2 ev-day">${esc(e.date?dLong(e.date):"Fără dată")}</h2><div class="ev-timeline">`}
@@ -721,11 +739,15 @@ function render(){
   if(route==="cal"){if(!CI)CI={wk:0,list:null,msg:"",busy:false,target:null};$("#evTabs").innerHTML="";v.innerHTML=viewCal();return}
   if(route==="arh"){if(!ARH){ARH={list:null,msg:"",busy:""};arhOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewArh();return}
   if(!D){$("#evTabs").innerHTML="";v.innerHTML=`<div class="ev-ok">Încarcă Excelul cu evenimentele ca să apară aici.</div>`;return}
+  if(fisaVeche()&&!SHOW_OLD){$("#evTabs").innerHTML="";v.innerHTML=viewGol();return}
   renderTabs();
   const e=D.events.find(x=>x.id===route);
   v.innerHTML=e?viewEvent(e):route==="total"?viewTotal():route==="consum"?viewConsum():route==="prep"?viewPrep():route==="preturi"?viewPreturi():viewZiua();
 }
 $("#evTabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-r]");if(b)go(b.dataset.r)});
+$("#evView").addEventListener("click",ev=>{const b=ev.target.closest("[data-gol]");if(!b)return;const a=b.dataset.gol;
+  if(a==="old"){SHOW_OLD=true;route="ziua";render()}else if(a==="ascunde"){SHOW_OLD=false;route="ziua";render()}
+  else if(a==="arh")arhOpen();else if(a==="nou"&&window.__evNew)window.__evNew({});else if(a==="cal"&&window.__ciOpen)window.__ciOpen(false)});
 $("#evView").addEventListener("click",ev=>{
   if(NC&&route==="nec"&&ev.target.closest("[data-nca],[data-nco]")){ncClick(ev.target);return}
   if(ciClick(ev.target))return;

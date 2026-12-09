@@ -637,6 +637,7 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .ct-sbar{display:flex;gap:8px;align-items:center;margin:4px 0 14px;position:sticky;top:0;z-index:5;background:var(--paper);padding:6px 0}.ct-sbar .ct-q{flex:1;margin:0;font-size:1.05rem}
 .az-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:55%}.az-x{opacity:.75}
 @media (max-width:520px){.az-i{flex-direction:column;align-items:stretch}.az-b{max-width:none;justify-content:flex-start}}
+.ev-gol .ev-gol-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ev-gol .ev-gol-b span{display:contents}
 </style>
 </head>
 <body>
@@ -1412,6 +1413,14 @@ function buildChecks(D){
 }
 
 let D=null,CHECKS=[],route=store.get("evroute","ziua");
+/* Săptămâna curentă (de luni): o fișă cu toate evenimentele înainte de lunea asta e „trecută” și nu se mai arată implicit;
+   rămâne la un buton distanță („Vezi fișa trecută”) și în „Săptămâni anterioare” */
+let SHOW_OLD=false;
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dKey(d)};
+const evDay=e=>dKey(e.date||(D&&D.title&&D.title.date))||"";
+const evOld=e=>{const k=evDay(e);return !!k&&k<weekStart()};
+const fisaVeche=()=>!!(D&&D.events.length&&D.events.every(evOld));
+window.__cpWeek={start:weekStart,old:evOld,stale:fisaVeche,showOld:()=>SHOW_OLD};
 /* Bife: comune pentru echipă (db) când pagina rulează publicată, altfel locale */
 let DB=null,UAPI=null,UID=null,canWrite=null,shared={},sharedDocs=new Set(),unsub=null,names={},dsSub=null;
 const queues={};
@@ -1668,10 +1677,20 @@ function renderTabs(){
   $("#evTabs").innerHTML=h;
   const cur=$("#evTabs [aria-current=\"true\"]");if(cur)$("#evTabs").scrollLeft=cur.offsetLeft-$("#evTabs").clientWidth/2+cur.clientWidth/2;
 }
+function viewGol(){
+  const last=D.events.map(evDay).filter(Boolean).sort().pop();
+  return `<div class="ev-card ev-gol"><h2 class="ev-h2">Săptămâna asta nu ai evenimente în fișă</h2>
+    <p class="ev-file">Fișa încărcată acum e de săptămâna trecută${last?` (ultimul eveniment: ${esc(last.split("-").reverse().join("."))})`:""}. Ce s-a terminat nu mai apare aici; o găsești oricând mai jos.</p>
+    <p class="ev-gol-b"><span class="edit-only"><button class="btn primary" type="button" data-gol="nou">+ Eveniment nou</button> <button class="btn" type="button" data-gol="cal">Preia din calendar</button> </span><button class="btn" type="button" data-gol="old">Vezi fișa trecută</button> <button class="btn" type="button" data-gol="arh">Săptămâni anterioare</button></p>
+    <p class="ev-help ro-only">Când Paul pune fișa săptămânii, apare aici singură.</p></div>`;
+}
 function viewZiua(){
   const pend=window.__qr&&window.__qr.pendHTML?window.__qr.pendHTML():"";
-  const s=[...D.events].sort((a,b)=>{const x=(dKey(a.date)||"9999")+(a.time||"99"),y=(dKey(b.date)||"9999")+(b.time||"99");return x<y?-1:x>y?1:0});
+  const vechi=SHOW_OLD?[]:D.events.filter(evOld);
+  const s=[...D.events].filter(e=>!vechi.includes(e)).sort((a,b)=>{const x=(dKey(a.date)||"9999")+(a.time||"99"),y=(dKey(b.date)||"9999")+(b.time||"99");return x<y?-1:x>y?1:0});
   const multi=D.days.length>1;let h=pend,lastDay=null;
+  if(vechi.length)h+=`<p class="ev-file">${vechi.length} ${vechi.length===1?"eveniment de săptămâna trecută e ascuns":"evenimente de săptămâna trecută sunt ascunse"} · <button class="ev-link" type="button" data-gol="old">arată-le</button></p>`;
+  if(SHOW_OLD&&D.events.some(evOld))h+=`<p class="ev-file">Vezi și evenimentele trecute · <button class="ev-link" type="button" data-gol="ascunde">ascunde-le</button></p>`;
   if(!multi)h+=`<div class="ev-timeline">`;
   s.forEach(e=>{
     if(multi&&dKey(e.date)!==lastDay){if(lastDay!==null)h+=`</div>`;lastDay=dKey(e.date);h+=`<h2 class="ev-h2 ev-day">${esc(e.date?dLong(e.date):"Fără dată")}</h2><div class="ev-timeline">`}
@@ -2622,11 +2641,15 @@ function render(){
   if(route==="cal"){if(!CI)CI={wk:0,list:null,msg:"",busy:false,target:null};$("#evTabs").innerHTML="";v.innerHTML=viewCal();return}
   if(route==="arh"){if(!ARH){ARH={list:null,msg:"",busy:""};arhOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewArh();return}
   if(!D){$("#evTabs").innerHTML="";v.innerHTML=`<div class="ev-ok">Încarcă Excelul cu evenimentele ca să apară aici.</div>`;return}
+  if(fisaVeche()&&!SHOW_OLD){$("#evTabs").innerHTML="";v.innerHTML=viewGol();return}
   renderTabs();
   const e=D.events.find(x=>x.id===route);
   v.innerHTML=e?viewEvent(e):route==="total"?viewTotal():route==="consum"?viewConsum():route==="prep"?viewPrep():route==="preturi"?viewPreturi():viewZiua();
 }
 $("#evTabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-r]");if(b)go(b.dataset.r)});
+$("#evView").addEventListener("click",ev=>{const b=ev.target.closest("[data-gol]");if(!b)return;const a=b.dataset.gol;
+  if(a==="old"){SHOW_OLD=true;route="ziua";render()}else if(a==="ascunde"){SHOW_OLD=false;route="ziua";render()}
+  else if(a==="arh")arhOpen();else if(a==="nou"&&window.__evNew)window.__evNew({});else if(a==="cal"&&window.__ciOpen)window.__ciOpen(false)});
 $("#evView").addEventListener("click",ev=>{
   if(NC&&route==="nec"&&ev.target.closest("[data-nca],[data-nco]")){ncClick(ev.target);return}
   if(ciClick(ev.target))return;
@@ -5568,7 +5591,7 @@ const EV=[
   {g:"După",k:"thx",t:"Mulțumire și recenzie"},
 ];
 
-let BODY=null,D=null,ds="",CT=[],ST={checks:{},txt:{}},RET={},subs=[],stSub=null,retSub=null,started=false,saving=null;
+let VECHI=false,BODY=null,D=null,ds="",CT=[],ST={checks:{},txt:{}},RET={},subs=[],stSub=null,retSub=null,started=false,saving=null;
 const stRef=()=>F.fs.doc(`${F.base}/privat/sapt-${ds}`);
 
 function load(){
@@ -5631,7 +5654,11 @@ function render(){
   if(!started)return;
   if(document.activeElement&&V.contains(document.activeElement)&&document.activeElement.matches(".sp-in"))return;
   if(!D){BODY.innerHTML=`<div class="ev-alert">Nu e încărcată fișa săptămânii. Fă-o sau încarc-o la <b>Evenimente</b>, apoi revino.</div>`;return}
-  const evs=D.events.slice().sort((a,b)=>(a.date||0)-(b.date||0));
+  /* doar săptămâna curentă: evenimentele dinainte de lunea asta nu se mai arată (rămân la „Vezi fișa trecută”) */
+  const W=window.__cpWeek,vechi=W&&!VECHI?D.events.filter(W.old):[];
+  if(W&&!VECHI&&vechi.length===D.events.length){BODY.innerHTML=`<div class="sp-card"><h3>Săptămâna asta nu ai evenimente</h3><p class="ev-file">Fișa încărcată e de săptămâna trecută. Când pui evenimentele săptămânii (Evenimentul → Eveniment nou sau Preia din calendar), pașii apar aici.</p>
+    <p><button class="btn" data-spv="1">Vezi pașii săptămânii trecute</button></p></div>`;return}
+  const evs=D.events.filter(e=>!vechi.includes(e)).sort((a,b)=>(a.date||0)-(b.date||0));
   let tot=0,ok=0;const cnt=(on)=>{tot++;if(on)ok++};
   let h="";
   /* săptămâna */
@@ -5651,7 +5678,7 @@ function render(){
     ev+=`<details class="sp-card sp-ev"${open?" open":""} data-se="${esc(e.id)}"><summary><span><b>${esc(e.name)}</b><small>${esc([zi(e.date),e.persons?e.persons+" pers.":"",e.time||""].filter(Boolean).join(" · "))}${c?"":" · fără contract găsit"}</small></span>
       <span class="sp-pr${eo===et?" ok":""}">${eo}/${et}</span></summary>${rows}</details>`});
   const pct=tot?Math.round(ok/tot*100):0;
-  h=`<div class="sp-top"><div><p class="ev-sub">Săptămâna</p><p class="ev-file">${esc(D.title&&D.title.big||"")} · ${evs.length} ${evs.length===1?"eveniment":"evenimente"}</p></div>
+  h=(VECHI?`<p class="ev-file">Vezi și săptămâna trecută · <button class="ev-link" data-spv="1">ascunde-o</button></p>`:vechi.length?`<p class="ev-file">${vechi.length} ${vechi.length===1?"eveniment de săptămâna trecută e ascuns":"evenimente de săptămâna trecută sunt ascunse"} · <button class="ev-link" data-spv="1">arată-le</button></p>`:"")+`<div class="sp-top"><div><p class="ev-sub">Săptămâna</p><p class="ev-file">${esc(D.title&&D.title.big||"")} · ${evs.length} ${evs.length===1?"eveniment":"evenimente"}</p></div>
     <div class="sp-big"><b>${pct}%</b><small>${ok} din ${tot} pași</small></div></div><div class="sp-bar"><i style="width:${pct}%"></i></div>`+w+ev+
     (/[?&]sapt\b/.test(location.search)?"":`<p class="ev-file sp-sep">O poți deschide și separat, ca aplicație pe telefon: <a href="${esc(location.pathname+"?sapt"+location.hash)}" target="_blank" rel="noopener">deschide doar Săptămâna</a>, apoi „Adaugă pe ecranul principal”.</p>`);
   BODY.innerHTML=h;
@@ -5662,6 +5689,7 @@ V.addEventListener("input",e=>{const k=e.target.dataset.st;if(k){ST.txt={...ST.t
   if(has!==done(k)){ST.checks={...ST.checks,[k]:has};const cb=e.target.closest(".sp-row").querySelector("[data-sk]");if(cb)cb.checked=has}save()}});
 V.addEventListener("focusout",e=>{if(e.target.matches(".sp-in"))setTimeout(render,50)});
 V.addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-se]");if(d&&e.target===d){ST.open={...(ST.open||{}),[d.dataset.se]:d.open};save()}},true);
+V.addEventListener("click",e=>{if(e.target.closest("[data-spv]")){VECHI=!VECHI;render()}});
 V.addEventListener("click",async e=>{
   const dt=e.target.closest("[data-sdt]"),dn=e.target.closest("[data-sdn]");
   if(dt||dn){e.preventDefault();if(dt){delTodo(dt.dataset.sdt)}else{ST.note=(ST.note||[]).filter(x=>x.id!==dn.dataset.sdn)}save();render();return}
