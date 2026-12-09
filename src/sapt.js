@@ -278,6 +278,16 @@ function paintChat(){
   CHAT.querySelector("#spGo").disabled=CH.busy;
 }
 window.__saptChat=chatSend;
+/* pentru ecranul „Azi”: ce pași lipsesc la evenimentele din fișa săptămânii (înainte de eveniment: pașii „Înainte”; după: pașii „După”) */
+window.__saptTodo=()=>{
+  if(!F.isAdmin)return null;if(!started)start();load();if(!D)return null;
+  const azi=iso(new Date()),out=[];
+  D.events.slice().sort((a,b)=>(a.date||0)-(b.date||0)).forEach(e=>{const c=matchC(e),d=iso(e.date||(D.title&&D.title.date)),dupa=d&&d<azi;
+    const lipsa=EV.filter(s=>(s.g==="După")===!!dupa&&(!s.only||s.only(c))).filter(s=>{const a=auto(s.k,e,c);return !(a&&a.ok)&&!done(e.id+":"+s.k)}).map(s=>s.t);
+    if(lipsa.length)out.push({id:e.id,name:e.name,date:d,dupa:!!dupa,lipsa})});
+  const week=WEEK.filter(s=>!done("w:"+s.k)).map(s=>s.t);
+  return {evs:out,week,title:D.title&&D.title.big||""};
+};
 function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administratorul vede Săptămâna.</p>`;return}
   if(!started){started=true;buildChat();BODY=document.createElement("div");V.appendChild(BODY);subs.push(F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{CT=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}))}
   load();render();paintChat()}

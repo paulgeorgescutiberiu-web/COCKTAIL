@@ -22,6 +22,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 |---|---|
 | `aplicatie.html` | Scheletul paginii: antetul, taburile, secțiunile, bibliotecile, scripturile mici și semnele `/*@include*/` |
 | `app.js` | Rețetarul și evenimentele (baza aplicației: fișa săptămânii, bifele, returul, ziua evenimentului); include celelalte module |
+| `navigatie.js` | Navigarea pe grupuri (Azi · Clienți · Săptămâna · Evenimentul · Bani · Mai mult; la barmani: Evenimentul · Rețetar · Disponibilitate) și ecranul **Azi** (ce e de făcut acum, din `CPCore.rezumat` și pașii din Săptămâna). Taburile vechi rămân ascunse în pagină; grupurile le apasă |
 | `stil.css` | Toate stilurile aplicației (include `stoc.css`) |
 | `boot.js` | Conectarea la Firebase, autentificarea, salvarea și arhiva săptămânilor |
 | `sapt.js` | **Săptămâna**: pașii pentru evenimentele din fișa săptămânii (contract, meniu, echipă, bar, transport, print, WhatsApp, marfă, retur, diferență, mulțumire) cu bife automate din aplicație și manuale (`privat/sapt-<fișă>`), lista pentru Metro; chatul „Spune-mi ce ai făcut” (Gemini, bifează, adaugă pași, notează ce a intervenit; conversația în același document). Separat: `index.html?sapt#k=…` |

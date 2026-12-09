@@ -616,6 +616,24 @@ html.only-sapt nav.tabs{display:none!important}
 .fb-btn{font:inherit;font-weight:700;font-size:17px;padding:12px 16px;border-radius:12px;border:0;background:var(--leaf,#1f4d36);color:var(--on-leaf,#fff);cursor:pointer}
 .fb-who{margin-top:8px;font-size:14px}
 .fb-who button{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}
+
+/* ---------- Navigarea pe grupuri (navigatie.js) ---------- */
+html.grp nav.tabs{display:none}
+nav.grpnav{position:relative;display:flex;gap:4px;max-width:980px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+nav.grpnav::-webkit-scrollbar{display:none}
+nav.grpnav button{flex:1 0 auto;background:transparent;border:0;border-radius:12px 12px 0 0;padding:12px 10px;font:inherit;font-weight:600;color:rgba(243,245,236,.75);cursor:pointer;white-space:nowrap}
+nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
+.subtabs{max-width:980px;margin:0 auto;display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px 0;background:var(--paper)}
+.subtabs[hidden]{display:none}
+.subtabs button{font:inherit;font-size:.92rem;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.subtabs button[aria-current="page"]{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf)}
+.az-l{display:flex;flex-direction:column;gap:8px}
+.az-i{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+.az-i small{display:block;color:var(--muted);margin-top:2px}
+.az-i .btn{flex:none}
+.az-u{border-color:#A3321F;background:linear-gradient(90deg,rgba(163,50,31,.08),transparent 40%)}
+.az-top{margin:4px 0 10px}.az-f{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:520px){nav.grpnav button{padding:10px 8px;font-size:.9rem}.subtabs{padding:8px 12px 0}}
 </style>
 </head>
 <body>
@@ -643,6 +661,7 @@ html.only-sapt nav.tabs{display:none!important}
   </div>
   <h1 class="display">Rețetar<span class="yr">2026</span></h1>
   <nav class="tabs" role="tablist" aria-label="Secțiuni">
+    <button role="tab" aria-selected="false" aria-controls="v-azi" data-view="azi" class="edit-only">Azi</button>
     <button role="tab" aria-selected="false" aria-controls="v-evenimente" data-view="evenimente">Evenimente</button>
     <button role="tab" aria-selected="false" aria-controls="v-stoc" data-view="stoc">Stoc depozit</button>
     <button role="tab" aria-selected="false" aria-controls="v-echipa" data-view="echipa">Echipa</button>
@@ -656,6 +675,7 @@ html.only-sapt nav.tabs{display:none!important}
   </nav>
 </header>
 <main>
+  <section class="view" id="v-azi" role="tabpanel" hidden=""></section>
   <section class="view" id="v-retete" role="tabpanel">
     <p class="notice" id="localNotice" hidden="">Modificările tale se salvează doar în acest browser. Verifică internetul și reîncarcă pagina ca să le vadă toată echipa.</p>
     <div class="tools">
@@ -5772,6 +5792,16 @@ function paintChat(){
   CHAT.querySelector("#spGo").disabled=CH.busy;
 }
 window.__saptChat=chatSend;
+/* pentru ecranul „Azi”: ce pași lipsesc la evenimentele din fișa săptămânii (înainte de eveniment: pașii „Înainte”; după: pașii „După”) */
+window.__saptTodo=()=>{
+  if(!F.isAdmin)return null;if(!started)start();load();if(!D)return null;
+  const azi=iso(new Date()),out=[];
+  D.events.slice().sort((a,b)=>(a.date||0)-(b.date||0)).forEach(e=>{const c=matchC(e),d=iso(e.date||(D.title&&D.title.date)),dupa=d&&d<azi;
+    const lipsa=EV.filter(s=>(s.g==="După")===!!dupa&&(!s.only||s.only(c))).filter(s=>{const a=auto(s.k,e,c);return !(a&&a.ok)&&!done(e.id+":"+s.k)}).map(s=>s.t);
+    if(lipsa.length)out.push({id:e.id,name:e.name,date:d,dupa:!!dupa,lipsa})});
+  const week=WEEK.filter(s=>!done("w:"+s.k)).map(s=>s.t);
+  return {evs:out,week,title:D.title&&D.title.big||""};
+};
 function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administratorul vede Săptămâna.</p>`;return}
   if(!started){started=true;buildChat();BODY=document.createElement("div");V.appendChild(BODY);subs.push(F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{CT=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}))}
   load();render();paintChat()}
@@ -5838,6 +5868,91 @@ window.__uzRaport=raport;
 if(F.isAdmin){const put=()=>{const g=document.getElementById("fbGhid");if(!g||document.getElementById("fbUz"))return !!g;
   g.insertAdjacentHTML("afterend",` · <button type="button" id="fbUz">Ce se folosește</button>`);document.getElementById("fbUz").onclick=raport;return true};
   if(!put()){let i=0;const t=setInterval(()=>{if(put()||++i>40)clearInterval(t)},250)}}
+})();
+
+/* ---------- Navigarea pe fluxul de lucru (dec. 2026) ----------
+   În loc de 10 taburi, grupuri care urmează drumul unui client:
+     Azi · Clienți (contracte, cereri, oferte) · Săptămâna (pași, stoc, echipă) · Evenimentul (fișa zilei) · Bani (încasări, raport) · Mai mult (rețetar, postări)
+   Barmanii: Evenimentul · Rețetar · Disponibilitate · Mai mult (stoc, oferte).
+   Taburile vechi rămân în pagină, ascunse: grupurile doar le apasă, așa că tot ce era legat de ele merge la fel. */
+(function(){
+const F=window.CPFS||{};
+if(/[?&]sapt\b/.test(location.search))return;            // Săptămâna deschisă separat: fără navigare
+const admin=!!F.isAdmin;
+const G=admin?[
+  {k:"azi",t:"Azi",v:[["azi","Azi"]]},
+  {k:"clienti",t:"Clienți",v:[["contracte","Contracte și cereri"],["oferte","Oferte"]]},
+  {k:"sapt",t:"Săptămâna",v:[["sapt","Pașii"],["stoc","Stoc și comandă"],["echipa","Echipa"]]},
+  {k:"ev",t:"Evenimentul",v:[["evenimente","Fișa evenimentelor"]]},
+  {k:"bani",t:"Bani",v:[["bani","Încasări"],["raport","Raport și barmani"]]},
+  {k:"mai",t:"Mai mult",v:[["retete","Rețetar"],["postare","Postări"]]},
+]:[
+  {k:"ev",t:"Evenimentul",v:[["evenimente","Fișa evenimentelor"]]},
+  {k:"retete",t:"Rețetar",v:[["retete","Rețetar"]]},
+  {k:"echipa",t:"Disponibilitate",v:[["echipa","Disponibilitate"]]},
+  {k:"mai",t:"Mai mult",v:[["stoc","Stoc"],["oferte","Oferte"]]},
+];
+const tabs=document.querySelector("nav.tabs");if(!tabs)return;
+const btn=v=>tabs.querySelector(`button[data-view="${v}"]`);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const grpOf=v=>G.find(g=>g.v.some(x=>x[0]===v));
+document.documentElement.classList.add("grp");
+const nav=document.createElement("nav");nav.className="grpnav";nav.setAttribute("aria-label","Secțiuni");
+nav.innerHTML=G.map(g=>`<button type="button" data-g="${g.k}">${g.t}</button>`).join("");
+const sub=document.createElement("div");sub.className="subtabs";sub.hidden=true;
+tabs.after(nav);nav.after(sub);
+function paint(v){
+  const g=grpOf(v);nav.querySelectorAll("[data-g]").forEach(b=>b.setAttribute("aria-current",g&&b.dataset.g===g.k?"page":"false"));
+  if(!g||g.v.length<2){sub.hidden=true;sub.innerHTML="";return}
+  sub.hidden=false;sub.innerHTML=g.v.filter(x=>btn(x[0])).map(([k,t])=>`<button type="button" data-sv="${k}"${k===v?' aria-current="page"':""}>${t}</button>`).join("");
+  if(g)ls.set("cp-grp-"+g.k,v);
+}
+tabs.querySelectorAll("button[data-view]").forEach(b=>b.addEventListener("click",()=>{paint(b.dataset.view);if(b.dataset.view==="azi")setTimeout(aziHeading,0)}));
+nav.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=G.find(x=>x.k===b.dataset.g);
+  const last=ls.get("cp-grp-"+g.k),v=g.v.some(x=>x[0]===last)?last:g.v[0][0];const o=btn(v);if(o)o.click()});
+sub.addEventListener("click",e=>{const b=e.target.closest("[data-sv]");if(!b)return;const o=btn(b.dataset.sv);if(o)o.click()});
+window.__go=v=>{const o=btn(v);if(o){o.click();window.scrollTo({top:0})}};
+
+/* ---------- Azi: tot ce e de făcut acum, într-o singură listă ---------- */
+const V=document.getElementById("v-azi");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function aziHeading(){const h=document.querySelector("h1");if(h)h.innerHTML=`Azi<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"}))}</span>`}
+const item=(t,sub,go,lab,cls)=>`<div class="az-i${cls?" "+cls:""}"><div><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${go?`<button class="btn" data-go="${go}">${esc(lab||"Deschide")}</button>`:""}</div>`;
+function renderAzi(){
+  if(!V||V.hidden)return;
+  const C=window.CPCore;let R=null;try{R=window.__rez&&window.__rez.calc()}catch(e){}
+  let T=null;try{T=window.__saptTodo&&window.__saptTodo()}catch(e){}
+  let h="",n=0;
+  const sec=(t,body)=>{if(body){h+=`<h2 class="ev-h2">${t}</h2><div class="az-l">${body}</div>`}};
+  if(R){
+    sec("Urgent",R.prioritati.map(p=>{n++;const go=/Diferența|Avansul/.test(p)?"bani":/așteaptă răspuns/.test(p)?"contracte":/echipă/.test(p)?"evenimente":/stoc|comandă/.test(p)?"stoc":"contracte";return item(p,"",go,"Rezolvă","az-u")}).join(""));
+    const cer=R.cereri.deFacut.filter(c=>c.nivel!=="urgent");
+    sec("Cereri de ofertă",cer.map(c=>{n++;return item(c.nume,c.eticheta,"contracte","Răspunde")}).join(""));
+    const ban=[...R.rest.filter(r=>!r.intarziat).map(r=>item("Diferența · "+r.nume,r.scadenta?"scadentă "+C.dataScurta(r.scadenta):"","bani","Vezi")),
+      ...R.avans.filter(a=>!a.curand).map(a=>item("Avans"+(a.suma?" "+a.suma:"")+" · "+a.nume,"eveniment "+C.dataScurta(a.data)+(a.semnat?"":" · contract nesemnat"),"contracte","Vezi"))];
+    n+=ban.length;sec("Bani de încasat",ban.join(""));
+    const nec=R.neconfirmati.filter(x=>!x.nu);const nu=R.neconfirmati.filter(x=>x.nu);
+    sec("Echipa",[...nu.map(x=>{n++;return item(`${x.nume} nu poate la ${x.ev}`,C.ziSiData(x.data),"echipa","Echipa","az-u")}),
+      ...(nec.length?[(n++,item(`${nec.length} ${nec.length===1?"confirmare lipsă":"confirmări lipsă"} de la barmani`,nec.slice(0,6).map(x=>x.nume+" · "+x.ev).join(", "),"echipa","Echipa"))]:[])].join(""));
+  }
+  if(T){
+    const ev=T.evs.map(e=>{n++;return item(e.name+" · "+(e.dupa?"după eveniment":"pregătire"),(e.date?e.date.split("-").reverse().slice(0,2).join(".")+" · ":"")+e.lipsa.slice(0,4).join(", ")+(e.lipsa.length>4?` și încă ${e.lipsa.length-4}`:""),"sapt","Pașii")}).join("");
+    sec("Evenimentele săptămânii",ev+(T.week.length?(n++,item("Pentru toată săptămâna",T.week.join(", "),"sapt","Pașii")):""));
+  }
+  if(!R&&!T)h=`<p class="ev-file">Se încarcă…</p>`;
+  else if(!n)h=`<div class="ev-ok"><b>Nimic urgent.</b> Totul e la zi pentru săptămâna asta.</div>`+h;
+  V.innerHTML=`<p class="ev-file az-top">Ce e de făcut acum, în ordinea urgenței. Butonul te duce direct unde se rezolvă.</p>`+h+
+    `<p class="ev-file az-f">Tot aici: <button class="btn" data-go="contracte">Contracte</button> <button class="btn" data-go="sapt">Săptămâna</button> <button class="btn" data-go="evenimente">Fișa evenimentelor</button></p>`;
+}
+if(V){V.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)window.__go(b.dataset.go)});
+  const o=btn("azi");if(o)o.addEventListener("click",()=>{renderAzi();setTimeout(renderAzi,1500)});
+  setInterval(renderAzi,30e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderAzi()})}
+
+/* la pornire: administratorul începe cu „Azi”; ceilalți rămân unde erau */
+const cur=(document.querySelector('nav.tabs button[aria-selected="true"]')||{}).dataset||{};
+if(admin&&btn("azi")){btn("azi").click();setTimeout(renderAzi,2500)}
+else{const g=grpOf(cur.view);if(g)paint(cur.view);else{const o=btn(G[0].v[0][0]);if(o)o.click()}}
+window.__aziRender=renderAzi;
 })();
 
 /* „Săptămâna ta”: cardul din Contracte și sursa pentru emailul de luni dimineață.

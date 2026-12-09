@@ -41,7 +41,8 @@ async function open() {
 }
 const writes = () => page.evaluate(() => window.__WRITES);
 const store = p => page.evaluate(p => { const d = window.__STORE.get(p); return d ? JSON.parse(JSON.stringify(d)) : null; }, p);
-async function tab(view) { await page.click(`[role=tab][data-view="${view}"]`); await page.waitForSelector(`#v-${view}:not([hidden])`); }
+/* taburile vechi sunt ascunse (navigarea pe grupuri le apasă); testele le apasă la fel */
+async function tab(view) { await page.evaluate(v => document.querySelector(`[role=tab][data-view="${v}"]`).click(), view); await page.waitForSelector(`#v-${view}:not([hidden])`); }
 
 before(async () => { browser = await chromium.launch(); await open(); });
 after(async () => { if (browser) await browser.close(); });
@@ -635,5 +636,27 @@ test("Legătura fermă fișă ↔ contract: fișa făcută din contract păstrea
   await page.waitForFunction(() => { const A = window.__cp.evd().aoa; const r = A.find(r => /^COD CONTRACT/.test(String(r[0] || ""))); return r && r.includes("c1"); }, null, { timeout: 8000 });
   const ev = await page.evaluate(() => { const e = window.__cp.evd(); const D = window.__cp.parseAOA(e.aoa, e.fileName); const x = D.events.find(x => x.ct === "c1"); return x && { ct: x.ct, m: (window.__qr.match(x, D) || {}).id }; });
   assert.deepEqual(ev, { ct: "c1", m: "c1" });
+  assert.deepEqual(errors, []);
+});
+
+test("Navigarea pe grupuri: Azi la pornire, grupurile și sub-taburile duc la secțiunile vechi", async () => {
+  assert.ok(await page.$("nav.grpnav"));
+  assert.equal(await page.$eval("nav.tabs", n => getComputedStyle(n).display), "none");
+  await page.click('nav.grpnav [data-g="sapt"]');
+  await page.click('.subtabs [data-sv="sapt"]');
+  await page.waitForSelector("#v-sapt:not([hidden])");
+  await page.click('.subtabs [data-sv="stoc"]');
+  await page.waitForSelector("#v-stoc:not([hidden])");
+  await page.click('nav.grpnav [data-g="clienti"]');
+  await page.waitForSelector("#v-contracte:not([hidden])");
+  await page.click('nav.grpnav [data-g="sapt"]');
+  await page.waitForSelector("#v-stoc:not([hidden])");   // ține minte ultimul sub-tab
+  await page.click('nav.grpnav [data-g="azi"]');
+  await page.waitForSelector("#v-azi:not([hidden])");
+  await page.waitForFunction(() => /Ce e de făcut acum/.test(document.getElementById("v-azi").innerText), null, { timeout: 8000 });
+  const t = await page.$eval("#v-azi", e => e.innerText);
+  assert.ok(/Evenimentele săptămânii|Nimic urgent|Urgent|Cereri/i.test(t), t.slice(0, 400));
+  await page.click('#v-azi [data-go="sapt"]');
+  await page.waitForSelector("#v-sapt:not([hidden])");
   assert.deepEqual(errors, []);
 });

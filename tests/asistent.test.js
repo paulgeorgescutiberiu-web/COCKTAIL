@@ -93,7 +93,7 @@ after(async () => { if (browser) await browser.close(); });
 
 test("Săptămâna: chatul bifează, adaugă de făcut și notează ce a intervenit", async () => {
   const { page, errors, ctx } = await open("telefon");
-  await page.click('nav.tabs button[data-view="sapt"]');
+  await page.evaluate(() => document.querySelector('nav.tabs button[data-view="sapt"]').click());
   await page.waitForSelector("#v-sapt .sp-ev");
   const evId = await page.$eval("#v-sapt [data-se]", d => d.dataset.se);
   await page.evaluate(id => { window.__SCRIPT = [

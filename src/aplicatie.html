@@ -49,6 +49,7 @@ window.needXLSX=function(){if(window.XLSX)return Promise.resolve(window.XLSX);if
   </div>
   <h1 class="display">Rețetar<span class="yr">2026</span></h1>
   <nav class="tabs" role="tablist" aria-label="Secțiuni">
+    <button role="tab" aria-selected="false" aria-controls="v-azi" data-view="azi" class="edit-only">Azi</button>
     <button role="tab" aria-selected="false" aria-controls="v-evenimente" data-view="evenimente">Evenimente</button>
     <button role="tab" aria-selected="false" aria-controls="v-stoc" data-view="stoc">Stoc depozit</button>
     <button role="tab" aria-selected="false" aria-controls="v-echipa" data-view="echipa">Echipa</button>
@@ -62,6 +63,7 @@ window.needXLSX=function(){if(window.XLSX)return Promise.resolve(window.XLSX);if
   </nav>
 </header>
 <main>
+  <section class="view" id="v-azi" role="tabpanel" hidden=""></section>
   <section class="view" id="v-retete" role="tabpanel">
     <p class="notice" id="localNotice" hidden="">Modificările tale se salvează doar în acest browser. Verifică internetul și reîncarcă pagina ca să le vadă toată echipa.</p>
     <div class="tools">
