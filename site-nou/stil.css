@@ -91,7 +91,7 @@ p{margin:0}
 /* carduri evenimente */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
 .card{display:flex;flex-direction:column;background:var(--cream);color:var(--ink);text-decoration:none}
-.card img{aspect-ratio:4/3;object-fit:cover;width:100%}
+.card img{aspect-ratio:4/3;object-fit:cover;width:100%;height:auto}
 .card div{padding:20px;display:flex;flex-direction:column;gap:8px}
 .card h3{font-size:28px}
 .card p{font-family:var(--cond);font-weight:600;font-size:18px;color:var(--green)}
