@@ -108,7 +108,7 @@ test("Paul face codul săptămânii, îl schimbă și îl oprește", async () =>
   const pana = new Date(c[0][1].pana);
   assert.equal(pana.getDay(), 1, "codul trebuie să meargă până luni");
   assert.equal(pana.getHours(), 23);
-  assert.ok(pana > new Date() && pana - new Date() <= 8 * 864e5);
+  assert.ok(pana > new Date() && pana - new Date() <= 22 * 864e5);
   assert.equal(await page.textContent(".ac-big"), id1);
   // același mesaj pentru toți; butoane de WhatsApp doar pentru cei cu telefon (aici nu are nimeni)
   assert.ok(await page.$("[data-accopy]"));

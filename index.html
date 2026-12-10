@@ -5318,7 +5318,7 @@ document.addEventListener("cp-evd",banner);
 
 /* ---------- Accesul barmanilor: codul săptămânii, până luni seara ----------
    Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul face un singur cod pe săptămână, din Săptămâna → Echipa,
-   și îl dă celor care lucrează. Codul se scrie o singură dată pe telefon și merge până luni la 23:59.
+   și îl dă celor care lucrează. Codul se scrie o singură dată pe telefon și merge până lunea de după ultimul eveniment din fișă, la 23:59.
    Date: echipe/{T}/coduri/{COD} = {pana, at}; echipe/{T}/acces/{uid} = {cod, nume, at}.
    Verificarea adevărată o fac regulile Firestore (funcția areAcces din src/reguli-firestore.txt). */
 (function(){
@@ -5330,8 +5330,13 @@ const toD=p=>p&&p.toDate?p.toDate():p?new Date(p):null;
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),ms))]);
 const ALF="ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // fără 0/O, 1/I/L: se citesc greșit
 function codNou(){const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>ALF[x%ALF.length]).join("")}
-/* luni seara: următoarea zi de luni (dacă azi e luni, lunea de săptămâna viitoare), ora 23:59 */
-function pana(){const d=new Date();d.setHours(23,59,0,0);do{d.setDate(d.getDate()+1)}while(d.getDay()!==1);return d}
+/* luni seara, după ultimul eveniment din fișa încărcată (sau după azi, dacă fișa e trecută):
+   un cod făcut duminică pentru evenimentele săptămânii care vine merge până lunea de după ele, nu doar până mâine. */
+function pana(){
+  let b=new Date();const max=Date.now()+14*864e5;
+  try{const w=window.__disp&&window.__disp.weekEvents&&window.__disp.weekEvents();
+    if(w&&w.D)w.D.events.forEach(e=>{const t=e.date&&new Date(e.date);if(t&&!isNaN(t)&&t>b&&t.getTime()<max)b=t})}catch(e){}
+  const d=new Date(b);d.setHours(23,59,0,0);do{d.setDate(d.getDate()+1)}while(d.getDay()!==1);return d}
 
 /* ---------- barmanul: scrie codul o dată ---------- */
 function barman(){
