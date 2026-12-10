@@ -753,3 +753,11 @@ test("titlul de sus la Azi e „Azi” cu data, nu „Rețetar 2026”", async (
   assert.match(t, /^Azi/);
   assert.doesNotMatch(t, /Rețetar/);
 });
+
+test("Azi: amintește backup-ul în Google Drive când a trecut o săptămână (sau n-a fost niciunul)", async () => {
+  await page.click('nav.grpnav [data-g="azi"]');
+  await page.waitForSelector("#v-azi:not([hidden])");
+  await page.waitForFunction(() => /Siguranța datelor/i.test(document.querySelector("#v-azi").innerText), null, { timeout: 8000 });
+  assert.ok(await page.$('#v-azi [data-act="bk"]'), "lipsește butonul „Fă backup acum”");
+  assert.deepEqual(errors, []);
+});

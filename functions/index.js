@@ -57,7 +57,11 @@ exports.postariProgramate = onSchedule({
 const REZ = require("./rezumat");
 const GMAIL_USER = defineSecret("GMAIL_USER");
 const GMAIL_APP_PASSWORD = defineSecret("GMAIL_APP_PASSWORD");
-exports.rezumatLuni = onSchedule({
+/* OPRIT din decembrie 2026, la cererea lui Paul: rezumatul îl are în aplicație (Azi, Săptămâna), iar backup-ul stă în
+   Firebase Storage + Drive (butonul din aplicație), fără parolă de Gmail. Ca să le repornești: EMAIL = true, pui
+   parola de aplicație (Porneste-functiile.command) și publici funcțiile. */
+const EMAIL = false;
+if (EMAIL) exports.rezumatLuni = onSchedule({
   schedule: "20 7 * * 1",
   timeZone: "Europe/Bucharest",
   region: "europe-west1",
@@ -121,6 +125,11 @@ async function rulareBackup() {
       logger.warn("backup: github", err);
     }
   }
+  if (!EMAIL) {
+    if (!r.storageOk) throw new Error("backup: nu s-a salvat în Storage " + (r.eroareExport || r.eroareStorage || ""));
+    logger.info("backup: gata (Storage)", r.zi, r.numar && r.numar.documente);
+    return r;
+  }
   r.atasat = !!gz && gz.length < 18 * 1048576;
   const m = BK.mesajBackup(r);
   const nodemailer = require("nodemailer");
@@ -141,5 +150,5 @@ exports.backupSaptamanal = onSchedule({
   memory: "1GiB",
   timeoutSeconds: 540,
   retryCount: 1,
-  secrets: [GMAIL_USER, GMAIL_APP_PASSWORD],
+  ...(EMAIL ? { secrets: [GMAIL_USER, GMAIL_APP_PASSWORD] } : {}),
 }, async () => { await rulareBackup(); });

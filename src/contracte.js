@@ -1464,16 +1464,16 @@ window.__gcal={async range(from,to){
   ready:()=>!!(G.tok&&Date.now()<G.exp-60000)};
 window.__ct={parseMRZ,parseVisual,cnpOk,contractDoc,FIRMA_DEF};
 /* ---------- backup săptămânal al bazei de date în Google Drive ---------- */
-const BK={busy:false,msg:"",last:null,loaded:false};
+const BK={busy:false,msg:"",last:undefined,loaded:false};
 const bkDs=f=>"d-"+String(f).replace(/[^A-Za-z0-9_\-.~:@+]/g,"-").slice(0,150);
 async function bkCollect(){
   const out={app:"Cocktail Philosophy",at:new Date().toISOString(),base:F.base,docs:{}};
   const col=async p=>{try{const q=await F.fs.collection(p).get();q.docs.forEach(d=>out.docs[p+"/"+d.id]=d.data())}catch(e){out.docs[p+"/__eroare"]=String(e&&e.code||e)}};
-  for(const c of ["config","privat","contracte","stoc","oameni","alias","disp"])await col(`${F.base}/${c}`);
+  for(const c of ["config","privat","contracte","stoc","oameni","alias","disp","coduri","acces"])await col(`${F.base}/${c}`);
   const files=new Set();try{const ev=JSON.parse(out.docs[`${F.base}/config/evenimente`].json);if(ev&&ev.fileName)files.add(ev.fileName)}catch(e){}
   try{(out.docs[`${F.base}/config/arhiva`]&&out.docs[`${F.base}/config/arhiva`].list||[]).forEach(x=>files.add(x.fileName))}catch(e){}
   for(const fn of files)for(const t of ["checks","retur"])await col(`${F.base}/${t}/${bkDs(fn)}/events`);
-  for(const c of ["barLead","barScan","portal","barFeedback"])await col(c);
+  for(const c of ["barLead","barScan","portal","barFeedback","socialCoada","socialPostate"])await col(c);
   try{const d=await F.fs.doc("bar/info").get();if(d.exists)out.docs["bar/info"]=d.data()}catch(e){}
   out.count=Object.keys(out.docs).length;return out}
 async function bkRun(btn){
@@ -1488,11 +1488,14 @@ async function bkRun(btn){
     await F.fs.doc(`${F.base}/privat/backup`).set(BK.last);
     BK.msg=`Backup făcut: ${data.count} înregistrări, ${Math.round(blob.size/1024)} KB, în Drive → „Backup aplicație Cocktail Philosophy”.`;
   }catch(e){BK.msg="Backup-ul nu a reușit. "+(e&&e.msg||"Încearcă din nou.")}
-  BK.busy=false;render()}
+  BK.busy=false;render();toast(BK.msg);document.dispatchEvent(new Event("cp-bk"))}
+function bkLoad(){if(BK.loaded)return;BK.loaded=true;F.fs.doc(`${F.base}/privat/backup`).get().then(d=>{BK.last=d.exists?d.data():null;if(mode==="list")render();document.dispatchEvent(new Event("cp-bk"))}).catch(()=>{})}
+/* pentru ecranul Azi: câte zile au trecut de la ultimul backup; „Fă backup acum” de acolo */
+window.__bk={stare(){bkLoad();return BK.loaded&&BK.last!==undefined?{busy:BK.busy,at:BK.last&&BK.last.at||null,zile:BK.last&&BK.last.at?Math.floor((Date.now()-new Date(BK.last.at))/864e5):null}:null},run:()=>bkRun()};
 function bkHTML(){
-  if(!BK.loaded){BK.loaded=true;F.fs.doc(`${F.base}/privat/backup`).get().then(d=>{BK.last=d.exists?d.data():null;if(mode==="list")render()}).catch(()=>{})}
+  bkLoad();
   const days=BK.last&&BK.last.at?Math.floor((Date.now()-new Date(BK.last.at))/864e5):null,due=days==null||days>=7;
-  if(due&&!BK.busy&&!BK.auto&&G.tok&&Date.now()<G.exp-60000){BK.auto=true;setTimeout(bkRun,50)}
+  if(due&&BK.last!==undefined&&!BK.busy&&!BK.auto&&G.tok&&Date.now()<G.exp-60000){BK.auto=true;setTimeout(bkRun,50)}
   if(!due&&!BK.msg)return "";
   return `<div class="ct-card${due?" ct-bk-due":""}"><div class="ct-h"><b>Backup în Google Drive</b><span>${days==null?"niciun backup încă":days===0?"ultimul: azi":`ultimul: acum ${days} ${days===1?"zi":"zile"}`}</span></div>
     <p class="ev-file">${BK.msg?esc(BK.msg):"O copie a tuturor datelor (contracte, evenimente, retur, stoc, prețuri, cereri) se salvează ca fișier în Drive-ul tău. Apare aici o dată pe săptămână."}</p>
@@ -1508,7 +1511,7 @@ async function bkDownload(){if(BK.busy)return;BK.busy=true;BK.msg="Se adună dat
 /* butoanele care lucrează cu Google: cerem conectarea chiar în momentul apăsării, ca fereastra să nu fie blocată */
 document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;
   if(t.closest("[data-gconn]")){e.stopPropagation();G.tok=null;G.errAt=0;gToken().then(()=>{toast("Google conectat. Acum apasă din nou butonul de Drive.");render()}).catch(x=>toast(x&&x.msg||"Nu s-a conectat."));return}
-  if(!t.closest("[data-gs],[data-gp],[data-bk],[data-porsg],[data-calgo],[data-ttg]"))return;
+  if(!t.closest('[data-gs],[data-gp],[data-bk],[data-porsg],[data-calgo],[data-ttg],[data-act="bk"]'))return;
   const gp=t.closest("[data-gp]");if(gp&&gp.dataset.gp==="__cancel")return;
   if(G.tok&&Date.now()<G.exp-60000)return;gToken().catch(()=>{})},true);
 setTimeout(()=>{gPrep()},2500);document.addEventListener("cp-firma",()=>gPrep());

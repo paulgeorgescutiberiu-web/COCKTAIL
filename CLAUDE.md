@@ -13,8 +13,8 @@ Textele din aplicații și mesajele de commit sunt tot în română.
 | Taskuri (notițe rapide, sincronizate prin Firebase) | `taskuri.html` | direct în fișier |
 | Site-ul nou (cocktailphilosophy.ro) | `site-nou/` | prețurile în `site-nou/preturi.js` |
 | Postări Instagram + Facebook | din aplicație sau `social/coada/` | `social/README.md` |
-| Emailul de luni „Săptămâna ta” | funcția Firebase `rezumatLuni` | `functions/rezumat.js`, `src/cp-core.js` |
-| Serverul Firebase (postări programate, emailul de luni, backup) | `functions/` | `functions/README.md`, `Porneste-functiile.command` |
+| Emailul de luni „Săptămâna ta” (OPRIT, `EMAIL = false`) | funcția Firebase `rezumatLuni` | `functions/rezumat.js`, `src/cp-core.js` |
+| Serverul Firebase (postări programate, backup în Storage) | `functions/` | `functions/README.md`, `Porneste-functiile.command` |
 
 ## Aplicația de evenimente (`index.html`)
 

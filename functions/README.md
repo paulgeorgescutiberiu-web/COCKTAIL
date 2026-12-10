@@ -4,8 +4,8 @@
 
 Funcțiile:
 - `postariProgramate` – la 10 minute trimite la Make postările programate din aplicație (`social.js`);
-- `backupSaptamanal` – în fiecare duminică la 03:15: toată baza de date pe email (atașament `backup-firebase-AAAA-LL-ZZ.json.gz`, caută „Backup Firebase” în Gmail) și în Firebase Storage (`backup/firestore/`, ultimele 12); în prima duminică din lună și o arhivă a codului de pe GitHub (`backup/github/`, ultimele 6). Logica: `backup.js`. Restaurare: `tools/restaurare-firebase.js` (doar cu Claude alături). Ca să ruleze imediat, nu doar duminică: Google Cloud Console → Cloud Scheduler → `backupSaptamanal` → **Force run**. Pentru partea de Storage: Firebase Console → Storage → **Get started** (o singură dată); fără el, emailul tot vine.
-- `rezumatLuni` – emailul „Săptămâna ta”, lunea la 07:20 (`rezumat.js`, cu același calcul ca aplicația din `cp-core.js`, copiat automat din `src/` la publicare). Secrete: `GMAIL_USER`, `GMAIL_APP_PASSWORD`.
+- `backupSaptamanal` – în fiecare duminică la 03:15: toată baza de date în Firebase Storage (emailul cu atașament e oprit cât timp `EMAIL = false`; copia din afara Firebase o face aplicația, „Backup în Google Drive”, amintit la Azi o dată pe săptămână) (`backup/firestore/`, ultimele 12); în prima duminică din lună și o arhivă a codului de pe GitHub (`backup/github/`, ultimele 6). Logica: `backup.js`. Restaurare: `tools/restaurare-firebase.js` (doar cu Claude alături). Ca să ruleze imediat, nu doar duminică: Google Cloud Console → Cloud Scheduler → `backupSaptamanal` → **Force run**. Pentru partea de Storage: Firebase Console → Storage → **Get started** (o singură dată); fără el, emailul tot vine.
+- `rezumatLuni` – **OPRIT din dec. 2026** (`const EMAIL = false` în `index.js`; rezumatul e în aplicație, la Azi și Săptămâna). Era emailul „Săptămâna ta”, lunea la 07:20 (`rezumat.js`, cu același calcul ca aplicația din `cp-core.js`, copiat automat din `src/` la publicare). Secrete: `GMAIL_USER`, `GMAIL_APP_PASSWORD`.
 
 ## Publicarea, de pe Mac
 Dublu-clic pe `Porneste-functiile.command` (prima dată: Node.js 22 și `npm install -g firebase-tools`).

@@ -83,6 +83,9 @@ function renderAzi(){
   let SRL=[];try{SRL=window.__sarcini?window.__sarcini.list():[]}catch(e){}
   if(SRL.length){const CL={pregatire:"pregătire",depozit:"depozit",altele:""},z=d=>d.split("-").reverse().slice(0,2).join(".");
     sec("De făcut",SRL.map(x=>({t:x.t,sub:[CL[x.cat]||"",x.zi?(x.zi<azi?"întârziat · ":"")+"până "+z(x.zi):""].filter(Boolean).join(" · "),cls:x.zi&&x.zi<=azi?"az-u":"",act:"sr",id:x.id,actLab:"✓ Făcut",go:"sapt",lab:"Lista",k:"sr|"+x.id})))}
+  /* backup-ul în Google Drive (copia datelor în afara Firebase): o dată pe săptămână */
+  let BKS=null;try{BKS=window.__bk&&window.__bk.stare()}catch(e){}
+  if(BKS&&(BKS.zile==null||BKS.zile>=7))sec("Siguranța datelor",[{t:BKS.busy?"Se face backup-ul în Google Drive…":"Backup în Google Drive",sub:BKS.zile==null?"nu ai făcut încă niciunul":`ultimul acum ${BKS.zile} zile`,cls:BKS.zile==null||BKS.zile>=14?"az-u":"",act:BKS.busy?"":"bk",id:"bk",actLab:"Fă backup acum",go:"contracte",lab:"Clienți",k:"bk|"+(BKS.at||"")}]);
   if(!R&&!T)h=`<p class="ev-file">Se încarcă…</p>`;
   else if(!n)h=`<div class="ev-ok"><b>Nimic de făcut acum.</b> Totul e la zi.</div>`+h;
   V.innerHTML=`<p class="ev-file az-top">Ce e de făcut acum. „✓ Încasat” se salvează direct în contract; „Ascunde” scoate rândul de aici, pe toate dispozitivele.</p>`+h+
@@ -90,6 +93,7 @@ function renderAzi(){
 }
 async function aziAct(b){
   const id=b.dataset.id,k=b.dataset.act;b.disabled=true;
+  if(k==="bk"){try{window.__bk.run()}catch(e){}setTimeout(renderAzi,200);return}
   if(k==="sr"){try{window.__sarcini.done(id);if(typeof toast==="function")toast("Bifat ca făcut.")}catch(e){}setTimeout(renderAzi,200);return}
   try{await F.fs.doc(`${F.base}/contracte/${id}`).set(k==="avans"?{avansPlatit:true}:{restPlatit:true},{merge:true});
     if(typeof toast==="function")toast(k==="avans"?"Avansul e marcat încasat.":"Diferența e marcată încasată.")}
@@ -104,6 +108,7 @@ if(V){V.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(a
     if(e.target.closest("[data-arata]")){arata=!arata;renderAzi();return}const b=e.target.closest("[data-go]");if(b)window.__go(b.dataset.go)});
   const o=btn("azi");if(o)o.addEventListener("click",()=>{renderAzi();setTimeout(renderAzi,1500)});
   document.addEventListener("cp-sarcini",()=>renderAzi());
+  document.addEventListener("cp-bk",()=>renderAzi());
   setInterval(renderAzi,30e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderAzi()})}
 
 /* la pornire: administratorul începe cu „Azi”; ceilalți rămân unde erau */

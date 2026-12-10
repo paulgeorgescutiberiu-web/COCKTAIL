@@ -31,8 +31,12 @@ secret() { # $1 = nume, $2 = explicație
 }
 echo ""
 echo "2/4 · Cheile (le lipești tu aici; nu se văd pe ecran și nu ajung nicăieri altundeva)"
-secret GMAIL_USER "Adresa de Gmail de pe care pleacă emailul de luni (și la care vine)."
-secret GMAIL_APP_PASSWORD "Parola de aplicație Gmail (16 litere): myaccount.google.com/apppasswords. Cere verificarea în 2 pași pornită."
+if grep -q "const EMAIL = true" functions/index.js; then
+  secret GMAIL_USER "Adresa de Gmail de pe care pleacă emailul de luni (și la care vine)."
+  secret GMAIL_APP_PASSWORD "Parola de aplicație Gmail (16 litere): myaccount.google.com/apppasswords. Cere verificarea în 2 pași pornită."
+else
+  echo "   Nu e nevoie de nicio cheie: emailurile sunt oprite (backup-ul merge în Firebase Storage și în Drive, din aplicație)."
+fi
 
 echo ""
 echo "3/4 · Pregătesc fișierele…"
@@ -45,7 +49,7 @@ echo "4/4 · Public funcțiile (2–5 minute; dacă întreabă ceva, răspunde y
 if $FB deploy --only functions --project cocktail-philosophy-dc34b --force; then
   echo ""
   echo "✓ Gata. Postările programate pleacă singure (verificare la 10 minute),"
-  echo "  Emailul „Săptămâna ta” vine lunea la 07:20, backup-ul duminica noaptea."
+  echo "  Backup-ul se face duminica noaptea, în Firebase Storage."
 else
   echo ""
   echo "✗ Publicarea nu a mers. Fă o poză ultimelor rânduri de mai sus și trimite-o lui Claude."
