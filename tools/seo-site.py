@@ -25,7 +25,7 @@ SITE, ASSETS = CFG["site"], CFG["assets"]
 START, END = "<!-- SEO -->", "<!-- /SEO -->"
 MASURARE_V = "1"
 CONSIMTAMANT_V = "2"
-EFECTE_V = "2"
+EFECTE_V = "3"
 
 FIRMA = {
     "@type": "LocalBusiness",
