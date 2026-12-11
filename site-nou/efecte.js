@@ -1,6 +1,7 @@
 /* Efecte vizuale pentru site-ul Cocktail Philosophy:
    1. apariție la scroll  2. cifre care urcă  3. paharul din calculator
    4. banda cu clienți    5. poze la hover    6. bule în hero
+   10. pozele din hero se schimbă singure
    Pe telefoanele setate să „reducă mișcarea” nu pornește nimic. */
 (function () {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -213,4 +214,36 @@
     window.addEventListener('scroll', trage, { passive: true });
     window.addEventListener('resize', trage);
   });
+
+  /* 10. pozele din hero se schimbă singure, una la 6 secunde, cu trecere lină */
+  var fund = $$('.hero-plin .hero-fundal');
+  if (fund.length > 1) {
+    var hp = fund[0].closest('.hero-plin'), ia = 0, puncte = document.createElement('div'), ceas = null;
+    hp.classList.add('hero-carusel');
+    puncte.className = 'hero-puncte'; puncte.setAttribute('aria-label', 'Alege poza');
+    fund.forEach(function (f, i) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.setAttribute('aria-label', 'Poza ' + (i + 1) + ' din ' + fund.length);
+      b.addEventListener('click', function () { mergi(i); porneste(); });
+      puncte.appendChild(b);
+    });
+    (hp.querySelector('.wrap') || hp).appendChild(puncte);
+    function marcheaza() { $$('button', puncte).forEach(function (b, i) { b.setAttribute('aria-current', i === ia ? 'true' : 'false'); }); }
+    function mergi(n) {
+      n = (n + fund.length) % fund.length;
+      if (n === ia) return;
+      var v = fund[ia];
+      v.classList.remove('activ'); v.classList.add('iese');
+      setTimeout(function () { v.classList.remove('iese'); }, 1500);
+      ia = n; fund[ia].classList.add('activ'); marcheaza();
+    }
+    function urmatoarea() {
+      if (document.hidden) return;
+      var n = (ia + 1) % fund.length, im = fund[n];
+      if (im.complete && im.naturalWidth) mergi(n); else im.decode && im.decode().then(function () { mergi(n); }, function () {});
+    }
+    function porneste() { clearInterval(ceas); ceas = setInterval(urmatoarea, 6000); }
+    fund.slice(1).forEach(function (im) { im.loading = 'eager'; });
+    marcheaza(); porneste();
+  }
 })();

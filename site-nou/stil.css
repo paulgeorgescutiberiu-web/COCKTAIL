@@ -576,6 +576,8 @@ p{margin:0}
 .cu-hero .hero-plin::before{background:linear-gradient(180deg,rgba(26,26,24,.65) 0%,rgba(26,26,24,0) 22%),linear-gradient(90deg,rgba(26,26,24,.92) 0%,rgba(26,26,24,.7) 38%,rgba(26,26,24,.1) 70%,rgba(26,26,24,0) 100%)}
 @media (max-width:700px){.cu-hero .hero-plin::before{background:linear-gradient(180deg,rgba(26,26,24,.6) 0%,rgba(26,26,24,0) 18%),linear-gradient(0deg,rgba(26,26,24,.95) 0%,rgba(26,26,24,.75) 50%,rgba(26,26,24,.15) 100%)}.cu-hero .hero-plin .wrap{padding-top:220px}}
 .fx .hero-plin .hero-fundal{animation:fx-apropie 22s ease-out forwards}
+.fx .hero-carusel .hero-fundal{animation:none}
+.fx .hero-carusel .hero-fundal.activ,.fx .hero-carusel .hero-fundal.iese{animation:fx-apropie 9s ease-out forwards}
 @keyframes fx-apropie{from{transform:scale(1)}to{transform:scale(1.09)}}
 .fx-randuri .fx-rand{display:block;overflow:hidden;padding-bottom:.04em}
 .fx-randuri .fx-rand>span{display:inline-block;transform:translateY(110%);animation:fx-rand .9s cubic-bezier(.2,.75,.2,1) forwards}
@@ -649,3 +651,11 @@ p{margin:0}
 .st-tot b{font-family:var(--display);font-weight:400;font-size:26px;color:var(--green-dark)}
 .form [hidden]{display:none!important}
 .form .st-ar button{grid-column:auto;padding:0;justify-self:stretch;width:44px;min-height:44px}.st-ar input{width:100%;min-width:0}
+
+/* hero cu mai multe poze care se schimbă (doar prima apare fără efecte) */
+.hero-plin .hero-fundal{opacity:0;transition:opacity 1.4s ease}
+.hero-plin .hero-fundal.activ{opacity:1}
+.hero-puncte{display:flex;gap:10px;margin-top:6px}
+.hero-puncte button{width:34px;height:4px;padding:0;border:0;background:rgba(255,255,255,.35);cursor:pointer;transition:background-color .3s;position:relative}
+.hero-puncte button[aria-current="true"]{background:var(--gold-light)}
+.hero-puncte button::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
