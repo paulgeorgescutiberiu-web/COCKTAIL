@@ -9,10 +9,10 @@ const AI_TXT=AI.length?`de la ${nr(AI[AI.length-1][2])} la ${nr(AI[0][2])} € /
 const BM_TXT=Object.entries(BM).map(([n,v])=>`${n} ${n==="1"?"barman":"barmani"} ${v} €`).join(", ");
 const SITE="https://cocktailphilosophy.ro";
 /* regula meniului (dec. 2026): cu alcool clientul alege oricâte, cel mult 10; cele fără alcool sunt incluse mereu */
-const ALEGE="Din cele 14 cocktailuri cu alcool alegeți oricâte vreți, cel mult 10. Cele 4 fără alcool sunt incluse mereu.";
-const MENIU_PDF="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/meniu-cocktail-philosophy-2026.pdf";
+const ALEGE="Din cele 14 cocktailuri cu alcool alegeți oricâte vreți, cel mult 10. Cele 4 Zero-proof signature sunt incluse mereu.";
+const MENIU_PDF="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/meniu-cocktail-philosophy-2026.pdf?v=20261214";
 const DEF=[
-  {id:"meniu",titlu:"Meniu 2026",desc:"Meniul de cocktailuri pe site: signature, clasice și fără alcool. "+ALEGE,fisier:SITE+"/meniu/",cover:"meniu-2026.jpg",toti:true},
+  {id:"meniu",titlu:"Meniu 2026",desc:"Meniul de cocktailuri pe site: signature, clasice și Zero-proof signature. "+ALEGE,fisier:SITE+"/meniu/",cover:"meniu-2026.jpg",toti:true},
   {id:"meniu-pdf",titlu:"Meniu pliant 2026 (PDF)",desc:"Meniul de print, de trimis clientului. "+ALEGE,fisier:MENIU_PDF,cover:"meniu-2026.jpg",toti:true},
   {id:"calc",titlu:"Calculator preț pe invitat",desc:"Clientul alege câți invitați are și vede prețul pe invitat și totalul (all you can drink)",fisier:SITE+"/oferte/#invitati-150",cover:"calculator-pret.jpg",toti:true,doarLink:true},
   {id:"allinc",titlu:"Ofertă All you can drink",desc:`Băutură nelimitată, ${AI_TXT}, cu calculator de preț`,fisier:SITE+"/oferte/#all-inclusive",cover:"oferta-all-inclusive.jpg",toti:false},

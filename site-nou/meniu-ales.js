@@ -56,7 +56,7 @@
     bara.classList.toggle('vizibila', ales.length > 0);
     document.body.classList.toggle('cu-mm', ales.length > 0);
     bara.querySelector('.mm-nr').textContent = 'Meniul tău: ' + ales.length + ' / ' + MAX;
-    bara.querySelector('.mm-lista').textContent = ales.join(', ') + ' + ' + zero.length + ' fără alcool incluse';
+    bara.querySelector('.mm-lista').textContent = ales.join(', ') + ' + ' + zero.length + ' Zero-proof signature incluse';
   }
   arata();
 })();

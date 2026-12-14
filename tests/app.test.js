@@ -365,7 +365,7 @@ test("Doar meniu: link fără contract, clientul alege între minim și maxim, r
   await p2.waitForSelector("[data-m]");
   const t = await p2.$eval("body", e => e.innerText);
   assert.match(t, /alegeți oricâte|până la 10/);
-  assert.match(t, /fără alcool sunt incluse mereu/);
+  assert.match(t, /Zero-proof signature \(fără alcool\) sunt incluse mereu/);
   assert.doesNotMatch(t, /Contractul|Avansul|Le vreau pe toate/);
   // cele 4 fără alcool sunt bifate și blocate; cu alcool: cel mult 10
   assert.equal(await p2.$$eval("[data-m]:disabled:checked", l => l.length), 4);

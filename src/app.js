@@ -120,7 +120,7 @@ function renderList(){
     return `<li><button class="row" type="button" data-id="${esc(r.id)}">
       <span class="rname">${nameHTML(r)}</span>
       <span class="rmeta">${[r.base,pm&&pm.n].filter(Boolean).map(esc).join(" · ")}</span>
-      <span class="rtech">${r.tech?`<span class="chip tech">${esc(r.tech)}</span>`:""}${r.zero?'<span class="chip nz">Fără alcool</span>':""}</span>
+      <span class="rtech">${r.tech?`<span class="chip tech">${esc(r.tech)}</span>`:""}${r.zero?'<span class="chip nz">Zero-proof</span>':""}</span>
     </button></li>`}).join(""):`<li class="empty">Niciun cocktail nu se potrivește căutării.</li>`;
 }
 $("#q").addEventListener("input",renderList);
@@ -192,7 +192,7 @@ function openEditor(r){
     <fieldset class="fset"><legend>Pe meniul clienților</legend>
       <p class="hint">Apare pe site, în portalul clientului și pe pagina de la bar.</p>
       <div class="fgrid">
-        <label class="field">Secțiune<select id="f-sec">${(sv=>opt("","Nu apare pe meniu",sv)+opt("sig","Signature",sv)+opt("cls","Classics",sv)+opt("zero","Fără alcool",sv))(r.sec??(r.zero?"zero":"cls"))}</select></label>
+        <label class="field">Secțiune<select id="f-sec">${(sv=>opt("","Nu apare pe meniu",sv)+opt("sig","Signature",sv)+opt("cls","Classics",sv)+opt("zero","Zero-proof signature",sv))(r.sec??(r.zero?"zero":"cls"))}</select></label>
         <label class="field">Gust<input type="text" id="f-gust" value="${esc(r.gust||"")}" placeholder="ex. floral · fructat"></label>
       </div>
       <label class="field">Ingrediente pe meniu<input type="text" id="f-ingm" value="${esc(r.ingM||"")}" placeholder="ex. gin, lychee, lămâie, sirop de soc"></label>

@@ -221,7 +221,7 @@ function show(){
   if(M.length){$("#menuS").classList.remove("hide");
     const ingTxt=x=>{const L=(x.ing||[]).map(t=>String(t).replace(/\s*\(.*?\)/g,"")).filter(t=>!/^premix|^ap[ăa] minerala?|^apă minerală/i.test(t));return (L.length?L:["rețetă de casă"]).slice(0,3).map(t=>t===t.toUpperCase()?t.toLowerCase():t).join(", ")};
     const SIG=["erasmus","harmony","platon","whiskey-sour","passiflora"],sec=x=>{const mi=mInfo(x);if(x.zero)return 2;if(x.sec==="sig")return 0;if(x.sec==="cls")return 1;if(mi)return mi[1]==="clasic"?1:/alcool/.test(mi[1])?2:0;return /sour|spritz|mojito|libre|tonic|g&t|margarita/i.test(x.name)?1:0};
-    const SEC=[["Creațiile casei","Signature"],["Verificate de generații","Classics"],["Zero alcool, zero compromis","Non alcoholic"]];
+    const SEC=[["Creațiile casei","Signature"],["Verificate de generații","Classics"],["Zero alcool, zero compromis","Zero-proof signature"]];
     let h="",n=0;
     SEC.forEach((t,si)=>{const L=M.filter(x=>sec(x)===si);if(!L.length)return;
       h+=`<div class="mh"><small>${t[0]}</small><span>${t[1]}</span></div>`;
