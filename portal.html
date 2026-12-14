@@ -185,7 +185,6 @@ let MN=0,MX=0;
 const alc=()=>(P.menuOpts||[]).filter(o=>!o.zero),zer=()=>(P.menuOpts||[]).filter(o=>o.zero);
 const nAlc=()=>sel.filter(id=>alc().some(o=>o.id===id)).length;
 const lim=()=>MX<alc().length;
-const cntTxt=()=>lim()?`${nAlc()} cu alcool alese · cel mult ${MX}`:`${nAlc()} din ${alc().length} cu alcool alese`;
 function render(){
   const e=P.ev,r=P.resp,signed=!!r.signedAt,menuDone=(r.menu||[]).length>0;
   const tot=(P.menuOpts||[]).length;
@@ -201,7 +200,7 @@ function render(){
     <div class="row">${(P.oferte||[]).map(o=>`<a class="btn sec" href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`).join("")}</div></section>
 
   <section class="card"><h2><span class="n ${menuDone?"done":""}">2</span>Meniul de cocktailuri</h2>
-    <p class="mut">${lim()?`Din cele ${alc().length} cocktailuri cu alcool alegeți <b>până la ${MX}</b>${MN>1?` (cel puțin ${MN})`:""}.${zer().length?` Cele ${zer().length} Zero-proof signature (fără alcool) sunt incluse mereu.`:""}`:`Alegeți ce cocktailuri doriți la bar. <b>Recomandarea noastră: toate</b>, ca fiecare invitat să-și găsească preferatul.`} <b id="cnt">${cntTxt()}</b></p>
+    <p class="mut">${lim()?`Din cele ${alc().length} cocktailuri cu alcool alegeți <b>până la ${MX}</b>${MN>1?` (cel puțin ${MN})`:""}.${zer().length?` Cele ${zer().length} Zero-proof signature (fără alcool) sunt incluse mereu.`:""}`:`Alegeți ce cocktailuri doriți la bar. <b>Recomandarea noastră: toate</b>, ca fiecare invitat să-și găsească preferatul.`}</p>
     <div class="row">${lim()?"":`<button class="btn sec" type="button" id="all">Le vreau pe toate</button>`}<button class="btn sec" type="button" id="none">Golește alegerea</button></div>
     <div class="grid">${(P.menuOpts||[]).map(o=>{const on=o.zero||sel.includes(o.id);return `<label class="ck ${on?"on":""}${o.zero?" inc":""}"><input type="checkbox" data-m="${esc(o.id)}" ${on?"checked":""}${o.zero?" disabled":""}>${o.zero?`<span class="z">fără alcool · inclus</span>`:""}<b>${esc(o.name)}</b><small>${esc((o.ing||[]).join(" · "))}</small></label>`}).join("")}</div>
     <label for="obs" class="mut">Ce alte preferințe aveți pentru meniul de cocktailuri? De exemplu: un cocktail cu numele vostru, mai multe variante fără alcool, mai dulce sau mai sec, alergii, culori pe tema nunții.</label>
@@ -261,7 +260,7 @@ function bindDet(){
 function bind(){
   bindDet();
   const tot=(P.menuOpts||[]).length;
-  const sync=()=>{A.querySelectorAll(".ck").forEach(l=>{const inp=l.querySelector("input"),on=sel.includes(inp.dataset.m);inp.checked=on;l.classList.toggle("on",on)});$("#cnt").textContent=cntTxt();$("#menuOk").classList.add("hide")};
+  const sync=()=>{A.querySelectorAll(".ck").forEach(l=>{const inp=l.querySelector("input"),on=sel.includes(inp.dataset.m);inp.checked=on;l.classList.toggle("on",on)});$("#menuOk").classList.add("hide")};
   const say=m=>{$("#menuOk").textContent=m;$("#menuOk").classList.remove("hide")};
   A.querySelectorAll("[data-m]").forEach(i=>i.onchange=()=>{const id=i.dataset.m;
     if(zer().some(o=>o.id===id)){i.checked=true;return}   // cele fără alcool rămân mereu
