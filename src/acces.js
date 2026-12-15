@@ -21,14 +21,17 @@ function pana(){
   const d=new Date(b);d.setHours(23,59,0,0);do{d.setDate(d.getDate()+1)}while(d.getDay()!==1);return d}
 
 /* ---------- barmanul: scrie codul o dată ---------- */
+let SCRIS={v:"",f:false,msg:""};   // ce a scris până acum: ecranul se redesenează la fiecare actualizare a echipei
 function barman(){
   const B=document.getElementById("accesCod");if(!B||F.isAdmin)return;
   if(F.acces){B.innerHTML=F.pana?`<p class="ev-file ac-ok">✓ Ai acces la aplicație până ${esc(zi(F.pana))}, seara.</p>`:"";return}
   if(B.dataset.on)return;B.dataset.on="1";
   B.innerHTML=`<div class="ac-box"><b>Lucrezi săptămâna asta?</b><p class="ev-file">Dacă Paul ți-a dat un cod, scrie-l aici o singură dată. Apoi vezi evenimentele, fișele și rețetarul, până luni seara.</p>
     <form class="ac-f" id="acF"><input id="acIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codul (6 caractere)" aria-label="Codul primit de la Paul"><button class="btn primary" type="submit">Intră</button></form><p class="ev-file" id="acMsg" role="status"></p></div>`;
+  const inp=B.querySelector("#acIn");inp.value=SCRIS.v;B.querySelector("#acMsg").textContent=SCRIS.msg;if(SCRIS.f)inp.focus();
+  inp.oninput=()=>{SCRIS.v=inp.value};inp.onfocus=()=>{SCRIS.f=true};inp.onblur=()=>{if(document.contains(inp))SCRIS.f=false};
   B.querySelector("#acF").onsubmit=async e=>{e.preventDefault();
-    const msg=B.querySelector("#acMsg"),cod=B.querySelector("#acIn").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const msg={set textContent(t){SCRIS.msg=t;const m=document.getElementById("acMsg");if(m)m.textContent=t}},cod=B.querySelector("#acIn").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
     if(cod.length!==6){msg.textContent="Codul are 6 caractere (litere și cifre).";return}
     msg.textContent="Verific…";const at=new Date().toISOString();
     try{await timeout(F.fs.doc(`${F.base}/acces/${F.UID}`).set({cod,nume:F.NAME||"",at}),10000);

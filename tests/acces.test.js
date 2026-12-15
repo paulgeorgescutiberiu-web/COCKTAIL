@@ -57,6 +57,11 @@ test("barmanul fără cod vede doar Disponibilitatea și nu primește fișa", as
   await page.waitForFunction(() => window.__WRITES.some(w => /\/disp\/uid-ana$/.test(w.path)));
   // scrie codul (cu litere mici și spațiu): îl ia pe telefonul lui și se leagă
   await page.fill("#acIn", "abc 234");
+  // o actualizare a echipei redesenează ecranul: codul scris nu se pierde
+  await page.evaluate(B => firebase.firestore().doc(B + "/disp/uid-alt").set({ name: "Alt", days: {} }), S.B); await page.waitForTimeout(150);
+  await page.evaluate(() => { document.getElementById("accesCod").dataset.vechi = "1"; });
+  await page.click('.disp-d:not([disabled]) >> nth=5'); await page.waitForFunction(() => !document.getElementById("accesCod").dataset.vechi);
+  assert.equal(await page.inputValue("#acIn"), "abc 234");
   // pagina se reîncarcă la 0,6 s după salvare: scrierile se citesc în aceeași clipă în care apar
   const [scrieri] = await Promise.all([
     page.waitForFunction(() => window.__WRITES.some(w => /\/acces\/uid-ana$/.test(w.path)) && JSON.stringify(window.__WRITES)),
