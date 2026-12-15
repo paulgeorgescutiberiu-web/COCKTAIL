@@ -5859,6 +5859,13 @@ const FIRME=["Bar Philosophy SRL","Fresh Philosophy"],MET=["numerar","card","tra
 const ref=k=>F.fs.doc(`${F.base}/privat/bani-${k}`);
 let month=ym(new Date()),M={},CFG=null,form=null,view="luna",delArm=null,msg="",CT=null,loadingYear=false;
 async function loadMonth(k){if(M[k])return M[k];try{const d=await ref(k).get();M[k]=d.exists?(d.data().items||{}):{}}catch(e){M[k]={};msg="Nu am putut citi datele. Verifică regulile Firestore (privat) și internetul."}return M[k]}
+/* toate lunile notate vreodată: un avans poate fi trecut în altă lună decât cea de pe ecran. Fără ele nu propun nimic din contracte,
+   altfel aceeași sumă s-ar putea trece de două ori. */
+let TOATE=false;
+async function loadToate(){
+  const FP=firebase.firestore.FieldPath,c=F.fs.collection(`${F.base}/privat`),q=FP?c.where(FP.documentId(),">=","bani-").where(FP.documentId(),"<","bani-a"):c;
+  const s=await q.get({source:"server"});s.docs.forEach(d=>{const k=(d.id.match(/^bani-(\d{4}-\d{2})$/)||[])[1];if(k)M[k]=d.data().items||{}});TOATE=true}
+const notat=ref=>Object.keys(M).sort().flatMap(k=>list(k).filter(x=>x.ref===ref).map(x=>({...x,k})));
 async function loadCfg(){if(CFG)return;try{const d=await F.fs.doc(`${F.base}/privat/bani`).get();CFG=d.exists?d.data():{}}catch(e){CFG={}}CFG.curs=CFG.curs||"";CFG.firma=CFG.firma||FIRME[0]}
 async function loadCT(){if(CT)return;try{const s=await F.fs.collection(`${F.base}/contracte`).get();CT=s.docs.map(d=>({...d.data(),id:d.id}))}catch(e){CT=[]}}
 const shift=(k,n)=>{const [y,m]=k.split("-").map(Number);const d=new Date(y,m-1+n,1);return ym(d)};
@@ -5884,6 +5891,9 @@ function grab(){if(!form)return;V.querySelectorAll("[data-bf]").forEach(i=>form[
 async function saveForm(){grab();const f=form,s=nr(f.suma);if(!(s>0)){toast("Scrie suma.");return}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f.data)){toast("Alege data.");return}
   const k=f.data.slice(0,7),id=f.id||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  /* din contract: mai citesc o dată, poate a fost notat între timp de pe alt dispozitiv */
+  if(f.ref&&!f.id){if(f.busy)return;f.busy=true;try{await loadToate()}catch(e){f.busy=false;toast("Nu am putut verifica dacă e deja notat. Verifică internetul.");return}
+    f.busy=false;const g=notat(f.ref)[0];if(g){form=null;month=g.k;render();toast(`Era deja notat, în ${mLabel(g.k)}. Nu l-am adăugat din nou.`);return}}
   const x={tip:f.tip,suma:Math.round(s*100)/100,moneda:f.moneda,cat:f.cat,data:f.data,firma:f.firma,met:f.met,nota:f.nota.slice(0,200),ref:f.ref||"",at:new Date().toISOString()};
   try{
     if(f.id&&f.oldK&&f.oldK!==k){await ref(f.oldK).set({items:{[f.id]:firebase.firestore.FieldValue?firebase.firestore.FieldValue.delete():null}},{merge:true});if(M[f.oldK])delete M[f.oldK][f.id]}
@@ -5895,7 +5905,7 @@ async function del(k,id){try{const FV=firebase.firestore.FieldValue;await ref(k)
 
 /* ---------- sugestii din contracte: avansuri și resturi bifate ca încasate, dar nenotate aici ---------- */
 function sugg(){
-  if(!CT)return [];const have=new Set();Object.values(M).forEach(L=>Object.values(L||{}).forEach(x=>{if(x&&x.ref)have.add(x.ref)}));
+  if(!CT||!TOATE)return [];const have=new Set();Object.values(M).forEach(L=>Object.values(L||{}).forEach(x=>{if(x&&x.ref)have.add(x.ref)}));
   const out=[];CT.forEach(c=>{const who=tcase(String(c.nume||"").split(" ")[0]);
     if(c.avansPlatit&&nr(c.avans)>0&&!have.has(c.id+"|avans"))out.push({ref:c.id+"|avans",tip:"in",cat:"Avans eveniment",suma:String(nr(c.avansSuma||c.avans)),moneda:c.avansMoneda||(c.monedaAvans==="EURO"?"EUR":"RON"),data:c.avansPlatitLa||c.dataContract||iso(new Date()),met:c.avansMet||(c.avansCard?"card":"numerar"),nota:`Avans ${who}${c.locatie?" · "+tcase(c.locatie):""}${c.dataEv?" · "+fday(c.dataEv):""}`});
     if(c.restPlatit&&!have.has(c.id+"|rest")){const tot=String(c.unitate||"").includes("PERSOAN")?nr(c.pret)*nr(c.invitati):nr(c.pret),cur=c.moneda==="EURO"?"EUR":"RON",av=(c.monedaAvans==="EURO"?"EUR":"RON")===cur?nr(c.avans):0;
@@ -5913,6 +5923,10 @@ function monthHTML(){
   const co=cats("out"),ci=cats("in");
   if(co.length){h+=`<h2 class="ev-h2">Pe ce s-au dus banii</h2><div class="bn-bars">${bars(co.map(([n,v])=>[n,v,fm(v,"RON")]),co[0][1],"out")}</div>`}
   if(ci.length>1){h+=`<h2 class="ev-h2">De unde au venit</h2><div class="bn-bars">${bars(ci.map(([n,v])=>[n,v,fm(v,"RON")]),ci[0][1],"in")}</div>`}
+  /* aceeași sumă din contract trecută de două ori (se putea întâmpla până în dec. 2026) */
+  const RF={};if(TOATE)Object.keys(M).forEach(k=>list(k).forEach(x=>{if(x.ref)(RF[x.ref]=RF[x.ref]||[]).push({...x,k})}));
+  const DB2=Object.values(RF).filter(L=>L.length>1);
+  if(DB2.length)h+=`<div class="ev-alert" id="bnDublu"><b>Notate de două ori:</b> ${DB2.map(L=>`${esc(L[0].nota||L[0].cat)} (${L.map(x=>`${fday(x.data)}, ${fm(x.suma,x.moneda)}`).map(esc).join(" și ")})`).join("; ")}. Păstrează una și șterge-o pe cealaltă din luna ei.</div>`;
   const SG=sugg().filter(s=>s.data.slice(0,7)<=month);
   if(SG.length)h+=`<h2 class="ev-h2">Din contracte, încă nenotate</h2><p class="ev-file">Avansuri și resturi bifate ca încasate la Contracte. Atinge ca să le adaugi; verifici suma înainte.</p><div class="ev-list">${SG.map((s,i)=>`<div class="bn-row"><div><b>${esc(s.nota)}</b><small>${esc(fday(s.data))} · ${s.suma?esc(fm(nr(s.suma),s.moneda)):"sumă de completat"}</small></div><button class="btn" data-bn="sg" data-i="${i}">+ Adaugă</button></div>`).join("")}</div>`;
   h+=`<h2 class="ev-h2">Toate în ${esc(MON[+month.slice(5)-1])} <span class="cnt">${L.length}</span></h2>`;
@@ -5985,7 +5999,7 @@ V.addEventListener("click",async e=>{const b=e.target.closest("[data-bn]");if(!b
 });
 V.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest("[data-bf]")){e.preventDefault();saveForm()}});
 let started=false;
-function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administratorul vede secțiunea Bani.</p>`;return}if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;loadCT().then(()=>{if(view==="luna")render()})}render()}
+function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administratorul vede secțiunea Bani.</p>`;return}if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;Promise.all([loadCT(),loadToate().catch(()=>{})]).then(()=>{if(view==="luna"&&!form)render()})}render()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="bani")start()}));
 if(store.get("tab","evenimente")==="bani")start();
 /* pentru asistenta vocală: „am încasat 500 de lei avans de la…”, „am dat 300 de lei pe gheață” */
