@@ -561,3 +561,18 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .sr-o{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sr-c{border:1.5px solid var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:.88rem;cursor:pointer}
 .sr-c.on{background:#2F7253;border-color:#2F7253;color:#fff}.sr-d{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);color:inherit;font:inherit;font-size:.88rem}.sr-o .btn{margin-left:auto}
 .sp-sr .sp-row>.sp-x{margin-left:auto}.sr-dl{font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+
+/* ---------- Săptămâna / Evenimentul (dec. 2026): marfa pe părți, pașii în eveniment ---------- */
+.marfa-n{margin:0 0 14px}.marfa-n[hidden]{display:none}
+.marfa-s{margin:0 0 8px;overflow-x:auto;scrollbar-width:none}.marfa-s::-webkit-scrollbar{display:none}.marfa-s button{flex:1 0 auto;white-space:nowrap}
+#marfaPas:empty{display:none}#marfaPas .sp-row{border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px}
+.ev-seg{overflow-x:auto;scrollbar-width:none}.ev-seg::-webkit-scrollbar{display:none}.ev-seg button{white-space:nowrap}
+.ev-mini{padding:12px 14px 12px 26px;border-radius:14px}.ev-mini h2{font-size:1.7rem;line-height:1;margin:0 0 4px}.ev-mini>p{margin:0;color:var(--muted);font-weight:600}.ev-mini .ev-note{margin-top:10px}
+.ev-seg+.ev-hero{margin-top:12px}#evTabs:not(:empty)+#evView .ev-seg{margin-top:4px}
+#evPasi .sp-card{margin-top:12px}
+.sp-row>.sp-act-b{flex:none;align-self:center;padding:6px 12px;font-size:.85rem}
+.sp-row>input:disabled{opacity:.55}
+.sp-ml{list-style:none;margin:8px 0 12px;padding:0}.sp-ml li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.sp-ml b{text-align:right}
+.sp-chat-d{border:1.5px solid var(--line);border-radius:16px;background:var(--card);margin:22px 0 12px;padding:0 14px}.sp-chat-d>summary{cursor:pointer;font-weight:700;padding:13px 0}
+.sp-chat-d .sp-chat{border:0;padding:0 0 12px;margin:0;background:none}.sp-chat-d .sp-chat-h h3{display:none}.sp-chat-d .sp-chat-h{justify-content:flex-end}
+.ev-top[hidden]{display:none}#evTabs:empty{display:none}

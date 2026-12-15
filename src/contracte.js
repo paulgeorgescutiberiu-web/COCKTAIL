@@ -217,7 +217,7 @@ function viewList(){
   const L=list.filter(c=>!qq||srcHit(srcCt(c),qq))
     .sort((a,b)=>{const fa=(a.dataEv||"")>=now,fb=(b.dataEv||"")>=now;if(fa!==fb)return fa?-1:1;return fa?String(a.dataEv).localeCompare(b.dataEv):String(b.dataEv).localeCompare(a.dataEv)});
   let h=`<div class="st-top"><div><p class="ev-sub">${list.length} ${list.length===1?"contract":"contracte"}</p><p class="ev-file">Le vezi doar tu. Barmanii nu au acces la contracte.</p></div>
-    <div class="st-acts"><button class="btn primary" data-c="new">Contract nou</button><button class="btn" data-c="meniu">Doar meniu (fără contract)</button><button class="btn" data-c="firma">Datele firmei</button><button class="btn" data-bk="1">Backup Drive</button></div></div>`;
+    <div class="st-acts"><button class="btn primary" data-c="new">Contract nou</button><button class="btn" data-c="meniu">Doar meniu (fără contract)</button></div></div>`;
   h+=`<div class="ct-sbar"><input class="search ct-q" type="search" placeholder="🔍 Caută: nume, locație, telefon, dată (12.06), notițe…" value="${esc(q)}" aria-label="Caută contracte și cereri">${q?`<button class="btn" data-c="qclr">Șterge căutarea</button>`:""}</div>`;
   if(qq){
     /* în timp ce cauți: doar rezultatele (contracte + cereri de ofertă), fără celelalte casete */
@@ -230,10 +230,9 @@ function viewList(){
     if(L.length)h+=`<h2 class="ev-h2">Contracte</h2>`;
   }else{
   h+=gPick();
-  if(window.__rez)h+=window.__rez.html();
   if(window.__qr)h+=window.__qr.leadsHTML();
   h+=thanksHTML();
-  h+=bkHTML();
+  bkHTML();   /* doar pornește copia automată când Google e conectat; cardul stă la Mai mult → Date și backup, amintirea la Azi */
   if(!list.length)return h+`<div class="ev-ok">Niciun contract încă. Apasă „Contract nou”.</div>`;
   const R=list.filter(c=>c.rent&&c.rent.calc&&(c.dataEv||"")<now);
   if(R.length){const v=R.reduce((a,c)=>a+c.rent.calc.venit,0),pr=R.reduce((a,c)=>a+c.rent.calc.profit,0);
@@ -270,8 +269,9 @@ function viewList(){
 }
 function viewFirma(){
   const x=firma||FIRMA_DEF,row=(k,l)=>`<label>${l}<input data-fi="${k}" value="${esc(x[k]||"")}"></label>`;
-  return `<div class="st-top"><div><p class="ev-sub">Datele firmei (Prestator)</p><p class="ev-file">Apar la începutul fiecărui contract.</p></div><div class="st-acts"><button class="btn" data-c="back">Înapoi</button></div></div>
-    <div class="st-meta">${row("nume","Denumire")}${row("scurt","Denumire la semnătură")}${row("sediu","Sediul social")}${row("orc","Registrul Comerțului")}${row("reg","Nr. înregistrare")}
+  return `<div class="st-top"><div><p class="ev-sub">Date și backup</p><p class="ev-file">Copia de siguranță, datele care apar în contracte și legăturile cu Google, Make și SmartBill.</p></div><div class="st-acts"></div></div>
+    ${bkHTML()||`<div class="ct-card"><div class="ct-h"><b>Backup în Google Drive</b><span>la zi</span></div><div class="ct-b"><button class="btn" data-bk="1">Fă backup acum</button></div></div>`}
+    <h2 class="ev-h2">Datele firmei</h2><div class="st-meta">${row("nume","Denumire")}${row("scurt","Denumire la semnătură")}${row("sediu","Sediul social")}${row("orc","Registrul Comerțului")}${row("reg","Nr. înregistrare")}
     ${row("cui","Cod fiscal")}${row("iban","Cont IBAN")}${row("banca","Banca")}${row("repr","Reprezentant")}${row("functie","Funcția")}</div>
     <h2 class="ev-h2">Semnătura și ștampila</h2>
     <div class="st-ai">${sig?`<img src="${sig}" alt="Semnătura și ștampila" class="ct-sig">`:`<p class="ev-file">Nu ai încărcat încă semnătura.</p>`}
@@ -583,7 +583,7 @@ async function rcvSave(c){
   if(!(isFinite(n)&&n>0))return toast("Scrie suma primită.");
   const upd={avansPlatit:true,avansSuma:suma,avansMoneda:g("moneda")||"RON",avansPlatitLa:g("data")||today(),avansMet:g("met")||"transfer"};upd.avansCard=upd.avansMet==="card";
   try{await F.fs.doc(`${F.base}/contracte/${c.id}`).set(upd,{merge:true});RCV.f=null;Object.assign(c,upd);
-    toast(`Avansul de la ${tcase(surname(c.nume))} e notat ✓ Îl găsești și în tab-ul Bani.`);render();
+    toast(`Avansul de la ${tcase(surname(c.nume))} e notat ✓ Îl găsești și la Bani.`);render();
     if(c.portalTok&&c.dataEv)portalPublish(c,true)}
   catch(e){toast("Nu am putut salva avansul. Verifică internetul.")}
 }
@@ -1422,7 +1422,7 @@ V.addEventListener("click",async e=>{
   if(a==="qclr"){q="";render();const i=$(".ct-q");if(i)i.focus();return}
   if(a==="firma"){mode="firma";render();return}
   if(a==="savefirma"){const x={};V.querySelectorAll("[data-fi]").forEach(i=>x[i.dataset.fi]=i.value.trim());
-    try{await F.fs.doc(`${F.base}/privat/firma`).set(x);firma={...FIRMA_DEF,...x};mode="list";render();toast("Datele firmei au fost salvate.")}catch(e2){toast("Nu am putut salva datele firmei.")}return}
+    try{await F.fs.doc(`${F.base}/privat/firma`).set(x);firma={...FIRMA_DEF,...x};render();toast("Datele firmei au fost salvate.")}catch(e2){toast("Nu am putut salva datele firmei.")}return}
   if(a==="sigup"){const i=$("#ctSig");i.onchange=async()=>{const fl=i.files&&i.files[0];if(!fl)return;
       try{const img=await prepSig(fl);if(img.length>900000){toast("Imaginea e prea mare. Fă o poză mai apropiată, doar cu semnătura și ștampila.");return}
         await F.fs.doc(`${F.base}/privat/semnatura`).set({img,at:new Date().toISOString()});sig=img;render();toast("Semnătura a fost salvată.")}
@@ -1456,11 +1456,15 @@ function thanksTxt(c){const fn=firstName(c.nume);
   return `Bună${fn?", "+fn:""}! Mulțumim mult că ne-ați ales pentru evenimentul de la ${tcase(c.locatie||"")} 🍸 Sperăm că invitații s-au distrat la bar cât ne-am distrat și noi.\n\nDacă v-a plăcut, ne-ar ajuta enorm o recenzie scurtă, durează un minut: ${reviewLink()}\n\nȘi dacă aveți poze de la bar, ni le puteți trimite aici, ne bucurăm de fiecare. 😊\nPaul, Cocktail Philosophy`}
 function thanksHTML(){const L=thanksDue();if(!L.length)return "";
   return `<div class="ct-card"><div class="ct-h"><b>Mulțumiri de trimis după eveniment</b><span>${L.length} ${L.length===1?"client":"clienți"}</span></div>
-    <p class="ev-file">Mesajul se deschide gata scris în WhatsApp, cu linkul de recenzie${firma&&firma.reviewUrl?"":" (acum cel de Facebook; pune linkul Google la Datele firmei → Pagina de la bar)"}. Tu doar apeși Trimite.</p>`+
+    <p class="ev-file">Mesajul se deschide gata scris în WhatsApp, cu linkul de recenzie${firma&&firma.reviewUrl?"":" (acum cel de Facebook; pune linkul Google la Mai mult → Date și backup → Pagina de la bar)"}. Tu doar apeși Trimite.</p>`+
     L.map(c=>`<div class="qr-lead"><div><b>${esc(tcase(c.nume))}</b> · ${esc(tcase(c.locatie||""))}<small>eveniment pe ${esc(shortDate(c.dataEv))}${c.tel?" · "+esc(c.tel):" · fără telefon în contract"}</small></div>
       <div class="qr-la">${c.tel?`<a class="btn primary" data-thx="${c.id}" href="https://wa.me/${telWa(c.tel)}?text=${encodeURIComponent(thanksTxt(c))}" target="_blank" rel="noopener">WhatsApp</a>`:""}<button class="btn" data-thxskip="${c.id}">Nu trimit</button></div></div>`).join("")+`</div>`}
 window.__ctNew=pre=>{const b=document.querySelector('nav.tabs button[data-view="contracte"]');if(b)b.click();f={...BLANK(),...pre};errs=[];ocrMsg="";mode="form";render();window.scrollTo(0,V.offsetTop-10)};
 
+/* navigarea: ecranul „Date și backup” (Mai mult) și deschiderea unui contract anume din Pașii evenimentului */
+window.__ctMode=()=>mode;
+window.__ctData=on=>{if(on&&mode==="form"&&!confirm("Ai un contract început și nesalvat. Îl închid fără să-l salvez?"))return;const b=document.querySelector('nav.tabs button[data-view="contracte"]');if((mode==="firma")!==!!on&&(on||mode==="firma")){mode=on?"firma":"list";f=null;cur=null}if(b)b.click();render()};
+window.__ctShow=id=>{const c=list.find(x=>x.id===id);if(c){mode="list";f=null;cur=null;q=String(c.nume||c.locatie||"");MORE.add(id)}window.__ctData(false);window.scrollTo(0,0)};
 window.__ctRefresh=()=>{if(started&&mode==="list"&&!V.hidden)render()};
 window.__ctList=()=>list;window.__ctFirma=()=>firma;window.__pdf={load:loadPdfMake};
 /* evenimentele din calendar între două zile (pentru „Preia din calendar” la Evenimente) */
@@ -1496,7 +1500,7 @@ async function bkRun(btn){
     BK.msg=`Backup făcut: ${data.count} înregistrări, ${Math.round(blob.size/1024)} KB, în Drive → „Backup aplicație Cocktail Philosophy”.`;
   }catch(e){BK.msg="Backup-ul nu a reușit. "+(e&&e.msg||"Încearcă din nou.")}
   BK.busy=false;render();toast(BK.msg);document.dispatchEvent(new Event("cp-bk"))}
-function bkLoad(){if(BK.loaded)return;BK.loaded=true;F.fs.doc(`${F.base}/privat/backup`).get().then(d=>{BK.last=d.exists?d.data():null;if(mode==="list")render();document.dispatchEvent(new Event("cp-bk"))}).catch(()=>{})}
+function bkLoad(){if(BK.loaded)return;BK.loaded=true;F.fs.doc(`${F.base}/privat/backup`).get().then(d=>{BK.last=d.exists?d.data():null;if(mode==="list"||mode==="firma")render();document.dispatchEvent(new Event("cp-bk"))}).catch(()=>{})}
 /* pentru ecranul Azi: câte zile au trecut de la ultimul backup; „Fă backup acum” de acolo */
 window.__bk={stare(){bkLoad();return BK.loaded&&BK.last!==undefined?{busy:BK.busy,at:BK.last&&BK.last.at||null,zile:BK.last&&BK.last.at?Math.floor((Date.now()-new Date(BK.last.at))/864e5):null}:null},run:()=>bkRun()};
 function bkHTML(){

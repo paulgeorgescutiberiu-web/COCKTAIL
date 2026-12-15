@@ -63,7 +63,7 @@ function admin(){
     <div class="qr-la ac-sug"><button class="btn primary" data-accopy="1">Copiază mesajul</button>`+
     nume.map(n=>{const t=telOf(n);return t?`<a class="btn" href="https://wa.me/${D().telWa?D().telWa(t):t}?text=${encodeURIComponent(mesaj(c,n))}" target="_blank" rel="noopener">💬 ${esc(n)}</a>`:""}).join("")+
     `</div><div class="qr-la ac-sug"><button class="btn" data-acnou="1">Schimbă codul</button><button class="btn" data-acstop="1">${oprit?"Sigur oprești?":"Oprește codul"}</button></div>
-    <p class="ev-file">„Schimbă codul” face unul nou: cine avea codul vechi rămâne doar cu Disponibilitatea până primește codul nou. 💬 trimite mesajul pe WhatsApp celor din fișa săptămânii (telefoanele sunt la Raport → Tarife și telefoane).</p></div>`;
+    <p class="ev-file">„Schimbă codul” face unul nou: cine avea codul vechi rămâne doar cu Disponibilitatea până primește codul nou. 💬 trimite mesajul pe WhatsApp celor din fișa săptămânii (telefoanele sunt la Bani → Raport și barmani → Tarife și telefoane).</p></div>`;
   B.innerHTML=h;
 }
 async function da(){

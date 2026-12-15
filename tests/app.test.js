@@ -42,7 +42,7 @@ async function open() {
 const writes = () => page.evaluate(() => window.__WRITES);
 const store = p => page.evaluate(p => { const d = window.__STORE.get(p); return d ? JSON.parse(JSON.stringify(d)) : null; }, p);
 /* primul eveniment din fișă, cu tot cu cele de săptămâna trecută (care altfel sunt ascunse) */
-async function firstRow() { const o = await page.$('[data-gol="old"]'); if (o) { await o.click(); await page.waitForSelector(".ev-trow"); } await page.click(".ev-trow >> nth=0"); }
+async function firstRow() { await page.evaluate(() => window.__ev.go("ziua")); const o = await page.$('[data-gol="old"]'); if (o) { await o.click(); await page.waitForSelector(".ev-trow"); } await page.click(".ev-trow >> nth=0"); }
 /* taburile vechi sunt ascunse (navigarea pe grupuri le apasă); testele le apasă la fel */
 async function tab(view) { await page.evaluate(v => document.querySelector(`[role=tab][data-view="${v}"]`).click(), view); await page.waitForSelector(`#v-${view}:not([hidden])`); }
 
@@ -133,27 +133,17 @@ test("șabloanele de mesaje se salvează separat de datele firmei", async () => 
   await page.waitForFunction(() => Object.keys(window.__STORE.get(`echipe/TESTTESTTESTTESTTEST1234/privat/sabloane`).t).length === 0);
 });
 
-test("„Săptămâna ta” arată evenimentele, echipa, banii și ce e important", async () => {
-  await page.waitForSelector("details.rz");
-  await page.$eval("details.rz", d => d.open = true);
-  const txt = await page.$eval("details.rz", d => d.innerText);
-  assert.match(txt, /Nunta Ana Si Dan/i);
-  assert.match(txt, /Andrei/);
-  assert.match(txt, /Botez Ionescu/i);
-  assert.match(txt, /fără echipă în fișă/);
-  assert.match(txt, /Diferența · Corporate Firma/i);
-  assert.match(txt, /Avans 100 € · Nunta Ana Si Dan/i);
-  assert.match(txt, /lucru|lucruri important/);
-  if (process.env.CP_SHOTS) { // capturi pentru verificare vizuală: CP_SHOTS=<folder> npm test
-    fs.mkdirSync(process.env.CP_SHOTS, { recursive: true });
-    await page.setViewportSize({ width: 430, height: 900 });
-    await page.$eval("details.rz", d => d.scrollIntoView());
-    await page.screenshot({ path: path.join(process.env.CP_SHOTS, "contracte-telefon.png"), fullPage: true });
-    await page.setViewportSize({ width: 1200, height: 900 });
-  }
-  const conf = await page.$$eval(".rz-m", m => m.map(x => x.className + ":" + x.textContent));
-  assert.ok(conf.some(c => /rz-da:Andrei/.test(c)), "Andrei a confirmat");
-  assert.ok(conf.some(c => /rz-q:Mihai/.test(c)), "Mihai încă nu");
+test("Azi: fiecare restanță apare o singură dată, iar cardul „Săptămâna ta” nu mai e în Contracte", async () => {
+  assert.equal(await page.$("details.rz"), null);
+  await tab("azi");
+  await page.waitForFunction(() => /Pregătirea evenimentelor/i.test(document.querySelector("#v-azi").innerText));
+  const t = await page.$eval("#aziL", e => e.innerText);
+  assert.match(t, /Diferența · Corporate Firma/i);
+  assert.equal((t.match(/avans/gi) || []).length, 1, "avansul apare o singură dată:\n" + t);
+  assert.equal((t.match(/echipă|Echipa stabilită/g) || []).length, 1, "echipa lipsă apare o singură dată:\n" + t);
+  assert.match(t, /Mihai n-a confirmat Nunta Ana Si Dan/i);
+  assert.doesNotMatch(t, /Andrei/);
+  assert.doesNotMatch(t, /Comanda la furnizor trimisă[\s\S]*articole nu ajung|articole nu ajung[\s\S]*Comanda la furnizor trimisă/);
 });
 
 test("aplicația salvează fișa și stocul pentru emailul de luni (privat/rezumat)", async () => {
@@ -207,11 +197,12 @@ test("Contract: sediul, nr. de înregistrare și CUI-ul firmei sunt cele actuale
   assert.match(t, /sub nr\. J2015000379326, cod fiscal RO34409957/);
   // sediul vechi rămas salvat în baza de date se vede ca cel nou
   await page.evaluate(() => document.querySelector('[role=tab][data-view="contracte"]').click());
-  await page.evaluate(() => document.querySelector('#v-contracte [data-c="firma"]').click());
+  await page.evaluate(() => window.__go("date"));
   assert.match(await page.$eval('#v-contracte [data-fi="sediu"]', e => e.value), /^CISNĂDIE, str\. DANIEL RENARD/);
   assert.equal(await page.$eval('#v-contracte [data-fi="reg"]', e => e.value), "J2015000379326");
   assert.equal(await page.$eval('#v-contracte [data-fi="cui"]', e => e.value), "RO34409957");
-  await page.evaluate(() => document.querySelector('#v-contracte [data-c="back"]').click());
+  await page.evaluate(() => window.__go("contracte"));
+  await page.waitForSelector('#v-contracte [data-c="new"]');
 });
 
 test("nicio eroare în tot testul și nicio cerere spre servicii reale", async () => {
@@ -440,21 +431,17 @@ test("Stoc: „Tot depozitul” arată toate articolele, „Numărătoare de la 
   assert.deepEqual(errors, []);
 });
 
-test("Săptămâna: pașii pe evenimente, bife automate și manuale, lista Metro", async () => {
-  await tab("sapt");
-  await page.waitForSelector("#v-sapt .sp-ev");
-  const t = await page.$eval("#v-sapt", e => e.innerText);
-  assert.match(t, /Pentru toată săptămâna/);
-  assert.match(t, /Comanda la furnizor trimisă/);
-  assert.match(t, /Grup WhatsApp creat/);
-  // echipa trecută în fișă se bifează singură (dacă există), iar barul se scrie de mână
-  const bar = await page.$('#v-sapt .sp-in[data-st$=":bar"]');
-  await bar.fill("Barul alb");
-  await page.locator("#v-sapt h3").first().click();
+test("Evenimentul → Pașii: bife automate și manuale; Marfă: bifa premixurilor", async () => {
+  await page.evaluate(() => window.__go("ev:" + window.__ev.apropiat() + ":pasi"));
+  await page.waitForSelector("#evPasi .sp-row");
+  assert.match(await page.$eval("#evPasi", e => e.innerText), /Grup WhatsApp creat/);
+  await page.fill('#evPasi .sp-in[data-st$=":bar"]', "Barul alb");
+  await page.locator("h1").first().click();
   await page.waitForFunction(() => [...window.__STORE.keys()].some(k => k.includes("/privat/sapt-") && Object.values(window.__STORE.get(k).txt || {}).includes("Barul alb")), null, { timeout: 5000 });
-  await page.click('#v-sapt [data-sk="w:premix"]');
+  assert.match(await page.$eval("#evPasi", e => e.innerText), /\d+ din \d+ pași/);
+  await page.evaluate(() => window.__go("marfa")); await page.click('[data-mf="prep"]');
+  await page.click('#marfaPas [data-sk="w:premix"]');
   await page.waitForFunction(() => [...window.__STORE.keys()].some(k => k.includes("/privat/sapt-") && (window.__STORE.get(k).checks || {})["w:premix"]));
-  assert.match(await page.$eval("#v-sapt", e => e.innerText), /\d+%/);
   assert.deepEqual(errors, []);
 });
 
@@ -655,26 +642,24 @@ test("Legătura fermă fișă ↔ contract: fișa făcută din contract păstrea
   assert.deepEqual(errors, []);
 });
 
-test("Navigarea pe grupuri: Azi la pornire, grupurile și sub-taburile duc la secțiunile vechi", async () => {
+test("Navigarea pe grupuri: Azi la pornire, grupurile țin minte ultimul loc, Azi duce la pașii evenimentului", async () => {
   assert.ok(await page.$("nav.grpnav"));
   assert.equal(await page.$eval("nav.tabs", n => getComputedStyle(n).display), "none");
   await page.click('nav.grpnav [data-g="sapt"]');
-  await page.click('.subtabs [data-sv="sapt"]');
-  await page.waitForSelector("#v-sapt:not([hidden])");
-  await page.click('.subtabs [data-sv="stoc"]');
+  await page.click('.subtabs [data-sv="marfa"]');
+  await page.click('[data-mf="stoc"]');
   await page.waitForSelector("#v-stoc:not([hidden])");
   await page.click('nav.grpnav [data-g="clienti"]');
   await page.waitForSelector("#v-contracte:not([hidden])");
   await page.click('nav.grpnav [data-g="sapt"]');
-  await page.waitForSelector("#v-stoc:not([hidden])");   // ține minte ultimul sub-tab
+  await page.waitForSelector("#v-stoc:not([hidden])");   // ține minte ultimul loc
   await page.click('nav.grpnav [data-g="azi"]');
   await page.waitForSelector("#v-azi:not([hidden])");
-  await page.waitForFunction(() => /Ce e de făcut acum/.test(document.getElementById("v-azi").innerText), null, { timeout: 8000 });
+  await page.waitForFunction(() => /Ce te așteaptă acum/.test(document.getElementById("v-azi").innerText), null, { timeout: 8000 });
   const t = await page.$eval("#v-azi", e => e.innerText);
-  assert.ok(/Bani de încasat|Cereri|Pregătirea|Echipa|Nimic de făcut/i.test(t), t.slice(0, 400));
   assert.ok(!/după eveniment/.test(t), "evenimentele trecute nu apar la Azi");
-  await page.click('#v-azi [data-go="sapt"]');
-  await page.waitForSelector("#v-sapt:not([hidden])");
+  await page.click('#v-azi [data-go$=":pasi"]');
+  await page.waitForSelector("#evPasi .sp-row");
   assert.deepEqual(errors, []);
 });
 
@@ -716,7 +701,7 @@ test("Azi: „✓ Încasat” marchează avansul în contract, „Ascunde” sco
 
 test("Fișa trecută nu se mai arată la Evenimentul; rămâne la „Vezi fișa trecută” / „arată-le”", async () => {
   await tab("evenimente");
-  await page.evaluate(() => { const b = document.querySelector('[data-r="ziua"]'); if (b) b.click(); });
+  await page.evaluate(() => window.__ev.go("ziua"));
   const n = await page.evaluate(() => { const D = window.__cp.parseAOA(window.__cp.evd().aoa, window.__cp.evd().fileName); return [D.events.filter(window.__cpWeek.old).length, D.events.length]; });
   if (!n[0]) return;   // datele de test nu au evenimente din săptămâna trecută azi
   const asc = await page.$('[data-gol="ascunde"]'); if (asc) await asc.click();
@@ -728,34 +713,29 @@ test("Fișa trecută nu se mai arată la Evenimentul; rămâne la „Vezi fișa 
   assert.deepEqual(errors, []);
 });
 
-test("De făcut (pregătire și depozit): se adaugă din Săptămâna, cu categorie și dată, apare la Azi și se bifează", async () => {
-  await tab("sapt");
-  await page.waitForSelector("#v-sapt #srF");
-  await page.click('#v-sapt [data-src="depozit"]');
-  await page.fill("#v-sapt #srT", "Spălat paharele din depozit");
-  await page.fill("#v-sapt #srD", "2020-01-02");
-  await page.press("#v-sapt #srT", "Enter");
-  await page.fill("#v-sapt #srT", "Etichete noi pentru siropuri");
-  await page.click("#v-sapt #srF .btn");
+test("De făcut (pregătire și depozit): se adaugă la Azi, cu categorie și dată, și se bifează", async () => {
+  await page.click('nav.grpnav [data-g="azi"]');
+  await page.waitForSelector("#v-azi #srF");
+  await page.click('#v-azi [data-src="depozit"]');
+  await page.fill("#v-azi #srT", "Spălat paharele din depozit");
+  await page.fill("#v-azi #srD", "2020-01-02");
+  await page.press("#v-azi #srT", "Enter");
+  await page.fill("#v-azi #srT", "Etichete noi pentru siropuri");
+  await page.click("#v-azi #srF .btn");
   const doc = () => page.evaluate(() => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e ? e[1] : null; });
   await page.waitForFunction(() => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e && e[1].items.length === 2; });
   const d = await doc();
   assert.deepEqual(d.items.map(x => [x.t, x.cat, x.zi || ""]), [["Spălat paharele din depozit", "depozit", "2020-01-02"], ["Etichete noi pentru siropuri", "depozit", ""]]);
-  const t = await page.$eval("#v-sapt .sp-sr", e => e.innerText);
+  const t = await page.$eval("#v-azi .sp-sr", e => e.innerText);
   assert.match(t, /Depozit/);
   assert.match(t, /întârziat/);
-  // la Azi: apare, iar „✓ Făcut” o bifează
-  await page.click('nav.grpnav [data-g="azi"]');
-  await page.waitForSelector('#v-azi [data-act="sr"]');
-  assert.match(await page.$eval("#v-azi", e => e.innerText), /Spălat paharele din depozit/);
-  await page.click(`#v-azi [data-act="sr"][data-id="${d.items[0].id}"]`);
+  assert.equal((await page.$eval("#v-azi", e => e.innerText)).split("Spălat paharele").length, 2, "apare o singură dată");
+  await page.click(`#v-azi [data-srk="${d.items[0].id}"]`);
   await page.waitForFunction(id => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e && e[1].items.find(x => x.id === id).done; }, d.items[0].id);
-  await page.waitForFunction(id => !document.querySelector(`#v-azi [data-act="sr"][data-id="${id}"]`), d.items[0].id);
-  // înapoi în Săptămâna: e la „Făcute”, iar × o șterge pe cealaltă
-  await tab("sapt");
-  await page.waitForSelector("#v-sapt .sp-sr details");
-  assert.match(await page.$eval("#v-sapt .sp-sr details summary", e => e.textContent), /Făcute \(1\)/);
-  await page.click(`#v-sapt [data-srx="${d.items[1].id}"]`);
+  // bifat: trece la „Făcute”; × o șterge pe cealaltă
+  await page.waitForSelector("#v-azi .sp-sr details");
+  assert.match(await page.$eval("#v-azi .sp-sr details summary", e => e.textContent), /Făcute \(1\)/);
+  await page.click(`#v-azi [data-srx="${d.items[1].id}"]`);
   await page.waitForFunction(() => { const e = [...window.__STORE.entries()].find(([k]) => /\/privat\/sarcini$/.test(k)); return e && e[1].items.length === 1; });
   assert.deepEqual(errors, []);
 });

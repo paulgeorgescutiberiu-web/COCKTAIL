@@ -66,9 +66,10 @@ function render(){
   if(!started)return;
   if(LIM){V.innerHTML=`<div class="st-top"><div><p class="ev-sub">Salut, ${esc(F.NAME||"")}!</p><p class="ev-file">Aici îți marchezi zilele în care poți lucra. Paul le vede când face echipa.</p></div></div><div id="accesCod"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();
     document.dispatchEvent(new Event("cp-disp-render"));return}
+  if(F.isAdmin&&view==="fb"){V.innerHTML=fbHTML();document.dispatchEvent(new Event("cp-disp-render"));return}
   let h=`<div class="st-top"><div><p class="ev-sub">${F.isAdmin?"Echipa":"Salut, "+esc(F.NAME||"")+"!"}</p><p class="ev-file">${F.isAdmin?"Cine poate lucra și cine a confirmat evenimentele.":"Evenimentele la care ești în echipă și zilele în care poți lucra."}</p></div>`;
   const vb=(k,t)=>`<button class="btn${view===k?" primary":""}" data-dv="${k}">${t}</button>`,nNew=fbNew();
-  h+=`<div class="st-acts">${F.isAdmin?vb("team","Echipa"):""}${vb("mine","Zilele mele")}${vb("fb","Feedback ⭐"+(nNew?` <span class="fb-n">${nNew}</span>`:""))}</div>`;
+  h+=`<div class="st-acts">${F.isAdmin?vb("team","Echipa"):""}${vb("mine","Zilele mele")}${F.isAdmin?"":vb("fb","Feedback ⭐"+(nNew?` <span class="fb-n">${nNew}</span>`:""))}</div>`;
   h+=`</div>`;
   if(view==="fb")h+=fbHTML();
   else if(F.isAdmin&&view==="team")h+=teamHTML();
@@ -109,16 +110,16 @@ function teamHTML(){
   if(D&&D.events.length){h+=`<h2 class="ev-h2">Echipa săptămânii · ${esc(D.title.big)}</h2><div class="ev-list">`;
     D.events.forEach(e=>{const key=`${ds}|${e.col}`,d=evISO(e,D),T=e.team||[];
       h+=`<div class="disp-r disp-ev"><span><b>${esc(e.name)}</b><small>${d?esc(fday(d)):""}${e.time?" · ora "+esc(e.time):""}</small></span><span class="disp-ppl">${T.length?T.map(n=>{const c=confOf(n,key),tel=TEL&&TEL[first(n)];
-        const txt=`Salut, ${n}! Te-am pus în echipă la ${e.name}${d?", "+fday(d):""}${e.time?", ora "+e.time:""}. Confirmă în aplicație (tab-ul Echipa) sau răspunde-mi aici. Mulțumesc!`;
+        const txt=`Salut, ${n}! Te-am pus în echipă la ${e.name}${d?", "+fday(d):""}${e.time?", ora "+e.time:""}. Confirmă în aplicație (Disponibilitate) sau răspunde-mi aici. Mulțumesc!`;
         return `<span class="disp-p ${c==="da"?"ok":c==="nu"?"no":""}">${esc(n)} ${c==="da"?"✓":c==="nu"?"✕":"·"}${tel?` <a href="https://wa.me/${telWa(tel)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" title="Anunță pe WhatsApp">💬</a>`:""}</span>`}).join(""):`<small class="ev-file">fără echipă în fișă</small>`}</span></div>`});
-    h+=`</div><p class="ev-file">✓ a confirmat în aplicație · ✕ nu poate · punct = încă nu a răspuns. 💬 trimite mesajul pe WhatsApp (telefoanele le pui la Raport → Tarife și telefoane). Barmanii văd evenimentele lor în aplicație, în tab-ul Echipa, imediat ce salvezi fișa.</p>`}
+    h+=`</div><p class="ev-file">✓ a confirmat în aplicație · ✕ nu poate · punct = încă nu a răspuns. 💬 trimite mesajul pe WhatsApp (telefoanele le pui la Bani → Raport și barmani → Tarife și telefoane). Barmanii văd evenimentele lor în aplicație, la Disponibilitate, imediat ce salvezi fișa.</p>`}
   const today=iso(new Date()),dates=new Set();Object.values(ALL).forEach(x=>Object.keys(x.days||{}).forEach(k=>{if(k>=today)dates.add(k)}));
   if(D)D.events.forEach(e=>{const d=evISO(e,D);if(d>=today)dates.add(d)});
   const t0=new Date();t0.setHours(0,0,0,0);const m0=new Date(t0.getFullYear(),t0.getMonth(),1),mEnd=new Date(CAL_END.getFullYear(),CAL_END.getMonth(),1);
   if(!admM||admM<m0)admM=new Date(m0);if(admM>mEnd)admM=new Date(mEnd);const pre=`${admM.getFullYear()}-${String(admM.getMonth()+1).padStart(2,"0")}`;
   h+=`<h2 class="ev-h2">Cine poate lucra</h2><div class="disp-nav"><button class="btn" data-am="-1" ${admM<=m0?"disabled":""} aria-label="Luna anterioară">‹</button><b>${MONC(admM.getMonth())} ${admM.getFullYear()}</b><button class="btn" data-am="1" ${admM>=mEnd?"disabled":""} aria-label="Luna următoare">›</button></div>`;
   const L=[...dates].filter(d=>d.startsWith(pre)).sort();
-  if(!L.length)h+=`<div class="ev-ok">Nimeni nu și-a marcat zile în luna asta. Spune-le barmanilor să intre în aplicație, la tab-ul Echipa.</div>`;
+  if(!L.length)h+=`<div class="ev-ok">Nimeni nu și-a marcat zile în luna asta. Spune-le barmanilor să intre în aplicație, la Disponibilitate.</div>`;
   else h+=`<div class="rp-t">`+L.map(d=>{const a=availFor(d);return `<div class="disp-av"><span><b>${esc(fday(d))}</b></span><span>${a.ok.length?`<span class="disp-ok">✓ ${a.ok.map(esc).join(", ")}</span>`:""}${a.no.length?` <span class="disp-no">✕ ${a.no.map(esc).join(", ")}</span>`:""}${!a.ok.length&&!a.no.length?`<small class="ev-file">nimeni nu a marcat</small>`:""}</span></div>`}).join("")+`</div>`;
   const who=Object.values(ALL).map(x=>x.name).filter(Boolean).sort();
   if(who.length)h+=`<p class="ev-file">Și-au marcat zilele: ${who.map(esc).join(", ")}.</p>`;
@@ -140,6 +141,9 @@ V.addEventListener("change",e=>{const s=e.target.closest("[data-fbev]");if(s){fb
 /* Pentru asistentul vocal: cine e disponibil într-o zi (AAAA-LL-ZZ) */
 window.__dispFor=async d=>{let got=false;const h=()=>got=true;document.addEventListener("cp-disp",h,{once:true});subscribe();
   for(let i=0;i<40&&!got&&!Object.keys(ALL).length;i++)await new Promise(r=>setTimeout(r,100));return availFor(d)};
+/* Feedbackul are intrarea lui la administrator: Mai mult → Feedback */
+window.__dispMode=()=>view;
+window.__dispFb=on=>{const b=document.querySelector('nav.tabs button[data-view="echipa"]');if(b)b.click();if(on){view="fb";fbSubscribe()}else if(view==="fb")view=F.isAdmin?"team":"mine";render()};
 function start(){if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;view=F.isAdmin?"team":"mine"}subscribe();if(!LIM)fbSubscribe();
   if(F.isAdmin&&!TEL)F.fs.doc(`${F.base}/privat/echipa`).get().then(d=>{const t=d.exists&&d.data().tel||{};TEL={};Object.entries(t).forEach(([k,v])=>TEL[first(k)]=v);render()}).catch(()=>{TEL={}});
   render()}

@@ -63,7 +63,7 @@ function viewNou(){
   const e=EN,ttl=D?D.title.big:"",edit=e.col!=null;
   const groupsOf=()=>{const g={};e.rows.forEach(x=>{if(e.del.includes(x.L))return;const k=KNOWN[x.L],cat=x.cat||(k?k[1]:"altele");(g[cat]=g[cat]||[]).push({...x,label:k?k[0]:capL(x.lab),cat})});return g};
   const G=groupsOf();
-  let h=`<p style="margin:0 0 10px"><button class="btn" type="button" data-enact="cancel">← Înapoi la evenimente</button></p><div class="ev-hero"><p class="ev-sub">${edit?"Modifică fișa evenimentului":"Eveniment nou"}${e.from?` · din contractul ${esc(e.from)}`:""}</p>
+  let h=`<p style="margin:0 0 10px"><button class="btn" type="button" data-enact="cancel">← Înapoi la ${edit?"eveniment":"evenimente"}</button></p><div class="ev-hero"><p class="ev-sub">${edit?"Modifică fișa evenimentului":"Eveniment nou"}${e.from?` · din contractul ${esc(e.from)}`:""}</p>
     <p class="ev-file">${edit?"Schimbările apar imediat la toată echipa.":"Completezi aici fișa, fără Excel. Barmanii o văd imediat, iar marfa se scade din stoc."}</p></div>
     <div class="en-grid">
       <label class="en-w">Locație / nume eveniment<input data-en="nume" value="${esc(e.nume)}" placeholder="ex: Montana"></label>
@@ -111,7 +111,7 @@ function enCtSel(e){
   const C=L.filter(c=>!c.doarMeniu||c.id===e.ct).slice().sort((a,b)=>dist(a)-dist(b)).slice(0,25);
   const lab=c=>`${c.dataEv?c.dataEv.split("-").reverse().join("."):"fără dată"} · ${String(c.locatie||"").trim()||"—"} · ${String(c.nume||"").trim()}`;
   return `<label class="en-w">Contractul (legătura cu clientul)<select data-en="ct"><option value="">— fără contract —</option>${C.map(c=>`<option value="${esc(c.id)}"${c.id===e.ct?" selected":""}>${esc(lab(c))}</option>`).join("")}</select>
-    <small class="ev-file">De aici iau meniul ales, semnătura, plățile și pașii din Săptămâna. ${e.ct?"":"Alege contractul ca să nu mai fie ghicit după nume."}</small></label>`;
+    <small class="ev-file">De aici iau meniul ales, semnătura, plățile și pașii evenimentului. ${e.ct?"":"Alege contractul ca să nu mai fie ghicit după nume."}</small></label>`;
 }
 function enCell(L,v){
   if(blank(v))return null;const s=String(v).trim();
@@ -179,7 +179,7 @@ async function enSave(btn){
 function enClick(t){
   const b=t.closest("[data-enact]");if(!b||!EN)return false;
   const a=b.dataset.enact;
-  if(a==="cancel"){EN=null;route="ziua";render();return true}
+  if(a==="cancel"){const e=D&&EN.col!=null?D.events.find(x=>x.col===EN.col):null;EN=null;route=e?e.id:"ziua";render();return true}
   if(a==="auto"){enAuto();return true}
   if(a==="team"){enGrab();const n=b.dataset.n,cur=String(EN.echipa||"").split(/[\s,;\/+]+/).filter(Boolean);if(!cur.some(x=>norm(x)===norm(n)))cur.push(n);EN.echipa=cur.join(" ");render();return true}
   if(a==="nomenu"){enGrab();EN.menuIds=null;render();return true}
