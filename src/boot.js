@@ -42,7 +42,8 @@ if(!window.firebase){
 firebase.initializeApp(CFG);
 const auth=firebase.auth(), fs=firebase.firestore();
 /* datele rămân în memoria telefonului: fără semnal la eveniment se văd fișele și bifele, iar ce scrii se trimite când revine internetul */
-try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+window.__peTelefon=null;   // true = memoria telefonului merge, deci ce scrii fără semnal rămâne și după ce închizi aplicația
+try{fs.enablePersistence({synchronizeTabs:true}).then(()=>{window.__peTelefon=true},()=>{window.__peTelefon=false})}catch(e){window.__peTelefon=false}
 const base=`echipe/${T}`;
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),ms))]);
 

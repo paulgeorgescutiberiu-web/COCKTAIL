@@ -84,7 +84,7 @@ npm test
 
 `tests/app.test.js` pornește `index.html` cu un Firebase simulat (`tests/fake-firebase.js`, date în `tests/date-test.js`),
 deschide toate taburile și verifică cererile și restanțele; `tests/pasi.test.js` verifică pașii și navigarea. `tests/core.test.js` verifică regulile, `tests/site.test.js` verifică site-ul,
-`tests/asistent.test.js` verifică chatul din Săptămâna (cu Gemini simulat), iar `tests/build.test.js` verifică dacă `index.html` e construit din sursele actuale. Pe GitHub rulează singure la fiecare modificare
+`tests/salvare.test.js` verifică să nu se piardă ce scrii (fără internet, la erori, la un contract început), `tests/asistent.test.js` verifică chatul din Săptămâna (cu Gemini simulat), iar `tests/build.test.js` verifică dacă `index.html` e construit din sursele actuale. Pe GitHub rulează singure la fiecare modificare
 (`.github/workflows/verificare.yml`). Cu `CP_SHOTS=capturi npm test` se salvează și o captură de ecran.
 
 ## Demo (`demo.html`)

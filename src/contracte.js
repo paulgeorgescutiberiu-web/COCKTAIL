@@ -219,6 +219,7 @@ function viewList(){
   let h=`<div class="st-top"><div><p class="ev-sub">${list.length} ${list.length===1?"contract":"contracte"}</p><p class="ev-file">Le vezi doar tu. Barmanii nu au acces la contracte.</p></div>
     <div class="st-acts"><button class="btn primary" data-c="new">Contract nou</button><button class="btn" data-c="meniu">Doar meniu (fără contract)</button></div></div>`;
   h+=`<div class="ct-sbar"><input class="search ct-q" type="search" placeholder="🔍 Caută: nume, locație, telefon, dată (12.06), notițe…" value="${esc(q)}" aria-label="Caută contracte și cereri">${q?`<button class="btn" data-c="qclr">Șterge căutarea</button>`:""}</div>`;
+  if(!qq)h+=ciHTML();
   if(qq){
     /* în timp ce cauți: doar rezultatele (contracte + cereri de ofertă), fără celelalte casete */
     const LD=((window.__qr&&window.__qr.data&&window.__qr.data().LEADS)||[]).filter(x=>srcHit(srcN([x.nume,x.tel,x.loc,x.msg,x.evn,x.data,shortDate(x.data)].join(" ")),qq));
@@ -323,7 +324,7 @@ async function save(){
          nu din copia de când s-a deschis formularul: altfel o salvare le-ar șterge dacă s-au schimbat între timp */
       const ref=F.fs.doc(`${F.base}/contracte/${f.id}`),now=await ref.get().then(d=>d.exists?d.data():null).catch(()=>null);
       if(now)CT_KEEP.forEach(k=>{if(k in now){data[k]=now[k];f[k]=now[k]}else{delete data[k];delete f[k]}});
-      await ref.set(data)}else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}MORE.add(f.id);return true}
+      await ref.set(data)}else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}MORE.add(f.id);ciScoate();ciStart();return true}
   catch(e){toast(e&&e.code==="permission-denied"?"Nu am drept să salvez contractul. Verifică regulile din Firebase (contracte).":"Contractul nu s-a salvat. Verifică internetul.");return false}
 }
 
@@ -335,6 +336,27 @@ function loadPdfMake(){
     return window.pdfMake})().catch(e=>{pmP=null;throw e});
   return pmP;
 }
+/* ---------- contractul început și nesalvat ----------
+   Rămâne pe acest dispozitiv dacă închizi aplicația sau ieși din formular; îl continui sau îl ștergi din lista de contracte. */
+const CI_K="cp-ct-ciorne";let ciT=0,ciBaza="",ciCheie="";
+const ciCurat=x=>{const o={...x};["ocr","clientSig","portalResp"].forEach(k=>delete o[k]);return o};
+function ciToate(){try{return JSON.parse(localStorage.getItem(CI_K)||"{}")||{}}catch(e){return {}}}
+function ciScrie(o){try{Object.keys(o).length?localStorage.setItem(CI_K,JSON.stringify(o)):localStorage.removeItem(CI_K)}catch(e){}}
+function ciScoate(k){clearTimeout(ciT);const o=ciToate();delete o[k||ciCheie];ciScrie(o)}
+function ciPune(){clearTimeout(ciT);if(mode!=="form"||!f||!ciCheie)return false;grab();if(JSON.stringify(ciCurat(f))===ciBaza)return false;
+  if(!f.id&&!["nume","tel","dataEv","locatie","pret","invitati"].some(k=>String(f[k]||"").trim()))return false;
+  ciScrie({...ciToate(),[ciCheie]:{at:new Date().toISOString(),f:ciCurat(f)}});return true}
+/* formularul tocmai deschis: de aici se vede dacă s-a schimbat ceva. Fiecare contract are ciorna lui */
+function ciStart(){grab();ciCheie=f?f.id||"nou-"+Date.now():"";ciBaza=f?JSON.stringify(ciCurat(f)):""}
+function ciHTML(){const p=n=>String(n).padStart(2,"0");
+  return Object.entries(ciToate()).filter(([,x])=>x&&x.f).sort((a,b)=>String(b[1].at).localeCompare(a[1].at)).map(([k,x])=>{const d=new Date(x.at);
+    return `<div class="ct-card ct-ciorna"><div class="ct-h"><b>Contract început, nesalvat: ${esc(tcase(x.f.nume||x.f.locatie||"fără nume"))}</b><span>${p(d.getDate())}.${p(d.getMonth()+1)}, ${p(d.getHours())}:${p(d.getMinutes())}</span></div>
+    <p class="ev-file">E păstrat doar pe acest dispozitiv.</p><div class="ct-b"><button class="btn primary" data-c="ci-da" data-k="${esc(k)}">Continuă</button><button class="btn" data-c="ci-nu" data-k="${esc(k)}">Șterge ciorna</button></div></div>`}).join("")}
+V.addEventListener("input",()=>{if(mode==="form"){clearTimeout(ciT);ciT=setTimeout(ciPune,500)}});
+V.addEventListener("change",()=>{if(mode==="form"){clearTimeout(ciT);ciT=setTimeout(ciPune,50)}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")ciPune()});
+window.addEventListener("pagehide",ciPune);
+
 /* Clauzele 3.1.x, fiecare opțională; numerotarea se reface după ce rămâne bifat */
 const on=v=>v!==false&&v!=="false";
 function clauses31(c){const o=[];
@@ -1405,15 +1427,21 @@ V.addEventListener("click",async e=>{
   const gp=t.closest("[data-gp]");if(gp&&G.pick){const v=gp.dataset.gp,c=G.pick.c;if(v==="__cancel"){G.pick=null;render();return}gsync(c,gp,v==="__new"?null:v);return}
   const pd=t.closest("[data-pdf]");if(pd){const c=list.find(x=>x.id===pd.dataset.pdf);if(c)downloadPDF(c,pd);return}
   const mo=t.closest("[data-more]");if(mo){const id=mo.dataset.more;MORE.has(id)?MORE.delete(id):MORE.add(id);render();return}
-  const ed=t.closest("[data-ed]");if(ed){const c=list.find(x=>x.id===ed.dataset.ed);if(c&&c.doarMeniu){f={...c};mode="meniu";render();window.scrollTo(0,V.offsetTop-10);return}if(c){f={...BLANK(),...c,ocr:{}};errs=[];ocrMsg="";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
+  const ed=t.closest("[data-ed]");if(ed){const c=list.find(x=>x.id===ed.dataset.ed);if(c&&c.doarMeniu){f={...c};mode="meniu";render();window.scrollTo(0,V.offsetTop-10);return}if(c){f={...BLANK(),...c,ocr:{}};errs=[];ocrMsg="";mode="form";render();ciStart();window.scrollTo(0,V.offsetTop-10)}return}
   const du=t.closest("[data-dup]");if(du){const c=list.find(x=>x.id===du.dataset.dup);if(c){f={...BLANK(),...c,id:null,ocr:{},portalTok:"",portalResp:null,portalSaved:false,payOrder:null,driveId:"",calId:"",signedId:"",signedName:"",signedMime:"",signedAt:"",clientSig:null,dataContract:today(),dataEv:"",dataRest:"",avansPlatit:false,restPlatit:false};errs=[];ocrMsg="Copie după contractul existent: completează data evenimentului și verifică restul.";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
   const de=t.closest("[data-del]");if(de){const id=de.dataset.del;if(confirmDel!==id){confirmDel=id;render();setTimeout(()=>{if(confirmDel===id){confirmDel=null;if(mode==="list")render()}},4000);return}
     confirmDel=null;F.fs.doc(`${F.base}/contracte/${id}`).delete().then(()=>toast("Contractul a fost șters.")).catch(()=>toast("Nu am putut șterge."));return}
   if(!b)return;const a=b.dataset.c;
-  if(a==="new"){f=BLANK();errs=[];ocrMsg="";mode="form";render();window.scrollTo(0,V.offsetTop-10);return}
+  if(a==="new"){f=BLANK();errs=[];ocrMsg="";mode="form";render();ciStart();window.scrollTo(0,V.offsetTop-10);return}
   if(a==="meniu"){f={nume:"",tel:"",dataEv:"",oraEv:"",locatie:"",invitati:""};mode="meniu";render();window.scrollTo(0,V.offsetTop-10);return}
   if(a==="savemeniu"){await saveMeniu();return}
-  if(a==="back"){mode="list";f=null;cur=null;errs=[];SOC.arm=false;render();return}
+  if(a==="ci-da"){const x=ciToate()[b.dataset.k];if(!x){render();return}const v=x.f.id&&list.find(c=>c.id===x.f.id);
+    if(x.f.id&&!v&&list.length){toast("Contractul acesta a fost șters între timp. Ciorna rămâne aici până o ștergi.");return}
+    f={...BLANK(),...(v||{}),...x.f,ocr:{}};if(v)CT_KEEP.forEach(k=>{if(k in v)f[k]=v[k];else delete f[k]});
+    ocrMsg="";errs=[];mode="form";ciCheie=b.dataset.k;ciBaza="";render();window.scrollTo(0,V.offsetTop-10);
+    toast(v&&String(v.at||"")>x.at?"Atenție: contractul a fost salvat și de pe alt dispozitiv după ciorna asta. Verifică înainte să salvezi.":"Continuă de unde ai rămas.");return}
+  if(a==="ci-nu"){if(!b.dataset.ok){b.dataset.ok="1";b.textContent="Sigur? Apasă încă o dată";setTimeout(()=>{if(document.contains(b)){delete b.dataset.ok;b.textContent="Șterge ciorna"}},4000);return}ciScoate(b.dataset.k);render();return}
+  if(a==="back"){if(mode==="form"){if(ciPune())toast("Ce ai scris e păstrat. Îl găsești sus, în lista de contracte.")}mode="list";f=null;cur=null;errs=[];SOC.arm=false;render();return}
 
   if(a==="saverent"){saveRent();return}
   if(a==="savedet"){b.disabled=true;await saveDet();return}
@@ -1459,7 +1487,7 @@ function thanksHTML(){const L=thanksDue();if(!L.length)return "";
     <p class="ev-file">Mesajul se deschide gata scris în WhatsApp, cu linkul de recenzie${firma&&firma.reviewUrl?"":" (acum cel de Facebook; pune linkul Google la Restul → Date și backup → Pagina de la bar)"}. Tu doar apeși Trimite.</p>`+
     L.map(c=>`<div class="qr-lead"><div><b>${esc(tcase(c.nume))}</b> · ${esc(tcase(c.locatie||""))}<small>eveniment pe ${esc(shortDate(c.dataEv))}${c.tel?" · "+esc(c.tel):" · fără telefon în contract"}</small></div>
       <div class="qr-la">${c.tel?`<a class="btn primary" data-thx="${c.id}" href="https://wa.me/${telWa(c.tel)}?text=${encodeURIComponent(thanksTxt(c))}" target="_blank" rel="noopener">WhatsApp</a>`:""}<button class="btn" data-thxskip="${c.id}">Nu trimit</button></div></div>`).join("")+`</div>`}
-window.__ctNew=pre=>{const b=document.querySelector('nav.tabs button[data-view="contracte"]');if(b)b.click();f={...BLANK(),...pre};errs=[];ocrMsg="";mode="form";render();window.scrollTo(0,V.offsetTop-10)};
+window.__ctNew=pre=>{const b=document.querySelector('nav.tabs button[data-view="contracte"]');if(b)b.click();f={...BLANK(),...pre};errs=[];ocrMsg="";mode="form";render();ciStart();window.scrollTo(0,V.offsetTop-10)};
 
 /* navigarea: ecranul „Date și backup” (Mai mult) și deschiderea unui contract anume din Pașii evenimentului */
 window.__ctMode=()=>mode;

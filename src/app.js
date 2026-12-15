@@ -397,8 +397,7 @@ const evOld=e=>{const k=evDay(e);return !!k&&k<weekStart()};
 const fisaVeche=()=>!!(D&&D.events.length&&D.events.every(evOld));
 window.__cpWeek={start:weekStart,old:evOld,stale:fisaVeche,showOld:()=>SHOW_OLD};
 /* Bife: comune pentru echipă (db) când pagina rulează publicată, altfel locale */
-let DB=null,UAPI=null,UID=null,canWrite=null,shared={},sharedDocs=new Set(),unsub=null,names={},dsSub=null;
-const queues={};
+let DB=null,UAPI=null,UID=null,canWrite=null,shared={},unsub=null,names={},dsSub=null;
 const dsKey=()=>"d-"+String(D.fileName).replace(/[^A-Za-z0-9_\-.~:@+]/g,"-").slice(0,150);
 const colRef=()=>DB.collection(`checks/${dsKey()}/events`);
 const ck=(ev,it)=>`ev:${D.fileName}:${ev}:${it}`;
@@ -417,37 +416,36 @@ function syncUI(){
   if(!b){b=document.createElement("div");b.id="syncBar";b.setAttribute("role","status");b.setAttribute("aria-live","polite");document.body.appendChild(b)}
   const off=navigator.onLine===false,n=SY.n;
   clearTimeout(SY.wait);
-  if(off){b.className="sy-off";b.innerHTML=`<b>Fără conexiune.</b> ${n?`${n} ${n===1?"modificare așteaptă":"modificări așteaptă"} să fie trimise. `:""}Se trimit singure când revine internetul. Nu închide și nu reîncărca aplicația până atunci.`;SY.shown=true;return}
+  const cate=`${n} ${n===1?"modificare":"modificări"}`,tel=window.__peTelefon===true;
+  if(off){b.className="sy-off";b.innerHTML=`<b>Fără internet.</b> ${!n?"Poți lucra mai departe. ":tel?`Salvat pe telefon: ${cate}. `:`${cate} așteaptă să fie trimise. `}${tel?(n?"Se trimit când revine semnalul. Dacă închizi aplicația, deschide-o din nou când ai semnal.":""):"Nu închide și nu reîncărca aplicația până revine semnalul."}`;SY.shown=true;return}
   if(n){
-    if(SY.shown){b.className="sy-wait";b.innerHTML=`${n} ${n===1?"modificare așteaptă":"modificări așteaptă"} confirmarea serverului…`;return}
+    if(SY.shown){b.className="sy-wait";b.innerHTML=`${tel?"Salvat pe telefon. ":""}${cate} ${n===1?"se trimite":"se trimit"} la echipă…`;return}
     SY.wait=setTimeout(()=>{SY.shown=true;syncUI()},2000);return}
-  if(SY.shown){SY.shown=false;b.className="sy-ok";b.textContent="Sincronizat ✓ Bifele au ajuns la echipă.";clearTimeout(SY.okT);SY.okT=setTimeout(()=>{if(!SY.n&&navigator.onLine!==false)b.className=""},2500);return}
-  if(b.className!=="sy-ok")b.className="";
+  if(SY.err){SY.shown=SY.err=false;b.className="sy-off";b.innerHTML="<b>O modificare nu s-a salvat.</b> Verifică ultimul câmp și scrie-l din nou.";clearTimeout(SY.okT);SY.okT=setTimeout(()=>{if(!SY.n&&navigator.onLine!==false)b.className=""},9000);return}
+  if(SY.shown){SY.shown=false;b.className="sy-ok";b.textContent="Sincronizat ✓ Modificările au ajuns la echipă.";clearTimeout(SY.okT);SY.okT=setTimeout(()=>{if(!SY.n&&navigator.onLine!==false)b.className=""},2500);return}
+  if(b.className==="sy-wait")b.className="";
 }
 window.addEventListener("online",syncUI);window.addEventListener("offline",syncUI);
-window.addEventListener("beforeunload",e=>{if(SY.n){e.preventDefault();e.returnValue=""}});
-function queueWrite(ev,fn,op){
+window.addEventListener("beforeunload",e=>{if(SY.n&&window.__peTelefon!==true){e.preventDefault();e.returnValue=""}});
+/* Fiecare scriere pleacă imediat, fără să aștepte confirmarea celei dinainte: fără internet confirmarea nu vine,
+   iar ce nu a ajuns la Firebase se pierde la închiderea aplicației. Ordinea o ține Firebase. */
+async function queueWrite(ev,fn,op){
   if(op)syOp(ev,op);
-  queues[ev]=(queues[ev]||Promise.resolve()).then(async()=>{
-    try{await fn();if(op)syDone(ev,op)}catch(e){
-      if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,700+Math.random()*800));try{await fn();return}catch(e2){e=e2}}
-      if(e&&(e.code==="invalid_argument"||e.code==="not_granted")){canWrite=false;toast("Nu ai drept să bifezi pentru echipă.")}
-      else if(e&&e.code==="quota_exceeded")toast("Spațiul pentru bife e plin. Anunță-l pe Paul.");
-      else toast("Bifa nu s-a salvat. Încearcă din nou.");
-      if(op)syDone(ev,op);
-      subscribe();
-    }
-  });
+  const ok=()=>{if(op)syDone(ev,op)};
+  try{await fn();ok()}catch(e){
+    if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,700+Math.random()*800));try{await fn();ok();return}catch(e2){e=e2}}
+    SY.err=true;
+    if(e&&(e.code==="invalid_argument"||e.code==="not_granted")){canWrite=false;toast("Nu ai drept să bifezi pentru echipă.")}
+    else if(e&&e.code==="quota_exceeded")toast("Spațiul pentru bife e plin. Anunță-l pe Paul.");
+    else toast("Modificarea nu s-a salvat. Încearcă din nou.");
+    ok();subscribe();
+  }
 }
 function setChecked(ev,it,v){
   if(!DB){setLocal(ev,it,v);return}
   const val=v?{by:UID||"",at:new Date().toISOString()}:null;
   (shared[ev]=shared[ev]||{})[it]=val;
-  queueWrite(ev,async()=>{
-    const ref=colRef().doc(ev);
-    if(sharedDocs.has(ev))await ref.update({items:{[it]:val}});
-    else{const body={};Object.entries(shared[ev]).forEach(([k,x])=>{if(x)body[k]=x});await ref.set({items:body});sharedDocs.add(ev)}
-  },{t:"set",it,val});
+  queueWrite(ev,()=>colRef().doc(ev).update({items:{[it]:val}}),{t:"set",it,val});
 }
 function checkAll(ev,keys){
   if(!DB){keys.forEach(k=>setLocal(ev,k,true));return}
@@ -455,14 +453,13 @@ function checkAll(ev,keys){
   if(!Object.keys(add).length)return;Object.assign(shared[ev]=shared[ev]||{},add);
   const ops=Object.keys(add).map(it=>({t:"set",it,val})),last=ops.pop();ops.forEach(o=>syOp(ev,o));
   queueWrite(ev,async()=>{const ref=colRef().doc(ev);
-    if(sharedDocs.has(ev))await ref.update({items:add});
-    else{const body={};Object.entries(shared[ev]).forEach(([k,x])=>{if(x)body[k]=x});await ref.set({items:body});sharedDocs.add(ev)}
+    await ref.update({items:add});
     ops.forEach(o=>syDone(ev,o))},last);
 }
 function resetEvent(ev,keys){
   if(!DB){keys.forEach(k=>setLocal(ev,k,false));return}
   shared[ev]={};
-  queueWrite(ev,async()=>{await colRef().doc(ev).set({items:{}});sharedDocs.add(ev)},{t:"reset"});
+  queueWrite(ev,async()=>{await colRef().doc(ev).set({items:{}})},{t:"reset"});
 }
 async function resolveNames(){
   if(!UAPI)return;
@@ -477,11 +474,11 @@ function subscribe(){
   subscribeRetur();
   if(unsub&&dsSub===dsKey())return;
   if(unsub){unsub();unsub=null}
-  shared={};sharedDocs=new Set();dsSub=dsKey();
+  shared={};dsSub=dsKey();
   unsub=colRef().onSnapshot(snap=>{
-    const next={},docs=new Set();
-    snap.docs.forEach(d=>{if(d.exists){docs.add(d.id);next[d.id]=Object.assign({},(d.data()||{}).items||{})}});
-    syOverlayChecks(next);shared=next;sharedDocs=docs;rerender();resolveNames();
+    const next={};
+    snap.docs.forEach(d=>{if(d.exists){next[d.id]=Object.assign({},(d.data()||{}).items||{})}});
+    syOverlayChecks(next);shared=next;rerender();resolveNames();
   },err=>{unsub=null;DB=null;toast("Bifele comune nu sunt disponibile acum. Se salvează doar pe acest dispozitiv.");rerender()});
 }
 function rerender(){if((!D&&!evAdm())||(EN&&route==="nou"))return;const a=document.activeElement;if(a&&a.matches&&a.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin, #evView .sp-in, #evView .mp-in")){pendingRender=true;return}pendingRender=false;const y=window.scrollY;render();window.scrollTo(0,y)}
@@ -495,7 +492,7 @@ function whoText(x){
 const recipeFor=label=>{const n=norm(label);return R.find(r=>norm(r.name)===n)};
 
 /* ---------- Retur și consum ---------- */
-let returns={},returnDocs=new Set(),unsubR=null,dsSubR=null,evMode=store.get("evmode","fisa"),pendingRender=false;
+let returns={},unsubR=null,dsSubR=null,evMode=store.get("evmode","fisa"),pendingRender=false;
 const retRef=()=>DB.collection(`retur/${dsKey()}/events`);
 const lkR=ev=>`retur:${D.fileName}:${ev}`;
 function retFor(ev){const r=DB?returns[ev]:store.get(lkR(ev),null);return r&&typeof r==="object"?r:{items:{}}}
@@ -505,37 +502,30 @@ function setReturn(ev,k,v){
   const meta={by:UID||"",at:new Date().toISOString()};
   if(!DB){const r=retFor(ev);r.items=r.items||{};r.items[k]=v;Object.assign(r,meta);retSaveLocal(ev,r);return}
   const r=returns[ev]=returns[ev]||{items:{}};r.items=r.items||{};r.items[k]=v;Object.assign(r,meta);
-  queueWrite("r:"+ev,async()=>{const ref=retRef().doc(ev);
-    if(returnDocs.has(ev))await ref.update({items:{[k]:v},by:meta.by,at:meta.at});
-    else{const items={};Object.entries(r.items).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});await ref.set({items,note:r.note||"",by:meta.by,at:meta.at});returnDocs.add(ev)}},{t:"ret",k,v});
+  queueWrite("r:"+ev,()=>retRef().doc(ev).update({items:{[k]:v},by:meta.by,at:meta.at}),{t:"ret",k,v});
 }
 function retExtra(ev){const x=retFor(ev).extra;const o={};if(x&&typeof x==="object")Object.entries(x).forEach(([k,v])=>{if(v&&typeof v==="object")o[k]=v});return o}
 function setExtra(ev,k,obj){
   const meta={by:UID||"",at:new Date().toISOString()};
   if(!DB){const r=retFor(ev);r.extra=r.extra||{};if(obj)r.extra[k]=obj;else delete r.extra[k];Object.assign(r,meta);retSaveLocal(ev,r);return}
   const r=returns[ev]=returns[ev]||{items:{}};r.extra=r.extra||{};if(obj)r.extra[k]=obj;else delete r.extra[k];Object.assign(r,meta);
-  queueWrite("r:"+ev,async()=>{const ref=retRef().doc(ev);
-    if(returnDocs.has(ev))await ref.update({extra:{[k]:obj||null},by:meta.by,at:meta.at});
-    else{const items={};Object.entries(r.items||{}).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});const extra={};Object.entries(r.extra||{}).forEach(([a,b])=>{if(b)extra[a]=b});
-      await ref.set({items,note:r.note||"",extra,by:meta.by,at:meta.at});returnDocs.add(ev)}},{t:"extra",k,obj});
+  queueWrite("r:"+ev,()=>retRef().doc(ev).update({extra:{[k]:obj||null},by:meta.by,at:meta.at}),{t:"extra",k,obj});
 }
 function setRetNote(ev,txt){
   const meta={by:UID||"",at:new Date().toISOString()};
   if(!DB){const r=retFor(ev);r.note=txt;Object.assign(r,meta);retSaveLocal(ev,r);return}
   const r=returns[ev]=returns[ev]||{items:{}};r.note=txt;Object.assign(r,meta);
-  queueWrite("r:"+ev,async()=>{const ref=retRef().doc(ev);
-    if(returnDocs.has(ev))await ref.update({note:txt,by:meta.by,at:meta.at});
-    else{const items={};Object.entries(r.items||{}).forEach(([a,b])=>{if(typeof b==="number")items[a]=b});await ref.set({items,note:txt,by:meta.by,at:meta.at});returnDocs.add(ev)}},{t:"note",txt});
+  queueWrite("r:"+ev,()=>retRef().doc(ev).update({note:txt,by:meta.by,at:meta.at}),{t:"note",txt});
 }
 function subscribeRetur(){
   if(!DB||!D)return;
   if(unsubR&&dsSubR===dsKey())return;
   if(unsubR){unsubR();unsubR=null}
-  returns={};returnDocs=new Set();dsSubR=dsKey();
+  returns={};dsSubR=dsKey();
   unsubR=retRef().onSnapshot(snap=>{
-    const next={},docs=new Set();
-    snap.docs.forEach(d=>{if(d.exists){docs.add(d.id);const x=d.data()||{};next[d.id]={items:Object.assign({},x.items||{}),extra:Object.assign({},x.extra||{}),note:x.note||"",by:x.by||"",at:x.at||""}}});
-    syOverlayRet(next);returns=next;returnDocs=docs;rerender();resolveNames();
+    const next={};
+    snap.docs.forEach(d=>{if(d.exists){const x=d.data()||{};next[d.id]={items:Object.assign({},x.items||{}),extra:Object.assign({},x.extra||{}),note:x.note||"",by:x.by||"",at:x.at||""}}});
+    syOverlayRet(next);returns=next;rerender();resolveNames();
   },err=>{unsubR=null;toast("Returul comun nu e disponibil acum.")});
 }
 function lastEdit(x){
