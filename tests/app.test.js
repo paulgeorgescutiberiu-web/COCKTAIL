@@ -200,6 +200,17 @@ test("Postare: programează o poză, apare în „Programate”, se poate șterg
   assert.ok((await page.$$(".soc-id li")).length >= 8);
 });
 
+test("Contract: sediul firmei e cel din Cisnădie", async () => {
+  const t = await page.evaluate(() => JSON.stringify(window.__ct.contractDoc({ nume: "TEST" }, window.__ct.FIRMA_DEF)));
+  assert.match(t, /cu sediul social în CISNĂDIE, str\. DANIEL RENARD, nr\. 2, județul SIBIU/);
+  assert.doesNotMatch(t, /SLIMNIC/i);
+  // sediul vechi rămas salvat în baza de date se vede ca cel nou
+  await page.evaluate(() => document.querySelector('[role=tab][data-view="contracte"]').click());
+  await page.evaluate(() => document.querySelector('#v-contracte [data-c="firma"]').click());
+  assert.match(await page.$eval('#v-contracte [data-fi="sediu"]', e => e.value), /^CISNĂDIE, str\. DANIEL RENARD/);
+  await page.evaluate(() => document.querySelector('#v-contracte [data-c="back"]').click());
+});
+
 test("nicio eroare în tot testul și nicio cerere spre servicii reale", async () => {
   assert.deepEqual(errors, [], errors.join("\n"));
   const allowed = [];
