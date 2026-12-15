@@ -30,6 +30,9 @@ reg(r'if\(/slimnic/i\.test.*?firma\.cui=FIRMA_DEF\.cui;', '')
 reg(r'const FIRME=\[[^\]]*\]', 'const FIRME=["Firma Demo SRL","A doua firmă SRL"]')
 reg(r'(cxR\((?:"[^"]*",){4})(\d+(?:\.\d+)?)', lambda m: m.group(1) + str(max(1, round(float(m.group(2)) * (0.8 + len(m.group(1)) % 7 * 0.07)))), 30)
 reg(r'discPct:\d+', 'discPct:5')
+# prețurile reale din lista furnizorului (cons.js) nu au ce căuta în demo
+reg(r'/\* Lista Pernod Ricard.*?\*/\nconst CX_PR27=\[.*?\];\n', 'const CX_PR27=[];\n')
+reg(r'    <p class="ev-file">Absolut, Havana, Jameson și Beefeater au prețurile din lista Pernod.*?</p>\n', '')
 reg(r'(?i)beta ?plus( srl)?', 'FURNIZOR DEMO')
 # migrările rețetarului (meniu.js) conțin rețete reale și aici nu au ce face
 m = citeste("../meniu.js"); unul(m, "")
@@ -58,7 +61,7 @@ unul('</head>\n<body>', '''<style>#demoBar{display:flex;gap:6px 14px;align-items
 <div id="demoBar"><span><b>Demo</b> cu date inventate. Apasă orice.</span><button type="button" onclick="location.reload()">Ia-o de la capăt</button></div>''')
 
 # ---------- verificarea finală: nimic real nu a rămas ----------
-for x in ["AIzaSy", "firebaseapp.com", "RO62REVO", "34409957", "J2015000379326", "J32/379", "georgescu.tiberiu", "GEORGESCU", "924422421135", "743 785", "743785", "Tractorului", "DANIEL RENARD", "Slimnic", "Erasmus", "Harmony", "Platon", "asiflora", "Villalobos", "Socrate", "BETA PLUS", "Bar Philosophy"]:
+for x in ["AIzaSy", "firebaseapp.com", "RO62REVO", "34409957", "J2015000379326", "J32/379", "georgescu.tiberiu", "GEORGESCU", "924422421135", "743 785", "743785", "Tractorului", "DANIEL RENARD", "Slimnic", "Erasmus", "Harmony", "Platon", "asiflora", "Villalobos", "Socrate", "BETA PLUS", "Bar Philosophy", "Pernod", "89.43", "112.78"]:
     assert x.lower() not in h.lower(), "demo: a rămas „" + x + "” în pagină: " + h[max(0,h.lower().index(x.lower())-80):][:200]
 open(os.path.join(AICI, "../../demo.html"), "w", encoding="utf-8").write(h)
 print("Gata: demo.html (" + str(len(h)) + " caractere).")

@@ -2119,9 +2119,7 @@ const CX_LITRE_CATS=["alcool"],CX_NOCONV=["PROSECCO"];
 function cxAutoF(r){const m=String(r.unit||"").match(/(\d+(?:[.,]\d+)?)\s*ml/i),kn=KNOWN[r.k],cat=kn?kn[1]:null;
   if(!m||!cat||!CX_LITRE_CATS.includes(cat)||CX_NOCONV.includes(r.k))return null;const ml=parseFloat(m[1].replace(",","."));return ml>0?Math.round(1000/ml*10000)/10000:null}
 CX_DEFAULT.rows.forEach(r=>{const f=cxAutoF(r);if(f)r.f=f});CX_DEFAULT.v=5;
-/* Lista Pernod Ricard din ianuarie 2027 (preț fără TVA + 21%, sticla de 0,7 L): [articol, brand, prețul vechi, prețul nou].
-   Evenimentele de dinainte de 1 ianuarie 2027 se calculează cu prețul vechi. */
-const CX_PR27=[["VODKA 1L","ABSOLUT",85.99,89.43],["ROM 1L","HAVANA",92.40,94.26],["JAMESON","JAMESON",111.60,112.78],["GIN","BEEFEATER",94.00,97.78]];
+const CX_PR27=[];
 const cxPr27=(r,din,in_)=>{const x=CX_PR27.find(x=>x[0]===r.k&&norm(r.brand)===x[1]&&Number(r.pret)===x[din]);return x?x[in_]:r.pret};
 const cxPretLa=(r,d)=>(d||new Date())<new Date(2027,0,1)?cxPr27(r,3,2):r.pret;
 let PRICES=null,pricesP=null,pDraft=null,pMsg="";
@@ -2248,7 +2246,6 @@ function viewPreturi(){
   const arts=cxArticles(),opt=k=>`<option value="">— nelegat —</option>${Object.entries(arts).sort((a,b)=>a[1].label.localeCompare(b[1].label,"ro")).map(([key,x])=>`<option value="${esc(key)}"${key===k?" selected":""}>${esc(x.label)}</option>`).join("")}`;
   let h=`<p class="ev-mode">Fiecare rând apare în Excelul de consumație. Leagă-l de articolul din aplicație ca să i se pună cantitatea consumată. „× factor” transformă unitatea din aplicație în unitatea de aici. La alcool (fără Prosecco și premixuri), aplicația numără sticle de 1 L, deci pentru sticla de 700 ml factorul e 1,4286 (1 L = 1,43 sticle de 0,7 L). Prosecco și premixurile rămân cu factor 1. Când schimbi unitatea, factorul se recalculează singur. La fructe pui tu factorul (de ex. 1 ladă lime = 5 kg → 5). Dacă un articol are mai multe rânduri (de ex. Gin Beefeater și Tanqueray), merge la cel al cărui brand e scris lângă cantitate în Excel, altfel la primul.</p>
     ${PRICES._saved?"":`<div class="ev-alert">${PRICES._migr==="sir"?"Am actualizat siropurile (Whiskey sour, Aurora, Hugo, Zefir, Caraibe, Briza, toate la 700 ml) și am adăugat San Pellegrino și Jack Daniels.":PRICES._migr==="pret27"?"Am pus prețurile noi la Absolut, Havana, Jameson și Beefeater.":PRICES._migr?"Am pus factorii pentru sticlele de 1 L la alcool (fără Prosecco și premixuri).":"Lista e precompletată după modelul tău."} Verifică legăturile și factorii, apoi apasă Salvează.</div>`}
-    <p class="ev-file">Absolut, Havana, Jameson și Beefeater au prețurile din lista Pernod Ricard din ianuarie 2027, cu TVA 21%. Evenimentele până la 31 decembrie 2026 se calculează cu prețurile vechi.</p>
     ${pMsg?`<div class="ev-ok">${esc(pMsg)}</div>`:""}
     <div class="st-meta"><label>Furnizor (sub „Pret furnizor”)<input data-pf="furnizor" value="${esc(pDraft.furnizor||"")}"></label>
     <label>Discount la alcool (%)<input data-pf="discPct" inputmode="decimal" value="${esc(pDraft.discPct??"")}"></label>
