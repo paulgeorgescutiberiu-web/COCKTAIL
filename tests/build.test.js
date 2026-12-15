@@ -14,6 +14,7 @@ test("index.html e la zi cu sursele din src/", () => {
     execFileSync("bash", [path.join(tmp, "src/build.sh")], { stdio: "pipe" });
     const built = fs.readFileSync(path.join(tmp, "index.html"), "utf8"), repo = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     assert.ok(built === repo, "index.html nu e construit din sursele actuale. Rulează: bash src/build.sh");
+    assert.ok(fs.readFileSync(path.join(tmp, "demo.html"), "utf8") === fs.readFileSync(path.join(ROOT, "demo.html"), "utf8"), "demo.html nu e la zi. Rulează: bash src/build.sh");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 

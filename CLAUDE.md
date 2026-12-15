@@ -8,6 +8,7 @@ Textele din aplicații și mesajele de commit sunt tot în română.
 | Ce spune Paul | Fișierul publicat | Sursele |
 |---|---|---|
 | **Aplicația** / „app evenimente” / rețetarul / contracte / stoc | `index.html` (construit, NU se editează direct) | `src/` (vezi `src/README.md`) |
+| Demo-ul (de arătat altora, cu date inventate) | `demo.html` (construit singur din aplicație) | `src/demo/` |
 | Portalul clientului („Evenimentul tău”) | `portal.html` | direct în fișier |
 | Pagina de la bar (QR, invitații) | `bar.html` | direct în fișier |
 | Taskuri (notițe rapide, sincronizate prin Firebase) | `taskuri.html` | direct în fișier |

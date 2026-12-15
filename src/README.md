@@ -86,3 +86,10 @@ npm test
 deschide toate taburile și verifică cererile și restanțele; `tests/pasi.test.js` verifică pașii și navigarea. `tests/core.test.js` verifică regulile, `tests/site.test.js` verifică site-ul,
 `tests/asistent.test.js` verifică chatul din Săptămâna (cu Gemini simulat), iar `tests/build.test.js` verifică dacă `index.html` e construit din sursele actuale. Pe GitHub rulează singure la fiecare modificare
 (`.github/workflows/verificare.yml`). Cu `CP_SHOTS=capturi npm test` se salvează și o captură de ecran.
+
+## Demo (`demo.html`)
+Aceeași aplicație, cu date inventate, pentru arătat altora. `build.sh` o reface singur la fiecare construire (`demo/demo.py`), deci e mereu la zi.
+- `demo/paza.js`: memoria browserului separată de a aplicației adevărate, ieșirile (WhatsApp, telefon, Drive, portal) blocate. Regula de securitate a paginii închide internetul, în afară de bibliotecile publice.
+- `demo/baza.js`: Firebase simulat, în memorie; la reîncărcare totul revine la început. `demo/date.js`: clienți, evenimente, bani, calculate față de ziua de azi. `demo/retete.json`: rețete inventate.
+- Dacă `demo.py` se oprește cu „demo: …”, s-a schimbat în aplicație o bucată pe care o înlocuiește: actualizează înlocuirea, nu o scoate.
+- Un modul nou cu nume, sume sau rețete reale scrise în cod: adaugă înlocuirea și cuvântul în lista de verificare de la finalul lui `demo.py`.
