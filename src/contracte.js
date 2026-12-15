@@ -1527,7 +1527,12 @@ document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;
   const gp=t.closest("[data-gp]");if(gp&&gp.dataset.gp==="__cancel")return;
   if(G.tok&&Date.now()<G.exp-60000)return;gToken().catch(()=>{})},true);
 setTimeout(()=>{gPrep()},2500);document.addEventListener("cp-firma",()=>gPrep());
-window.__gd={async uploadPublic(file,folderName){
+/* upload: în folderul Evenimente → anul, vizibil doar pentru tine; uploadPublic: cu link pentru oricine */
+window.__gd={async upload(file,an){
+  const fo=await folderFor(String(an)),up=await gf("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name",{method:"POST",body:mp({name:file.name,mimeType:file.type||"application/pdf",parents:[fo]},file)});
+  return {id:up.id,name:up.name,link:`https://drive.google.com/file/d/${up.id}/view`};
+},
+async uploadPublic(file,folderName){
   const fq=n=>`name='${n.replace(/'/g,"\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'root' in parents`;
   let fo=(await DQ(fq(folderName))).files[0];
   if(!fo)fo=await gf("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:folderName,mimeType:"application/vnd.google-apps.folder"})});
