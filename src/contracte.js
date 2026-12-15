@@ -18,7 +18,7 @@ let sig=null,list=[],sub=null,mode="list",f=null,cur=null,rentMsg="",noteDel=nul
 
 function subscribe(){
   if(sub)return;
-  sub=F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{list=s.docs.map(d=>({...d.data(),id:d.id}));if(mode==="list")render()},
+  sub=F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{list=s.docs.map(d=>({...d.data(),id:d.id}));if(ctAstept&&list.some(c=>c.id===ctAstept))window.__ctShow(ctAstept);else if(mode==="list")render()},
     e=>{V.innerHTML=`<p class="notice">Contractele nu se pot încărca. ${e&&e.code==="permission-denied"?"Verifică regulile din Firebase (contracte).":"Verifică internetul."}</p>`});
   F.fs.doc(`${F.base}/privat/semnatura`).get().then(d=>{sig=d.exists&&d.data().img||null;if(mode!=="list")render()}).catch(()=>{});
   F.fs.doc(`${F.base}/privat/firma`).get().then(d=>{firma=d.exists?{...FIRMA_DEF,...d.data()}:{...FIRMA_DEF};
@@ -232,7 +232,7 @@ function viewList(){
   h+=gPick();
   if(window.__qr)h+=window.__qr.leadsHTML();
   h+=thanksHTML();
-  bkHTML();   /* doar pornește copia automată când Google e conectat; cardul stă la Mai mult → Date și backup, amintirea la Azi */
+  bkHTML();   /* doar pornește copia automată când Google e conectat; cardul stă la Restul → Date și backup, amintirea la Calendar, în restanțe */
   if(!list.length)return h+`<div class="ev-ok">Niciun contract încă. Apasă „Contract nou”.</div>`;
   const R=list.filter(c=>c.rent&&c.rent.calc&&(c.dataEv||"")<now);
   if(R.length){const v=R.reduce((a,c)=>a+c.rent.calc.venit,0),pr=R.reduce((a,c)=>a+c.rent.calc.profit,0);
@@ -1456,7 +1456,7 @@ function thanksTxt(c){const fn=firstName(c.nume);
   return `Bună${fn?", "+fn:""}! Mulțumim mult că ne-ați ales pentru evenimentul de la ${tcase(c.locatie||"")} 🍸 Sperăm că invitații s-au distrat la bar cât ne-am distrat și noi.\n\nDacă v-a plăcut, ne-ar ajuta enorm o recenzie scurtă, durează un minut: ${reviewLink()}\n\nȘi dacă aveți poze de la bar, ni le puteți trimite aici, ne bucurăm de fiecare. 😊\nPaul, Cocktail Philosophy`}
 function thanksHTML(){const L=thanksDue();if(!L.length)return "";
   return `<div class="ct-card"><div class="ct-h"><b>Mulțumiri de trimis după eveniment</b><span>${L.length} ${L.length===1?"client":"clienți"}</span></div>
-    <p class="ev-file">Mesajul se deschide gata scris în WhatsApp, cu linkul de recenzie${firma&&firma.reviewUrl?"":" (acum cel de Facebook; pune linkul Google la Mai mult → Date și backup → Pagina de la bar)"}. Tu doar apeși Trimite.</p>`+
+    <p class="ev-file">Mesajul se deschide gata scris în WhatsApp, cu linkul de recenzie${firma&&firma.reviewUrl?"":" (acum cel de Facebook; pune linkul Google la Restul → Date și backup → Pagina de la bar)"}. Tu doar apeși Trimite.</p>`+
     L.map(c=>`<div class="qr-lead"><div><b>${esc(tcase(c.nume))}</b> · ${esc(tcase(c.locatie||""))}<small>eveniment pe ${esc(shortDate(c.dataEv))}${c.tel?" · "+esc(c.tel):" · fără telefon în contract"}</small></div>
       <div class="qr-la">${c.tel?`<a class="btn primary" data-thx="${c.id}" href="https://wa.me/${telWa(c.tel)}?text=${encodeURIComponent(thanksTxt(c))}" target="_blank" rel="noopener">WhatsApp</a>`:""}<button class="btn" data-thxskip="${c.id}">Nu trimit</button></div></div>`).join("")+`</div>`}
 window.__ctNew=pre=>{const b=document.querySelector('nav.tabs button[data-view="contracte"]');if(b)b.click();f={...BLANK(),...pre};errs=[];ocrMsg="";mode="form";render();window.scrollTo(0,V.offsetTop-10)};
@@ -1464,7 +1464,8 @@ window.__ctNew=pre=>{const b=document.querySelector('nav.tabs button[data-view="
 /* navigarea: ecranul „Date și backup” (Mai mult) și deschiderea unui contract anume din Pașii evenimentului */
 window.__ctMode=()=>mode;
 window.__ctData=on=>{if(on&&mode==="form"&&!confirm("Ai un contract început și nesalvat. Îl închid fără să-l salvez?"))return;const b=document.querySelector('nav.tabs button[data-view="contracte"]');if((mode==="firma")!==!!on&&(on||mode==="firma")){mode=on?"firma":"list";f=null;cur=null}if(b)b.click();render()};
-window.__ctShow=id=>{const c=list.find(x=>x.id===id);if(c){mode="list";f=null;cur=null;q=String(c.nume||c.locatie||"");MORE.add(id)}window.__ctData(false);window.scrollTo(0,0)};
+let ctAstept=null;   // contractul cerut înainte să se încarce lista
+window.__ctShow=id=>{const c=list.find(x=>x.id===id);ctAstept=c?null:id;if(c){mode="list";f=null;cur=null;q=String(c.nume||c.locatie||"");MORE.add(id)}window.__ctData(false);window.scrollTo(0,0)};
 window.__ctRefresh=()=>{if(started&&mode==="list"&&!V.hidden)render()};
 window.__ctList=()=>list;window.__ctFirma=()=>firma;window.__pdf={load:loadPdfMake};
 /* evenimentele din calendar între două zile (pentru „Preia din calendar” la Evenimente) */
@@ -1501,7 +1502,7 @@ async function bkRun(btn){
   }catch(e){BK.msg="Backup-ul nu a reușit. "+(e&&e.msg||"Încearcă din nou.")}
   BK.busy=false;render();toast(BK.msg);document.dispatchEvent(new Event("cp-bk"))}
 function bkLoad(){if(BK.loaded)return;BK.loaded=true;F.fs.doc(`${F.base}/privat/backup`).get().then(d=>{BK.last=d.exists?d.data():null;if(mode==="list"||mode==="firma")render();document.dispatchEvent(new Event("cp-bk"))}).catch(()=>{})}
-/* pentru ecranul Azi: câte zile au trecut de la ultimul backup; „Fă backup acum” de acolo */
+/* pentru restanțe: câte zile au trecut de la ultimul backup; „Fă backup acum” de acolo */
 window.__bk={stare(){bkLoad();return BK.loaded&&BK.last!==undefined?{busy:BK.busy,at:BK.last&&BK.last.at||null,zile:BK.last&&BK.last.at?Math.floor((Date.now()-new Date(BK.last.at))/864e5):null}:null},run:()=>bkRun()};
 function bkHTML(){
   bkLoad();

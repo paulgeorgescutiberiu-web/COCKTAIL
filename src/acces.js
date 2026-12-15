@@ -1,5 +1,5 @@
 /* ---------- Accesul barmanilor: codul săptămânii, până luni seara ----------
-   Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul face un singur cod pe săptămână, din Săptămâna → Echipa,
+   Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul face un singur cod pe săptămână, din Restul → Echipa,
    și îl dă celor care lucrează. Codul se scrie o singură dată pe telefon și merge până lunea de după ultimul eveniment din fișă, la 23:59.
    Date: echipe/{T}/coduri/{COD} = {pana, at}; echipe/{T}/acces/{uid} = {cod, nume, at}.
    Verificarea adevărată o fac regulile Firestore (funcția areAcces din src/reguli-firestore.txt). */

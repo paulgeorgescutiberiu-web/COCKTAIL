@@ -73,8 +73,8 @@ test("eveniment nou peste o fișă de săptămâna trecută: implicit începe o 
   const aoa = [["", "EON SIBIU"], ["DATA", dmy(plus(-12))], ["NR PERSOANE", 300], ["GHEATA", 50]];
   const { page, ctx } = await open({}, { [`${B}/config/evenimente`]: { json: JSON.stringify({ fileName: "1_decembrie_2026.app", aoa }), at: new Date().toISOString() } });
   await page.evaluate(() => window.__go("evenimente"));
-  await page.waitForSelector('[data-gol="nou"]');
-  await page.click('[data-gol="nou"]');
+  await page.waitForSelector('[data-gol="old"]');
+  await page.click('#evNou');
   await page.waitForSelector('input[name=enT]');
   assert.equal(await page.$eval('input[name=enT]:checked', e => e.value), "new");
   await ctx.close();

@@ -91,7 +91,7 @@ async function open(mode, fn) {
 before(async () => { browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] }); });
 after(async () => { if (browser) await browser.close(); });
 
-test("Azi: chatul bifează, adaugă de făcut și notează ce a intervenit", async () => {
+test("Calendar: chatul bifează, adaugă de făcut și notează ce a intervenit", async () => {
   const { page, errors, ctx } = await open("telefon");
   await page.waitForSelector(".sp-chat-d");
   await page.click(".sp-chat-d > summary");
@@ -106,8 +106,8 @@ test("Azi: chatul bifează, adaugă de făcut și notează ce a intervenit", asy
   await page.click("#spGo");
   await page.waitForFunction(() => /am notat schimbarea/.test(document.getElementById("spLog").innerText), null, { timeout: 8000 });
   await page.evaluate(id => window.__go("ev:" + id + ":pasi"), evId);
-  await page.waitForSelector("#evPasi .sp-row");
-  const t = await page.$eval("#evPasi", e => e.innerText);
+  await page.waitForSelector("#evPasi .do-et"); await page.$$eval("#evPasi details", L => L.forEach(d => { d.open = true; }));
+  const t = await page.$eval("#evPasi", e => e.textContent);
   assert.match(t, /Sună furnizorul de gheață/);
   assert.match(t, /Clientul vrea 20 de invitați în plus/);
   await page.waitForFunction(id => { const k = [...window.__STORE.keys()].find(k => k.includes("/privat/sapt-")); const d = k && window.__STORE.get(k);

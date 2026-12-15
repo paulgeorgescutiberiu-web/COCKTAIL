@@ -1,5 +1,5 @@
-/* Rezumatul săptămânii: sursa pentru ecranul Azi și pentru emailul de luni dimineață (oprit).
-   Cardul „Săptămâna ta” din Contracte a fost scos (dec. 2026): repeta ecranul Azi.
+/* Rezumatul săptămânii: sursa pentru restanțele din Calendar și pentru emailul de luni dimineață (oprit).
+   Cardul „Săptămâna ta” din Contracte a fost scos (dec. 2026): repeta restanțele.
    Calculul e în cp-core.js (CPCore.rezumat), același și în aplicație, și în email.
    Aplicația salvează în privat/rezumat ce știe doar ea (fișa săptămânii cu echipele și ce lipsește din stoc),
    ca robotul de luni (tools/rezumat/) să aibă datele chiar dacă nu deschizi aplicația în dimineața aceea. */

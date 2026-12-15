@@ -183,23 +183,23 @@ if(foot){
   /* Ghidul „Unde găsesc…?”: unde sunt funcțiile mai ascunse (doar pentru administrator) */
   const G=w.querySelector("#fbGhid");
   if(G)G.onclick=()=>{
-    const R=[["Regula","Săptămâna = ce e comun tuturor evenimentelor. Evenimentul = ce e doar al lui. Azi = ce e de făcut acum."],
-      ["Pașii unui eveniment (contract, transport, print, WhatsApp…)","Evenimentul → Pașii"],
-      ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Azi"],
-      ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Săptămâna → Marfă"],
-      ["Evenimente din calendarul Google în fișă, săptămâni anterioare","Săptămâna → Evenimente"],
-      ["Codul săptămânii pentru barmani, cine poate lucra","Săptămâna → Echipa"],
-      ["Meniul serii pentru un eveniment (îl văd barmanii și apare pe QR)","Evenimentul → Fișa → Modifică fișa → Meniul serii"],
-      ["Un eveniment cu mai multe baruri","Evenimentul → Fișa → Împarte în baruri"],
-      ["Copiezi marfa de la un eveniment la altul","Evenimentul → Fișa → Copiază fișa la…"],
-      ["QR-ul unui bar și toate QR-urile","Evenimentul → Fișa → QR pentru bar; PDF cu toate: Săptămâna → Evenimente"],
-      ["Cereri de ofertă de pe site și de la QR","Clienți → Contracte și cereri → caseta „Cereri de ofertă”"],
-      ["Înregistrarea unei întâlniri cu clientul (transcriere + rezumat)","Clienți → pe cardul contractului: 🎙️ Înregistrare"],
-      ["Notițele de la discuțiile cu clientul","Clienți → pe cardul contractului: Mai mult → Notițe"],
-      ["Contract cu preț negociat","Clienți → Contract nou → Tipul ofertei: Tarif negociat"],
-      ["Postări Instagram + Facebook programate","Mai mult → Postări → Programează"],
-      ["Feedbackul de la invitați","Mai mult → Feedback"],
-      ["Datele firmei, semnătura, linkul de recenzie, backup-ul","Mai mult → Date și backup"]];
+    const R=[["Regula","Totul stă pe o dată: găsești evenimentul în Calendar, îl deschizi și ai dosarul lui, de la cerere la recenzie."],
+      ["Pașii unui eveniment (contract, transport, print, WhatsApp…)","Calendar → evenimentul → Dosarul"],
+      ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Calendar, sub listă"],
+      ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Marfă"],
+      ["Evenimente din calendarul Google în fișă, săptămâni anterioare","Calendar, butoanele de sus"],
+      ["Codul săptămânii pentru barmani, cine poate lucra","Restul → Echipa"],
+      ["Meniul serii pentru un eveniment (îl văd barmanii și apare pe QR)","Calendar → evenimentul → Fișa → Modifică fișa → Meniul serii"],
+      ["Un eveniment cu mai multe baruri","Calendar → evenimentul → Fișa → Împarte în baruri"],
+      ["Copiezi marfa de la un eveniment la altul","Calendar → evenimentul → Fișa → Copiază fișa la…"],
+      ["QR-ul unui bar și toate QR-urile","Calendar → evenimentul → Fișa → QR pentru bar; PDF cu toate: Calendar → Alte acțiuni"],
+      ["Cereri de ofertă de pe site și de la QR","Cereri → Cereri și contracte → caseta „Cereri de ofertă”"],
+      ["Înregistrarea unei întâlniri cu clientul (transcriere + rezumat)","Cereri → pe cardul contractului: 🎙️ Înregistrare"],
+      ["Notițele de la discuțiile cu clientul","Cereri → pe cardul contractului: Mai mult → Notițe"],
+      ["Contract cu preț negociat","Cereri → Contract nou → Tipul ofertei: Tarif negociat"],
+      ["Postări Instagram + Facebook programate","Restul → Postări → Programează"],
+      ["Feedbackul de la invitați","Restul → Feedback"],
+      ["Datele firmei, semnătura, linkul de recenzie, backup-ul","Restul → Date și backup"]];
     let o=document.getElementById("ghidBox");if(o){o.remove();return}
     o=document.createElement("div");o.id="ghidBox";o.setAttribute("role","dialog");o.setAttribute("aria-label","Unde găsesc");
     o.style.cssText="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";

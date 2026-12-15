@@ -22,10 +22,11 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 |---|---|
 | `aplicatie.html` | Scheletul paginii: antetul, taburile, secțiunile, bibliotecile, scripturile mici și semnele `/*@include*/` |
 | `app.js` | Rețetarul și evenimentele (baza aplicației: fișa săptămânii, bifele, returul, ziua evenimentului); include celelalte module |
-| `navigatie.js` | Navigarea și ecranul **Azi**. Regula: ce e comun tuturor evenimentelor stă în **Săptămâna** (Evenimente · Marfă: Total, Stoc și comandă, Metro, Premixuri, Consum · Echipa), ce e doar al unui eveniment stă în **Evenimentul** (Fișa · Pașii · Încărcare · Retur). Un „loc” = un tab vechi (ascuns) + partea lui deschisă; se deschide cu `window.__go("ev:e1:pasi")`, `__go("marfa")` etc. Azi arată fiecare restanță o singură dată |
+| `navigatie.js` | Navigarea: Calendar · Cereri · Marfă · Bani · Restul (la barmani: Evenimentul · Rețetar · Disponibilitate · Mai mult), restanțele de deasupra Calendarului, drumul înapoi. Taburile vechi rămân ascunse în pagină; navigarea le apasă |
+| `calendar.js` | **Calendarul** administratorului: evenimentele din fișă și contractele fără fișă, într-o singură listă pe date |
 | `stil.css` | Toate stilurile aplicației (include `stoc.css`) |
 | `boot.js` | Conectarea la Firebase, autentificarea, salvarea și arhiva săptămânilor |
-| `sapt.js` | **Pașii** evenimentelor, bifele din Marfă, lista Metro, lista „De făcut” (`privat/sarcini`) și chatul, ultimele două la Azi. Fiecare bifă se scrie unde stă informația: avans/diferență/mulțumire în contract, transportul în fișă (`__ev.setMeta`), marfa din bifele de la Încărcare, returul din Retur. Doar barul, printul, WhatsApp, fișa trimisă și marfa săptămânii se țin în `privat/sapt-<fișă>`. Separat: `index.html?sapt#k=…` |
+| `sapt.js` | **Pașii** evenimentelor, bifele din Marfă, lista Metro, lista „De făcut” (`privat/sarcini`) și chatul, ultimele două sub Calendar. Fiecare bifă se scrie unde stă informația: avans/diferență/mulțumire în contract, transportul în fișă (`__ev.setMeta`), marfa din bifele de la Încărcare, returul din Retur. Doar barul, printul, WhatsApp, fișa trimisă și marfa săptămânii se țin în `privat/sapt-<fișă>`. Separat: `index.html?sapt#k=…` |
 | `stoc.js`, `stoc.css` | **Stoc și comandă** (singurul ecran): evenimentele bifate din fișă dau necesarul, Paul numără depozitul („Am”, salvat în `privat/numarare`, cu „Tot depozitul” și „Numărătoare de la zero”), diferența devine comanda la furnizor (Excel/WhatsApp doar alcool, apă, sucuri). Stocul ținut din facturi/ieșiri (codul vechi `totals`, `viewList`) nu mai e folosit în interfață și nu se mai scrie automat. |
 | `cons.js` | Consumația și Excelul de consum pe eveniment |
 | `evnou.js` | „Eveniment nou”, editarea fișei, săptămâni anterioare |
@@ -33,12 +34,12 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `oferte.js` | Ofertele și meniurile |
 | `raport.js` | Raportul lunar și plata barmanilor |
 | `disp.js` | Echipa: disponibilitatea barmanilor și confirmarea evenimentelor |
-| `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Săptămâna → Echipa |
+| `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Restul → Echipa |
 | `qr.js` | QR-ul de la bar, cererile de ofertă, pagina publică `bar.html` |
 | `cereri.js` | **Ce a cerut clientul**: preferințele și detaliile din portal, afișate în fișa evenimentului (Paul le ia din contract, barmanii din `config/cereri`, fără preț și fără discuții) |
 | `meniu.js` | Aducerea rețetarului la Meniul 2026 de pe site, o singură dată (rețetele au și câmpurile pentru meniul clienților) |
 | `cp-core.js` | Logica comună, fără ecran: regulile de urmărire a cererilor, șabloanele mesajelor, rezumatul săptămânii și emailul. O folosesc aplicația (`window.CPCore`), emailul de luni (`tools/rezumat/`) și testele |
-| `rezumat.js` | Calculul săptămânii pentru Azi; salvează în `privat/rezumat` fișa săptămânii și ce lipsește din stoc, pentru emailul de luni (oprit) |
+| `rezumat.js` | Calculul săptămânii pentru restanțe; salvează în `privat/rezumat` fișa săptămânii și ce lipsește din stoc, pentru emailul de luni (oprit) |
 | `reguli-firestore.txt` | Regulile de securitate Firebase (se pun manual în consolă) |
 
 Serverul (Firebase Functions) e în `functions/`: funcția `postariProgramate` publică la 10 minute postările programate (logica în `functions/social.js`, testată de `tests/social.test.js`). Instalarea: `functions/README.md`.
@@ -81,6 +82,6 @@ npm test
 ```
 
 `tests/app.test.js` pornește `index.html` cu un Firebase simulat (`tests/fake-firebase.js`, date în `tests/date-test.js`),
-deschide toate taburile și verifică cererile și ecranul Azi; `tests/pasi.test.js` verifică pașii și navigarea. `tests/core.test.js` verifică regulile, `tests/site.test.js` verifică site-ul,
+deschide toate taburile și verifică cererile și restanțele; `tests/pasi.test.js` verifică pașii și navigarea. `tests/core.test.js` verifică regulile, `tests/site.test.js` verifică site-ul,
 `tests/asistent.test.js` verifică chatul din Săptămâna (cu Gemini simulat), iar `tests/build.test.js` verifică dacă `index.html` e construit din sursele actuale. Pe GitHub rulează singure la fiecare modificare
 (`.github/workflows/verificare.yml`). Cu `CP_SHOTS=capturi npm test` se salvează și o captură de ecran.

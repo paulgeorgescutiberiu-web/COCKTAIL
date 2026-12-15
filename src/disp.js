@@ -141,7 +141,7 @@ V.addEventListener("change",e=>{const s=e.target.closest("[data-fbev]");if(s){fb
 /* Pentru asistentul vocal: cine e disponibil într-o zi (AAAA-LL-ZZ) */
 window.__dispFor=async d=>{let got=false;const h=()=>got=true;document.addEventListener("cp-disp",h,{once:true});subscribe();
   for(let i=0;i<40&&!got&&!Object.keys(ALL).length;i++)await new Promise(r=>setTimeout(r,100));return availFor(d)};
-/* Feedbackul are intrarea lui la administrator: Mai mult → Feedback */
+/* Feedbackul are intrarea lui la administrator: Restul → Feedback */
 window.__dispMode=()=>view;
 window.__dispFb=on=>{const b=document.querySelector('nav.tabs button[data-view="echipa"]');if(b)b.click();if(on){view="fb";fbSubscribe()}else if(view==="fb")view=F.isAdmin?"team":"mine";render()};
 function start(){if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;view=F.isAdmin?"team":"mine"}subscribe();if(!LIM)fbSubscribe();

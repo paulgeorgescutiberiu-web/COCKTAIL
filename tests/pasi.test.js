@@ -1,5 +1,5 @@
 /* Pașii evenimentului: fiecare bifă se scrie acolo unde stă informația (contract, fișă, încărcare), iar navigarea
-   urmează regula Săptămâna = comun, Evenimentul = al lui.   Rulare: npm test   (după bash src/build.sh) */
+   pornește de la Calendar, cu dosarul fiecărui eveniment pe etape.   Rulare: npm test   (după bash src/build.sh) */
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs"), path = require("path");
@@ -24,6 +24,7 @@ async function open(S, q = "") {
   await p.waitForTimeout(600);
   return { p, ctx, errors };
 }
+const desfa = p => p.$$eval("#evPasi details", L => L.forEach(d => { d.open = true; }));   // toate etapele dosarului
 const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__STORE.get(k) || null)), k);
 const fisa = async (p, S) => JSON.parse((await doc(p, S.B + "/config/evenimente")).json);
 before(async () => { browser = await chromium.launch(); });
@@ -31,19 +32,18 @@ after(async () => { if (browser) await browser.close(); });
 
 test("avansul, diferența și mulțumirea bifate la Pașii ajung în contract, și invers", async () => {
   const S = seed(), { p, ctx, errors } = await open(S), C1 = S.B + "/contracte/c1";
-  await p.evaluate(() => window.__go("ev:e1:pasi"));
+  await p.evaluate(() => window.__go("ev:e1:pasi")); await desfa(p);
   await p.click('#evPasi [data-sk="e1:avans"]');
   await p.waitForFunction(k => window.__STORE.get(k).avansPlatit === true, C1);
   await p.click('#evPasi [data-sk="e1:rest"]');
   await p.waitForFunction(k => window.__STORE.get(k).restPlatit === true, C1);
   await p.click('#evPasi [data-sk="e1:thx"]');
   await p.waitForFunction(k => !!window.__STORE.get(k).thanksAt, C1);
-  await p.evaluate(() => window.__go("azi"));
-  await p.waitForFunction(() => /Pregătirea/i.test(document.querySelector("#aziL").innerText));
-  assert.doesNotMatch(await p.$eval("#aziL", e => e.innerText), /Avans/);
+  await p.evaluate(() => window.__go("cal"));
+  await p.waitForFunction(() => /Comanda/.test(document.querySelector("#aziL").textContent) && !/Avans/.test(document.querySelector("#aziL").textContent));
   // debifat în contract = debifat la Pașii
   await p.evaluate(k => firebase.firestore().doc(k).set({ avansPlatit: false }, { merge: true }), C1);
-  await p.evaluate(() => window.__go("ev:e1:pasi"));
+  await p.evaluate(() => window.__go("ev:e1:pasi")); await desfa(p);
   await p.waitForFunction(() => !document.querySelector('#evPasi [data-sk="e1:avans"]').checked);
   assert.equal(await p.$eval('#evPasi [data-sk="e1:contract"]', e => e.disabled), true, "contractul nu se bifează de mână");
   assert.deepEqual(errors, []); await ctx.close();
@@ -53,7 +53,7 @@ test("transportul scris la Pașii ajunge în fișă, fără să strice restul fi
   const S = seed(), { p, ctx, errors } = await open(S), inainte = (await fisa(p, S)).aoa;
   await p.evaluate(() => window.__go("ev:e1:incarcare"));
   await p.click('#evView label:has([data-k])');
-  await p.click('#evView [data-mode="pasi"]');
+  await p.click('#evView [data-mode="pasi"]'); await desfa(p);
   await p.fill('[data-st="e1:transport"]', "Dacia, Andra conduce, 15:00");
   await p.press('[data-st="e1:transport"]', "Tab");
   await p.waitForFunction(k => /Andra conduce/.test(window.__STORE.get(k).json), S.B + "/config/evenimente");
@@ -70,7 +70,7 @@ test("transportul scris la Pașii ajunge în fișă, fără să strice restul fi
 test("marfa: „Bifează tot” (cu confirmare) face pasul; transportul vechi, scris doar la Pașii, se poate trimite în fișă", async () => {
   const S = seed(); S.docs[`${S.B}/privat/sapt-${S.ds}`] = { checks: { "w:print": true, "e1:transport": true, "e1:contract": true }, txt: { "e1:transport": "Toyota, Sebi" } };
   const { p, ctx, errors } = await open(S);
-  await p.evaluate(() => window.__go("ev:e1:pasi"));
+  await p.evaluate(() => window.__go("ev:e1:pasi")); await desfa(p);
   const cb = k => p.$eval(`#evPasi [data-sk="e1:${k}"]`, e => e.checked);
   assert.equal(await cb("transport"), false, "nu e făcut cât timp barmanii nu îl văd");
   assert.equal(await cb("print"), true, "bifa veche de print pe săptămână se păstrează la evenimente");
@@ -79,35 +79,70 @@ test("marfa: „Bifează tot” (cu confirmare) face pasul; transportul vechi, s
   await p.click('#evPasi [data-sact="incarcare"]');
   await p.click("#evAll"); await p.click("#evAll");
   await p.waitForFunction(k => Object.keys((window.__STORE.get(k) || { items: {} }).items).length === 2, `${S.B}/checks/${S.ds}/events/e1`);
-  await p.click('#evView [data-mode="pasi"]');
+  await p.click('#evView [data-mode="pasi"]'); await desfa(p);
   assert.equal(await cb("marfa"), true);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
-test("navigarea: Săptămâna (evenimente, marfă, echipă), Evenimentul deschis pe cel mai apropiat, Mai mult", async () => {
+test("navigarea: Calendar, Marfă pe părți, Restul; drumul înapoi; fișa începută nu se pierde", async () => {
   const S = seed(), { p, ctx, errors } = await open(S);
   const unde = () => p.evaluate(() => [document.querySelector('.grpnav [aria-current="page"]').textContent, (document.querySelector('.subtabs:not([hidden]) [aria-current="page"]') || {}).textContent || "", (document.querySelector('.marfa-n:not([hidden]) [aria-selected="true"]') || {}).textContent || ""]);
-  await p.click('.grpnav [data-g="sapt"]'); assert.deepEqual(await unde(), ["Săptămâna", "Evenimente", ""]);
-  await p.click('.subtabs [data-sv="marfa"]'); assert.deepEqual(await unde(), ["Săptămâna", "Marfă", "Total"]);
+  assert.deepEqual(await unde(), ["Calendar", "", ""]);
+  await p.click('.grpnav [data-g="marfa"]'); assert.deepEqual(await unde(), ["Marfă", "", "Total"]);
+  assert.equal(await p.$eval("#calRest", e => e.offsetParent), null, "restanțele se văd doar în Calendar");
   for (const [k, t] of [["stoc", "Stoc și comandă"], ["sapt", "Metro"], ["prep", "Premixuri"], ["consum", "Consum"]]) {
-    await p.click(`[data-mf="${k}"]`); assert.deepEqual(await unde(), ["Săptămâna", "Marfă", t]);
+    await p.click(`[data-mf="${k}"]`); assert.deepEqual(await unde(), ["Marfă", "", t]);
     assert.equal(await p.$$eval("#marfaPas [data-sk]", l => l.length), k === "consum" ? 0 : 1); }
   await p.click('[data-mf="sapt"]'); await p.click("#marfaPas label");
   await p.waitForFunction(k => (window.__STORE.get(k) || { checks: {} }).checks["w:metro"], `${S.B}/privat/sapt-${S.ds}`);
-  assert.deepEqual(await unde(), ["Săptămâna", "Marfă", "Metro ✓"]);
-  await p.click('.grpnav [data-g="ev"]'); assert.deepEqual(await unde(), ["Evenimentul", "", ""]);
-  assert.match(await p.$eval("#evView .ev-hero h2", e => e.textContent), /Botez Ionescu/, "cel de la 14:00 e primul");
+  assert.deepEqual(await unde(), ["Marfă", "", "Metro ✓"]);
+  await p.click('.grpnav [data-g="cal"]'); await p.click('#evView [data-r="e2"]');
+  assert.deepEqual(await unde(), ["Calendar", "", ""]);
+  assert.match(await p.$eval("#evView .ev-hero h2", e => e.textContent), /Botez Ionescu/);
   assert.equal(await p.$eval(".ev-top", e => e.hidden), true);
-  await p.click("[data-enedit]"); assert.equal((await unde())[0], "Evenimentul");
-  await p.click('[data-enact="cancel"]'); assert.equal((await unde())[0], "Evenimentul", "după Renunță rămâi la eveniment");
-  await p.click('.grpnav [data-g="mai"]'); await p.click('.subtabs [data-sv="date"]'); assert.deepEqual(await unde(), ["Mai mult", "Date și backup", ""]);
-  await p.click('.grpnav [data-g="clienti"]'); assert.deepEqual(await unde(), ["Clienți", "Contracte și cereri", ""]);
-  await p.click('.grpnav [data-g="mai"]'); await p.click('.subtabs [data-sv="feedback"]'); assert.deepEqual(await unde(), ["Mai mult", "Feedback", ""]);
-  await p.click('.grpnav [data-g="sapt"]'); await p.click('.subtabs [data-sv="echipa"]'); assert.deepEqual(await unde(), ["Săptămâna", "Echipa", ""]);
-  // o fișă începută nu se pierde când pleci de pe ecran
-  await p.click('.subtabs [data-sv="evl"]'); await p.click("#evNou"); await p.fill('[data-en="nume"]', "Nunta Test");
-  await p.click('.grpnav [data-g="azi"]'); await p.click('.grpnav [data-g="sapt"]');
+  await p.click('#evView [data-mode="fisa"]'); await p.click("[data-enedit]"); await p.click('[data-enact="cancel"]');
+  assert.match(await p.$eval("#evView .ev-hero h2", e => e.textContent), /Botez Ionescu/, "după Renunță rămâi la eveniment");
+  await p.click(".nav-ina"); assert.ok(await p.$("#calRest:not([hidden])")); assert.match(await p.$eval("h1", e => e.textContent), /^Calendar/);
+  await p.click('.grpnav [data-g="rest"]'); assert.deepEqual(await unde(), ["Restul", "Echipa", ""]);
+  await p.click('.subtabs [data-sv="date"]'); assert.deepEqual(await unde(), ["Restul", "Date și backup", ""]);
+  await p.click('.grpnav [data-g="cereri"]'); assert.deepEqual(await unde(), ["Cereri", "Cereri și contracte", ""]);
+  await p.click('.grpnav [data-g="rest"]'); await p.click('.subtabs [data-sv="feedback"]'); assert.deepEqual(await unde(), ["Restul", "Feedback", ""]);
+  await p.click('.grpnav [data-g="cal"]'); await p.click("#evNou"); await p.fill('[data-en="nume"]', "Nunta Test");
+  await p.click('.grpnav [data-g="bani"]'); await p.click('.grpnav [data-g="cal"]');
   assert.equal(await p.$eval('[data-en="nume"]', e => e.value), "Nunta Test");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("dosarul: cinci etape, cea curentă deschisă; contractul se deschide și te întorci la dosar", async () => {
+  const S = seed(), { p, ctx, errors } = await open(S);
+  await p.click('#evView [data-r="e1"]');
+  assert.deepEqual(await p.$$eval("#evPasi .do-et summary b", L => L.map(x => x.textContent)), ["1. Cerere și ofertă", "2. Contract și avans", "3. Pregătire", "4. Ziua evenimentului", "5. Închidere"]);
+  assert.deepEqual(await p.$$eval("#evPasi .do-et[open]", L => L.map(x => x.dataset.det)), ["2"], "avansul lipsește, deci e la etapa 2");
+  assert.equal(await p.$$eval("#evPasi [data-sk]", L => L.length), 13, "toți pașii sunt în dosar");
+  await p.click('#evPasi [data-sk="e1:avans"]');
+  await p.waitForFunction(() => document.querySelector('#evPasi [data-det="3"]').open && document.querySelector('#evPasi [data-det="2"]').classList.contains("ok"));
+  await p.click('#evPasi [data-det="1"] summary'); await p.click('#evPasi [data-det="1"] [data-sact]');
+  await p.waitForFunction(() => /1 contract/.test(document.querySelector("#v-contracte").innerText));
+  assert.match(await p.$eval(".nav-ina", e => e.textContent), /Nunta Ana/);
+  await p.click(".nav-ina"); await p.waitForSelector("#evPasi .do-et");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("calendarul: contractele care nu sunt în fișă apar la data lor, o singură dată, și deschid contractul", async () => {
+  const S = seed(), { p, ctx, errors } = await open(S);
+  const nr = await p.$$eval("#evView [data-calct]", L => L.map(x => x.dataset.calct));
+  assert.ok(nr.includes("c3"), "evenimentul viitor"); assert.ok(nr.includes("c2"), "evenimentul trecut"); assert.ok(!nr.includes("c1"), "c1 e deja în fișă");
+  assert.equal(new Set(nr).size, nr.length);
+  await p.$$eval("#evView details", L => L.forEach(d => { d.open = true; }));
+  await p.click('[data-calct="c3"]');
+  await p.waitForFunction(() => /Ion Vasile/i.test(document.querySelector("#v-contracte").innerText) && /1 contract/.test(document.querySelector("#v-contracte").innerText));
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("calendarul merge și fără fișă încărcată: contractele apar la data lor", async () => {
+  const S = seed(); delete S.docs[S.B + "/config/evenimente"];
+  const { p, ctx, errors } = await open(S);
+  await p.waitForSelector('#evView [data-calct="c1"]');
   assert.deepEqual(errors, []); await ctx.close();
 });
 

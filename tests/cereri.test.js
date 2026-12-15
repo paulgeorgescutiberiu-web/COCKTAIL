@@ -46,7 +46,7 @@ test("din calendar: ora, persoanele, meniul, contractul și cererile clientului 
   const aoa = JSON.parse(await p.evaluate(k => window.__STORE.get(k).json, `${S.B}/config/evenimente`)).aoa, rand = n => aoa.find(x => x && String(x[0]).startsWith(n));
   assert.equal(rand("COD CONTRACT")[3], "c9");
   assert.match(rand("MENIU SERII")[3], /^Harmony, Pasiflora$/);
-  await p.click('.ev-trow:has-text("Dobrun")');
+  await p.click('.ev-trow:has-text("Dobrun")'); await p.click('#evView [data-mode="fisa"]');
   const t = await p.$eval("#evView .ev-hero", e => e.innerText);
   assert.match(t, /Ce a cerut clientul/); assert.match(t, /Munich Mule:\n\* 5 cl Gin\n/, "rândurile clientului se păstrează");
   assert.match(t, /<b>rece<\/b>/, "textul clientului nu e interpretat ca HTML");
@@ -73,7 +73,7 @@ test("fișă veche, cu cererile lipite în mențiuni și fără cod de contract:
   const verifica = async p => {
     await p.evaluate(() => document.querySelector('[role=tab][data-view="evenimente"]').click());
     assert.match(await p.$eval('.ev-trow:has-text("Dobrun")', e => e.innerText), /cereri de la client/);
-    await p.click('.ev-trow:has-text("Dobrun")');
+    await p.click('.ev-trow:has-text("Dobrun")'); await p.click('#evView [data-mode="fisa"]');
     const t = await p.$eval("#evView .ev-hero", e => e.innerText);
     assert.equal(t.split("Munich Mule").length - 1, 1, t);
     assert.match(t, /Meniul serii · 2 cocktailuri/); assert.match(t, /Pachet: Cocktail Catering/);

@@ -484,7 +484,7 @@ function subscribe(){
     syOverlayChecks(next);shared=next;sharedDocs=docs;rerender();resolveNames();
   },err=>{unsub=null;DB=null;toast("Bifele comune nu sunt disponibile acum. Se salvează doar pe acest dispozitiv.");rerender()});
 }
-function rerender(){if(!D||(EN&&route==="nou"))return;const a=document.activeElement;if(a&&a.matches&&a.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin, #evView .sp-in")){pendingRender=true;return}pendingRender=false;const y=window.scrollY;render();window.scrollTo(0,y)}
+function rerender(){if((!D&&!evAdm())||(EN&&route==="nou"))return;const a=document.activeElement;if(a&&a.matches&&a.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin, #evView .sp-in")){pendingRender=true;return}pendingRender=false;const y=window.scrollY;render();window.scrollTo(0,y)}
 function whoText(x){
   if(!x)return"";
   const t=x.at?new Date(x.at):null;
@@ -554,9 +554,9 @@ function segHTML(){
   const m=evModeNow();
   return `<div class="ev-seg" role="tablist">${evModes().map(([k,t])=>`<button role="tab" data-mode="${k}" aria-selected="${m===k}">${t}</button>`).join("")}</div>`;
 }
-/* Evenimentul: 4 părți (barmanii nu au „Pașii”). Fișa = cine, când, ce; Pașii = ce mai e de făcut; apoi marfa, la dus și la întors */
+/* Evenimentul: administratorul are Dosarul (etapele, de la cerere la recenzie), apoi Fișa, Încărcare, Retur; barmanii nu au Dosarul */
 const evAdm=()=>!!(window.CPFS&&window.CPFS.isAdmin);
-const evModes=()=>[["fisa","Fișa"],...(evAdm()?[["pasi","Pașii"]]:[]),["incarcare","Încărcare"],["retur",evAdm()?"Retur":"Retur și consum"]];
+const evModes=()=>[...(evAdm()?[["pasi","Dosarul"]]:[]),["fisa","Fișa"],["incarcare","Încărcare"],["retur",evAdm()?"Retur":"Retur și consum"]];
 const evModeNow=()=>evModes().some(x=>x[0]===evMode)?evMode:"fisa";
 /* ce trebuie încărcat: articolele cu o cantitate (fără rândurile goale, 0 sau „nu”) */
 const deIncarcat=e=>D.items.filter(it=>{const x=e.values[it.key];return !!x&&!(typeof x.v==="number"?x.v<=0:["NU","0","-"].includes(norm(x.v)))});
@@ -644,14 +644,14 @@ function updateRetRow(inp,v){
 }
 function parseRet(s){s=String(s).trim().replace(",",".");if(s==="")return null;const n=Number(s);return isFinite(n)&&n>=0?n:NaN}
 
-/* ecranele de marfă ale întregii săptămâni (la administrator stau în Săptămâna → Marfă) */
+/* ecranele de marfă ale întregii săptămâni (la administrator stau la Marfă) */
 const MARFA_R=["total","consum","prep","preturi"];
 function heading(){
   const h=document.querySelector("h1");if(!h||document.documentElement.classList.contains("only-sapt")&&store.get("tab","evenimente")!=="sapt")return;
-  const tb=store.get("tab","evenimente");if(tb==="azi"){h.innerHTML=`Azi<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"}))}</span>`;return}if(tb==="stoc"){h.innerHTML=evAdm()?`Marfă<span class="yr">stoc și comandă</span>`:`Stoc<span class="yr">depozit</span>`;return}if(tb==="contracte"&&window.__ctMode&&window.__ctMode()==="firma"){h.innerHTML=`Date<span class="yr">firma și backup</span>`;return}if(tb==="echipa"&&evAdm()&&window.__dispMode&&window.__dispMode()==="fb"){h.innerHTML=`Feedback<span class="yr">de la invitați</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=/[?&]sapt\b/.test(location.search)?`Săptămâna<span class="yr">pașii până la eveniment</span>`:`Marfă<span class="yr">lista pentru Metro</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=window.CPFS&&window.CPFS.acces===false?`Disponibilitate<span class="yr">când poți lucra</span>`:`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
-  if(tb==="evenimente"&&D&&evAdm()){const e=D.events.find(x=>x.id===route);
-    if(e||(EN&&EN.col!=null)){h.innerHTML=`Evenimentul<span class="yr">${esc(e&&e.date?dShort(e.date):"")}</span>`;return}
-    h.innerHTML=MARFA_R.includes(route)?`Marfă<span class="yr">${route==="consum"||route==="preturi"?"consumul săptămânii":route==="prep"?"premixuri":"total pe săptămână"}</span>`:`Săptămâna<span class="yr">evenimentele</span>`;return}
+  const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=evAdm()?`Marfă<span class="yr">stoc și comandă</span>`:`Stoc<span class="yr">depozit</span>`;return}if(tb==="contracte"&&window.__ctMode&&window.__ctMode()==="firma"){h.innerHTML=`Date<span class="yr">firma și backup</span>`;return}if(tb==="echipa"&&evAdm()&&window.__dispMode&&window.__dispMode()==="fb"){h.innerHTML=`Feedback<span class="yr">de la invitați</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=/[?&]sapt\b/.test(location.search)?`Săptămâna<span class="yr">pașii până la eveniment</span>`:`Marfă<span class="yr">lista pentru Metro</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=window.CPFS&&window.CPFS.acces===false?`Disponibilitate<span class="yr">când poți lucra</span>`:`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
+  if(tb==="evenimente"&&evAdm()){const e=D&&D.events.find(x=>x.id===route);
+    if((e&&!(fisaVeche()&&!SHOW_OLD))||(EN&&EN.col!=null)){h.innerHTML=`Evenimentul<span class="yr">${esc(e&&e.date?dShort(e.date):"")}</span>`;return}
+    h.innerHTML=MARFA_R.includes(route)?`Marfă<span class="yr">${route==="consum"||route==="preturi"?"consumul săptămânii":route==="prep"?"premixuri":"total pe săptămână"}</span>`:`Calendar<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"}))}</span>`;return}
   if(tb==="evenimente"&&!D){h.innerHTML=`Evenimente`;return}
   h.innerHTML=tb==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
 }
@@ -667,11 +667,11 @@ function loadData(){
   }else{$("#evSub").textContent="Niciun eveniment încărcat";$("#evFile").textContent=""}
   heading();
 }
-let GO_M=false;   // evenimentul deschis din listă pornește la Fișa; altfel doar când cere cineva anume altă parte
+let GO_M=false;   // evenimentul deschis din listă pornește la Dosar (barmanii: la Fișa); altfel doar când cere cineva anume altă parte
 function showErr(msg){$("#evAlert").textContent=msg||"";$("#evAlert").hidden=!msg}
-function go(r){if(D&&D.events.some(e=>e.id===r)&&!D.events.some(e=>e.id===route)&&!GO_M)evMode="fisa";GO_M=false;route=r;store.set("evroute",r);render();const t=$("#evTabs");if(t)t.scrollIntoView({block:"start"})}
+function go(r){if(D&&D.events.some(e=>e.id===r)&&!D.events.some(e=>e.id===route)&&!GO_M)evMode=evAdm()?"pasi":"fisa";GO_M=false;route=r;store.set("evroute",r);render();const t=$("#evTabs");if(t)t.scrollIntoView({block:"start"})}
 
-/* administratorul: în Evenimentul se vede doar alegerea evenimentului; restul e în Săptămâna. Barmanii au toate taburile aici. */
+/* administratorul: în dosarul deschis se vede doar alegerea evenimentului; lista e Calendarul, marfa e la Marfă. Barmanii au toate taburile aici. */
 function renderTabs(){
   if(evAdm()){const T=$("#evTabs"),on=D.events.some(e=>e.id===route)&&D.events.length>1;
     T.innerHTML=on?D.events.filter(e=>SHOW_OLD||!evOld(e)||e.id===route).sort((a,b)=>(dKey(a.date)+(a.time||"99")).localeCompare(dKey(b.date)+(b.time||"99"))).map(e=>`<button class="ev-tab" data-r="${e.id}" style="--c:var(${e.c})" aria-current="${route===e.id}"><span class="dot"></span>${esc(e.name)}${D.days.length>1&&e.date?` <small>${esc(dShort(e.date))}</small>`:e.time?` <small>${esc(e.time)}</small>`:""}</button>`).join(""):"";
@@ -763,7 +763,7 @@ function viewTotal(){
     h+=`</div>`;
   });
   return h;
-}/*@include cons.js*//*@include evnou.js*//*@include cereri.js*/
+}/*@include cons.js*//*@include evnou.js*//*@include cereri.js*//*@include calendar.js*/
 function render(){renderEv();document.dispatchEvent(new Event("cp-route"))}
 function renderEv(){
   const v=$("#evView");$(".ev-top").hidden=evAdm()&&route!=="ziua"&&!!D;heading();if(window.__disp)setTimeout(window.__disp.banner);
@@ -771,6 +771,7 @@ function renderEv(){
   if(route==="nec"){if(!NC){ncOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewNec();return}
   if(route==="cal"){if(!CI)CI={wk:0,list:null,msg:"",busy:false,target:null};$("#evTabs").innerHTML="";v.innerHTML=viewCal();return}
   if(route==="arh"){if(!ARH){ARH={list:null,msg:"",busy:""};arhOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewArh();return}
+  if(evAdm()&&(!D||route==="ziua"||fisaVeche()&&!SHOW_OLD&&!MARFA_R.includes(route))){$("#evTabs").innerHTML="";$("#evSub").hidden=$("#evFile").hidden=!D||fisaVeche()&&!SHOW_OLD;v.innerHTML=viewCalendar();return}
   if(!D){$("#evTabs").innerHTML="";v.innerHTML=`<div class="ev-ok">Încarcă Excelul cu evenimentele ca să apară aici.</div>`;return}
   if(fisaVeche()&&!SHOW_OLD){$("#evTabs").innerHTML="";v.innerHTML=viewGol();return}
   renderTabs();

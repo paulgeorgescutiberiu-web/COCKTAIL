@@ -576,3 +576,21 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .sp-chat-d{border:1.5px solid var(--line);border-radius:16px;background:var(--card);margin:22px 0 12px;padding:0 14px}.sp-chat-d>summary{cursor:pointer;font-weight:700;padding:13px 0}
 .sp-chat-d .sp-chat{border:0;padding:0 0 12px;margin:0;background:none}.sp-chat-d .sp-chat-h h3{display:none}.sp-chat-d .sp-chat-h{justify-content:flex-end}
 .ev-top[hidden]{display:none}#evTabs:empty{display:none}
+/* Calendarul și dosarul evenimentului */
+.cal-l{border:1.5px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 10px}
+.cal-l>summary,.do-et>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;cursor:pointer;list-style:none}
+.cal-l>summary{padding:8px 14px}.cal-l>summary::-webkit-details-marker,.do-et>summary::-webkit-details-marker{display:none}
+.cal-l>summary span{color:var(--muted);font-size:.92rem;text-align:right}
+.cal-l>summary::after,.do-et>summary::after{content:"▾";color:var(--muted);flex:none}.cal-l>summary span,.do-et>summary .do-b{margin-left:auto}
+.cal-l[open]>summary::after,.do-et[open]>summary::after{content:"▴"}
+.cal-l>.ev-timeline,.cal-rest>#aziL{padding:0 10px 10px}
+.cal-rest{margin-bottom:14px}.cal-rest.urg{border-color:#A3321F}.cal-rest.urg>summary b{color:var(--danger)}
+.cal-r .ev-time{font-size:.95rem}.cal-r .ev-time small{display:block;color:var(--muted);font-weight:500}.cal-c{--c:var(--line)}
+.cal-et{display:inline-block;border-radius:999px;padding:2px 10px;margin:4px 0 0;font-size:.84rem;font-weight:600;background:var(--sage);color:var(--ink)}
+.cal-et.ok,.do-et.ok .do-b{background:var(--leaf);color:var(--on-leaf)}
+.do-et{padding:0 14px}.do-et[open]{padding-bottom:10px}.do-et.cur{border-color:var(--leaf)}
+.do-b{border-radius:999px;padding:2px 10px;font-size:.84rem;font-weight:600;background:var(--sage);color:var(--ink);white-space:nowrap}
+.do-l{margin:10px 0 0}
+.nav-ina{display:block;min-height:44px;margin:-8px 0 4px;font-weight:600}.nav-ina[hidden]{display:none}
+.cal-l>summary b{white-space:nowrap}#aziSr{margin-top:18px}
+.cal-alte{flex-basis:100%;text-align:right}.cal-alte>summary{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.92rem}.cal-alte>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
