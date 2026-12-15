@@ -171,3 +171,31 @@ test("aplicația separată „Săptămâna” (?sapt) merge în continuare, cu t
   await p.waitForFunction(k => window.__STORE.get(k).avansPlatit === true, S.B + "/contracte/c1");
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+test("codul de acces: se face și se copiază din dosar, e bifat la toate evenimentele, se redeschide la un cod nou", async () => {
+  const S = seed(), { p, ctx, errors } = await open(S);
+  await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__CP = t; }; window.__go("ev:e1:pasi"); }); await desfa(p);
+  const R = e => `#evPasi label:has([data-sk="${e}:cod"])`, cb = e => p.$eval(`#evPasi [data-sk="${e}:cod"]`, x => x.checked);
+  assert.match(await p.innerText(R("e1")), /Codul de acces trimis barmanilor[^]*nu e făcut încă/);
+  assert.doesNotMatch(await p.textContent("#evPasi"), /Fișa trimisă barmanilor/);
+  assert.equal(await p.$eval('#evPasi [data-sk="e1:cod"]', x => x.disabled), true, "fără cod nu ai ce bifa");
+  await p.click('#evPasi [data-sact="cod"]');
+  await p.waitForFunction(() => window.__CP && document.querySelector('#evPasi [data-sk="e1:cod"]').checked);
+  const coduri = () => p.evaluate(B => [...window.__STORE.keys()].filter(k => k.startsWith(B + "/coduri/")).map(k => k.split("/").pop()), S.B);
+  const [cod] = await coduri(); assert.equal((await coduri()).length, 1);
+  assert.ok((await p.evaluate(() => window.__CP)).includes(cod)); assert.ok((await p.innerText(R("e1"))).includes(cod), "codul se vede în dosar");
+  await p.waitForFunction(([k, c]) => (window.__STORE.get(k) || { checks: {} }).checks["w:cod"] === c, [`${S.B}/privat/sapt-${S.ds}`, cod]);
+  const alt = await p.evaluate(() => window.__saptTodo().evs.map(e => e.lipsa.some(x => x.k === "cod")));
+  assert.ok(alt.length && alt.every(x => !x), "bifat la toate evenimentele");
+  // debifat și bifat de mână
+  await p.click('#evPasi [data-sk="e1:cod"]'); await p.waitForFunction(() => !document.querySelector('#evPasi [data-sk="e1:cod"]').checked);
+  await p.click('#evPasi [data-sk="e1:cod"]'); await p.waitForFunction(() => document.querySelector('#evPasi [data-sk="e1:cod"]').checked);
+  // cod nou din Echipa: pasul se redeschide
+  await p.evaluate(() => window.__go("echipa")); await p.click("[data-acnou]");
+  await p.waitForFunction(c => document.querySelector(".ac-big") && document.querySelector(".ac-big").textContent !== c, cod);
+  await p.evaluate(() => window.__go("ev:e1:pasi")); await desfa(p);
+  assert.equal(await cb("e1"), false);
+  if (process.env.POZA) await p.locator(R("e1")).screenshot({ path: process.env.POZA });
+  await p.click('#evPasi [data-sact="cod"]'); await p.waitForFunction(() => document.querySelector('#evPasi [data-sk="e1:cod"]').checked);
+  assert.deepEqual(errors, []); await ctx.close();
+});

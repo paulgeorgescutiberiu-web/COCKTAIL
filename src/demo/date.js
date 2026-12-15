@@ -30,7 +30,7 @@ window.__SEED=(function(){
   const F0=fisa(f0,S);pune("config/evenimente",{json:JSON.stringify(F0),at:ore(20)});
   const semn={by:"uid-mara",at:ore(3)},bif=n=>Object.fromEntries(MARFA.slice(0,n).map(([L],i)=>[cheie(L,i),semn]));
   pune(`checks/${ds(f0)}/events/e1`,{items:bif(MARFA.length)});pune(`checks/${ds(f0)}/events/e2`,{items:bif(14)});
-  pune(`privat/sapt-${ds(f0)}`,{checks:{"w:comanda":true,"w:metro":true,"e1:bar":true,"e1:print":true,"e1:wa":true,"e1:fisa":true,"e2:bar":true,"e2:wa":true},txt:{"e1:bar":"Barul negru, 3 m","e2:bar":"Barul alb"},note:[{id:"n1",ev:"e2",t:"Mireasa a cerut și un cocktail cu numele lor, fără alcool.",at:ore(26)}]});
+  pune(`privat/sapt-${ds(f0)}`,{checks:{"w:comanda":true,"w:metro":true,"e1:bar":true,"e1:print":true,"e1:wa":true,"w:cod":"DEMA23","e2:bar":true,"e2:wa":true},txt:{"e1:bar":"Barul negru, 3 m","e2:bar":"Barul alb"},note:[{id:"n1",ev:"e2",t:"Mireasa a cerut și un cocktail cu numele lor, fără alcool.",at:ore(26)}]});
 
   /* ---------- săptămânile trecute ---------- */
   const VECHI=[[1,"Nunta Elena si Tudor",150,"Alex, Radu, Teo","p1","Aniversare Sorin 50",55,"Mara","p2"],[2,"Nunta Bianca si Mihnea",180,"Alex, Mara, Teo","p3","Lansare Atelier Demo",80,"Radu, Ioan","p4"],[4,"Nunta Carla si Dinu",120,"Alex, Mara","p5","Botezul Sofiei",70,"Radu","p6"]],arh=[];

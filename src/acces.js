@@ -44,7 +44,7 @@ let COD=null,sub=null,subA=null,ACC=[],TEL=null,oprit=false,curatat=false;
 function adminStart(){if(sub)return;
   sub=F.fs.collection(`${F.base}/coduri`).onSnapshot(s=>{COD=s.docs.map(d=>({...d.data(),id:d.id}));
     if(!curatat){curatat=true;const acum=new Date();COD.filter(c=>{const p=toD(c.pana);return p&&p<acum}).forEach(c=>F.fs.doc(`${F.base}/coduri/${c.id}`).delete().catch(()=>{}))}   // codurile expirate nu mai trebuie
-    admin()},()=>{COD="err";admin()});
+    admin();document.dispatchEvent(new Event("cp-cod"))},()=>{COD="err";admin()});
   subA=F.fs.collection(`${F.base}/acces`).onSnapshot(s=>{ACC=s.docs.map(d=>d.data());admin()},()=>{});
   F.fs.doc(`${F.base}/privat/echipa`).get().then(d=>{TEL=(d.exists&&d.data().tel)||{};admin()}).catch(()=>{TEL={}});
 }
@@ -73,14 +73,21 @@ async function da(){
   const id=codNou(),p=pana(),TS=window.firebase&&firebase.firestore&&firebase.firestore.Timestamp,vechi=Array.isArray(COD)?COD.map(c=>c.id):[];
   try{await F.fs.doc(`${F.base}/coduri/${id}`).set({pana:TS?TS.fromDate(p):p.toISOString(),at:new Date().toISOString()});
     await Promise.all(vechi.map(v=>F.fs.doc(`${F.base}/coduri/${v}`).delete().catch(()=>{})));   // un singur cod valabil
-    toast(`Codul săptămânii: ${id}`)}
+    toast(`Codul săptămânii: ${id}`);return {id,pana:p}}
   catch(e){toast("Nu am putut face codul. Verifică internetul.")}
 }
+/* mesajul pentru grupul echipei; îl copiază și pasul din dosarul evenimentului, care se bifează singur (face și codul, dacă nu e) */
+async function copiaza(){
+  if(!Array.isArray(COD)){toast("Codul se încarcă. Mai apasă o dată.");return}
+  const c=activ()||await da();if(!c)return;
+  try{await navigator.clipboard.writeText(mesaj(c));toast("Am copiat mesajul cu codul. Lipește-l pe WhatsApp, în grupul echipei.")}catch(er){prompt("Copiază mesajul:",mesaj(c))}
+  if(window.__saptCod)window.__saptCod(c.id)}
+/* pentru dosar: codul activ; {incarc} cât timp încă nu se știe */
+window.__acces={copiaza,stare(){if(!F.isAdmin)return null;adminStart();if(!Array.isArray(COD))return {incarc:true};const c=activ();return c?{id:c.id,pana:zi(toD(c.pana))}:{}}};
 document.addEventListener("click",async e=>{
   if(!F.isAdmin)return;
   if(e.target.closest("[data-acnou]")){da();return}
-  if(e.target.closest("[data-accopy]")){const c=activ();if(!c)return;
-    try{await navigator.clipboard.writeText(mesaj(c));toast("Am copiat mesajul. Lipește-l pe WhatsApp, în grupul echipei.")}catch(er){prompt("Copiază mesajul:",mesaj(c))}return}
+  if(e.target.closest("[data-accopy]")){if(activ())copiaza();return}
   if(e.target.closest("[data-acstop]")){const c=activ();if(!c)return;
     if(!oprit){oprit=true;admin();setTimeout(()=>{if(oprit){oprit=false;admin()}},4000);return}
     oprit=false;await F.fs.doc(`${F.base}/coduri/${c.id}`).delete().catch(()=>toast("Nu am putut opri codul."));toast("Codul e oprit. Barmanii văd doar Disponibilitatea.")}

@@ -26,7 +26,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `calendar.js` | **Calendarul** administratorului: evenimentele din fișă și contractele fără fișă, într-o singură listă pe date |
 | `stil.css` | Toate stilurile aplicației (include `stoc.css`) |
 | `boot.js` | Conectarea la Firebase, autentificarea, salvarea și arhiva săptămânilor |
-| `sapt.js` | **Pașii** evenimentelor, bifele din Marfă, lista Metro, lista „De făcut” (`privat/sarcini`) și chatul, ultimele două sub Calendar. Fiecare bifă se scrie unde stă informația: avans/diferență/mulțumire în contract, transportul în fișă (`__ev.setMeta`), marfa din bifele de la Încărcare, returul din Retur. Doar barul, printul, WhatsApp, fișa trimisă și marfa săptămânii se țin în `privat/sapt-<fișă>`. Separat: `index.html?sapt#k=…` |
+| `sapt.js` | **Pașii** evenimentelor, bifele din Marfă, lista Metro, lista „De făcut” (`privat/sarcini`) și chatul, ultimele două sub Calendar. Fiecare bifă se scrie unde stă informația: avans/diferență/mulțumire în contract, transportul în fișă (`__ev.setMeta`), marfa din bifele de la Încărcare, returul din Retur. Codul de acces trimis (`w:cod` = codul, unul pe săptămână) e bifat la toate evenimentele și se redeschide dacă faci alt cod. Doar barul, printul, WhatsApp, codul trimis și marfa săptămânii se țin în `privat/sapt-<fișă>`. Separat: `index.html?sapt#k=…` |
 | `stoc.js`, `stoc.css` | **Stoc și comandă** (singurul ecran): evenimentele bifate din fișă dau necesarul, Paul numără depozitul („Am”, salvat în `privat/numarare`, cu „Tot depozitul” și „Numărătoare de la zero”), diferența devine comanda la furnizor (Excel/WhatsApp doar alcool, apă, sucuri). Stocul ținut din facturi/ieșiri (codul vechi `totals`, `viewList`) nu mai e folosit în interfață și nu se mai scrie automat. |
 | `cons.js` | Consumația și Excelul de consum pe eveniment |
 | `evnou.js` | „Eveniment nou”, editarea fișei, săptămâni anterioare |
@@ -34,7 +34,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `oferte.js` | Ofertele și meniurile |
 | `raport.js` | Raportul lunar și plata barmanilor |
 | `disp.js` | Echipa: disponibilitatea barmanilor și confirmarea evenimentelor |
-| `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Restul → Echipa |
+| `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Restul → Echipa; îl face și copiază mesajul și din dosarul evenimentului, la Pregătire |
 | `qr.js` | QR-ul de la bar, cererile de ofertă, pagina publică `bar.html` |
 | `cereri.js` | **Ce a cerut clientul**: preferințele și detaliile din portal, afișate în fișa evenimentului (Paul le ia din contract, barmanii din `config/cereri`, fără preț și fără discuții) |
 | `meniu-pers.js` | **Meniul personalizat** al evenimentului (în Fișa): deschide Claude, pe abonamentul lui Paul, cu cererea gata scrisă; poza cu tema se copiază (calculator) sau pleacă prin „Trimite către” (telefon), fiindcă linkul duce doar text; meniul gata (PDF/poze) se pune înapoi în fișă: paginile în `config/meniu-<cod>`, originalul în Drive |

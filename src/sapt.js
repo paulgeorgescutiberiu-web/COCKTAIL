@@ -24,7 +24,7 @@ const WEEK=[
 const cuCt=c=>!c||!c.doarMeniu;
 /* etapele dosarului, în ordinea în care trece un client prin ele */
 const ETAPE=["Cerere și ofertă","Contract și avans","Pregătire","Ziua evenimentului","Închidere"];
-const ET={contract:2,avans:2,meniu:3,echipa:3,bar:3,transport:3,print:3,wa:3,fisa:3,marfa:4,retur:5,consum:5,rest:5,thx:5};
+const ET={contract:2,avans:2,meniu:3,echipa:3,bar:3,transport:3,print:3,wa:3,cod:3,marfa:4,retur:5,consum:5,rest:5,thx:5};
 const EV=[
   {g:"Înainte",k:"contract",t:"Contract semnat",only:cuCt},
   {g:"Înainte",k:"avans",t:"Avans încasat",only:c=>!!c&&!c.doarMeniu},
@@ -34,7 +34,7 @@ const EV=[
   {g:"Înainte",k:"transport",t:"Transport",in:"mașina, cine conduce, ora plecării"},
   {g:"Înainte",k:"print",t:"Meniuri și QR printate"},
   {g:"Înainte",k:"wa",t:"Grup WhatsApp creat"},
-  {g:"Înainte",k:"fisa",t:"Fișa trimisă barmanilor"},
+  {g:"Înainte",k:"cod",t:"Codul de acces trimis barmanilor"},
   {g:"Înainte",k:"marfa",t:"Marfa încărcată"},
   {g:"După",k:"retur",t:"Returul numărat"},
   {g:"După",k:"consum",t:"Consumația trimisă clientului",only:c=>c&&(c.c5===true||/consum/i.test(c.pachetTip||""))},
@@ -74,11 +74,16 @@ function stat(k,e,c){
   if(k==="marfa"){const m=E?E.marfa(e.id):{n:0,ok:0};return {ok:m.n>0&&m.ok===m.n,why:m.n?`${m.ok} din ${m.n} articole bifate`:"fișa nu are cantități",act:["incarcare","Încărcare"]}}
   if(k==="retur"){const m=E?E.retur(e.id):{n:0,ok:0},t=m.n>0&&m.ok===m.n;
     return {ok:t||(m.ok>0&&done(id)),tick:m.ok>0&&!t,why:m.n?`notat la ${m.ok} din ${m.n} articole`:"",act:["retur","Retur"]}}
+  /* codul e unul pe săptămână: trimis o dată, e bifat la toate evenimentele. w:cod = codul trimis; dacă faci altul, pasul se redeschide */
+  if(k==="cod"){const A=window.__acces&&window.__acces.stare()||{},v=ST.checks["w:cod"],trecut=iso(e.date||(D.title&&D.title.date))<iso(new Date());
+    const ok=!!v&&(!!A.incarc||trecut||v===A.id);
+    return {ok,tick:ok||!!A.id,why:A.id?`${A.id} · merge până ${A.pana}`:A.incarc||trecut?"":"codul săptămânii nu e făcut încă",act:trecut?null:["cod",A.id?"Copiază mesajul":"Fă codul și copiază mesajul"]}}
   if(k==="thx"){if(!c)return man("");return {ok:!!(c.thanksAt||c.thanksSkip),tick:true,why:"",sursa:"contract"}}
   return man("");
 }
 /* bifa se scrie acolo unde stă informația */
 function scrie(k,e,on){const c=matchC(e),id=e.id+":"+k;
+  if(k==="cod"){const A=window.__acces&&window.__acces.stare()||{};ST.checks={...ST.checks,"w:cod":on?A.id||false:false};save();return}
   if(c&&(k==="avans"||k==="rest"||k==="thx")){
     const v=k==="avans"?{avansPlatit:on}:k==="rest"?{restPlatit:on}:on?{thanksAt:new Date().toISOString()}:{thanksAt:null,thanksSkip:false};
     F.fs.doc(`${F.base}/contracte/${c.id}`).set(v,{merge:true}).catch(()=>window.toast&&toast("Nu s-a salvat în contract. Verifică internetul."));return}
@@ -214,6 +219,7 @@ document.addEventListener("click",async e=>{const H=inH(e);if(!H)return;
   const ac=e.target.closest("[data-sact]");if(ac){e.preventDefault();e.stopPropagation();const w=ac.dataset.sact,ev=D&&D.events.find(y=>y.id===ac.dataset.e);if(!ev)return;
     if(w==="transport"){ac.disabled=true;punTransport(ev,ST.txt[ev.id+":transport"]||"")}
     else if(w==="contract"){const c0=matchC(ev);if(c0&&window.__ctShow){window.__ctShow(c0.id);if(window.__inapoi)window.__inapoi(ev.id,ev.name)}}
+    else if(w==="cod"){if(window.__acces)window.__acces.copiaza()}
     else if(w==="fisa")window.__ev.modifica(ev.id);
     else if(w==="fisav")window.__ev.go(ev.id,"fisa");
     else window.__ev.go(ev.id,w);
@@ -223,6 +229,9 @@ document.addEventListener("click",async e=>{const H=inH(e);if(!H)return;
   const b=e.target.closest("[data-sa]");if(b&&b.dataset.sa==="metro"){try{await navigator.clipboard.writeText(metroText());toast("Lista pentru Metro e copiată.")}catch(x){toast("Nu am putut copia.")}}});
 /* comanda trimisă din Stoc bifează singură pasul săptămânii */
 window.__saptMark=k=>{if(!ds)load();if(!ds)return;ST.checks={...ST.checks,["w:"+k]:true};save();render();document.dispatchEvent(new Event("cp-marfa"))};
+
+window.__saptCod=id=>{if(!ds)load();if(!ds)return;ST.checks={...ST.checks,"w:cod":id};save();render();document.dispatchEvent(new Event("cp-marfa"))};
+document.addEventListener("cp-cod",()=>{render();document.dispatchEvent(new Event("cp-marfa"))});
 
 /* ---------- Chat: îi spui ce ai făcut, ce mai e de făcut, ce a intervenit; ea bifează și notează ----------
    Gemini (serviciul AI al aplicației, ca la facturi), cu funcții doar pentru Săptămâna. Conversația stă în privat/sapt-<fișa>. */
@@ -245,7 +254,7 @@ function stare(){
 }
 function lockedWhy(id){
   const x=/^[wts]:/.test(id)?null:evKey(id);if(!x)return null;const a=stat(x.k,x.e,matchC(x.e));
-  return a.tick?null:{ok:a.ok,why:(a.why?a.why+"; ":"")+({contract:"se bifează singur când contractul e încărcat semnat",echipa:"se bifează singur din echipa trecută în fișă",meniu:"se bifează singur din meniul ales",transport:"se scrie cu completeaza",marfa:"se bifează singur din lista de la dosarul evenimentului → Încărcare",retur:"se bifează singur din returul notat la dosarul evenimentului → Retur"}[x.k]||"se bifează singur din aplicație")};
+  return a.tick?null:{ok:a.ok,why:(a.why?a.why+"; ":"")+({contract:"se bifează singur când contractul e încărcat semnat",echipa:"se bifează singur din echipa trecută în fișă",meniu:"se bifează singur din meniul ales",transport:"se scrie cu completeaza",marfa:"se bifează singur din lista de la dosarul evenimentului → Încărcare",cod:"codul săptămânii nu e făcut; se face din Pregătire sau din Restul → Echipa",retur:"se bifează singur din returul notat la dosarul evenimentului → Retur"}[x.k]||"se bifează singur din aplicație")};
 }
 const okId=id=>/^s:/.test(id)?SR.items.some(x=>"s:"+x.id===id):/^t:/.test(id)?(ST.todo||[]).some(x=>"t:"+x.id===id):/^w:/.test(id)?WEEK.some(s=>"w:"+s.k===id):(()=>{const m=/^(.+):([a-z]+)$/.exec(id);return !!(m&&evById(m[1])&&EV.some(s=>s.k===m[2]))})();
 const TOOLS={
