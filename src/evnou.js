@@ -42,7 +42,8 @@ function enStart(pre){
   {const cr=pre.col!=null&&EVD?enCtRow(EVD.aoa):-1;EN.ct=cr>0&&!blank(EVD.aoa[cr][pre.col])?String(EVD.aoa[cr][pre.col]).trim():(pre.ct||"");
     if(!EN.ct&&pre.col!=null&&D&&window.__qr&&window.__qr.match){const ev=D.events.find(x=>x.col===pre.col),g=ev&&window.__qr.match(ev,D);if(g)EN.ct=g.id}}
   if(pre.col!=null&&EVD){const mr=enMenuRow(EVD.aoa);EN.menu=mr>0&&!blank(EVD.aoa[mr][pre.col])?enMenuIdsFrom(EVD.aoa[mr][pre.col]):enMenuAll()}
-  if(EN.col==null)EN.target=(D&&EVD)?"append":"new";
+  /* fișă de săptămâna trecută (sau cu evenimente doar din urmă): evenimentul nou începe o săptămână nouă, nu se lipește de cea veche */
+  if(EN.col==null)EN.target=!(D&&EVD)||fisaVeche()?"new":"append";
   route="nou";render();const v=$("#evView");if(v)v.scrollIntoView({block:"start"});
   if(pre.auto&&EN.pers&&D)enAuto();
 }
@@ -56,7 +57,7 @@ function enGrab(){
   const V=$("#evView");if(!V||!EN)return;
   V.querySelectorAll("[data-en]").forEach(i=>EN[i.dataset.en]=i.value.trim());
   V.querySelectorAll("[data-eq]").forEach(i=>{const v=i.value.trim();if(v)EN.vals[i.dataset.eq]=v;else delete EN.vals[i.dataset.eq]});
-  const t=V.querySelector("input[name=enT]:checked");if(t){if(t.value!==EN.target)EN.okNew=false;EN.target=t.value}
+  const t=V.querySelector("input[name=enT]:checked");if(t){if(t.value!==EN.target){EN.okNew=false;EN.tAles=true}EN.target=t.value}
 }
 function viewNou(){
   const e=EN,ttl=D?D.title.big:"",edit=e.col!=null;
@@ -163,6 +164,7 @@ async function enSave(btn){
   enGrab();const e=EN;
   if(!e.nume){e.msg="Scrie locația sau numele evenimentului.";render();return}
   if(!e.data){e.msg="Alege data evenimentului.";render();return}
+  if(e.col==null&&e.target==="append"&&!e.tAles&&enGuessTarget(e.data)==="new"){e.target="new";e.okNew=false}   // data e în altă săptămână decât fișa
   let next;try{next=enBuild();parseAOA(next.aoa,next.fileName)}catch(err){e.msg="Nu am putut construi fișa: "+(err.message||"");render();return}
   if(e.col==null&&e.target==="new"&&D&&EVD&&!e.okNew){e.okNew=true;e.msg=`Atenție: vei înlocui săptămâna încărcată acum (${D.events.map(x=>x.name).join(", ")}) cu o săptămână nouă. Ea rămâne salvată în „Săptămâni anterioare”. Apasă încă o dată „Salvează evenimentul” ca să confirmi.`;render();return}
   btn.disabled=true;btn.textContent="Se salvează…";
@@ -658,3 +660,28 @@ document.addEventListener("click",ev=>{
   if(b.dataset.spl==="go")enSplitGo(b);
 });
 window.__enSplitAOA=enSplitAOA;
+
+/* ---------- „Începe săptămâna curat” ----------
+   Când fișa are și evenimente de săptămâna trecută (ex. ai adăugat un eveniment nou peste fișa veche), le scoate:
+   fișa veche, întreagă, se mută în „Săptămâni anterioare” (cu bife și retur), iar fișa nouă păstrează doar evenimentele
+   de luni încoace. Bifele evenimentelor păstrate nu se mută (fișa are alt nume). */
+let CURAT=false;
+async function evCurata(btn){
+  if(!D||!EVD||!EVD.aoa)return;
+  const keep=D.events.filter(e=>!evOld(e)),old=D.events.filter(evOld);
+  if(!keep.length||!old.length)return;
+  if(!CURAT){CURAT=true;btn.textContent=`Sigur? Mut ${old.length===1?"evenimentul trecut":old.length+" evenimente trecute"} în „Săptămâni anterioare”`;setTimeout(()=>{CURAT=false;if(document.contains(btn))btn.textContent="Începe săptămâna curat"},6000);return}
+  CURAT=false;
+  const A=EVD.aoa.map(r=>(r||[]).slice()),cols=[0,...keep.map(e=>e.col)];
+  const aoa=A.map(r=>cols.map(c=>r[c]??null)).filter((r,i)=>i===0||!blank(r[0])||r.slice(1).some(v=>!blank(v)));
+  const ref=keep.map(e=>e.date).filter(Boolean).sort((a,b)=>a-b)[0]||new Date();
+  let fileName=`${ref.getDate()}_${MONTHS[ref.getMonth()]}_${ref.getFullYear()}.app`;if(fileName===EVD.fileName)fileName=fileName.replace(/\.app$/,"-nou.app");
+  const next={fileName,aoa};
+  try{parseAOA(next.aoa,next.fileName)}catch(err){toast("Nu am putut face fișa nouă: "+(err.message||""));return}
+  btn.disabled=true;btn.textContent="Se salvează…";
+  const a=await artReady;
+  const done=()=>{EVD=next;loadData();SHOW_OLD=false;route="ziua";store.set("evroute",route);render();toast("Gata: săptămâna e curată. Cea veche e în „Săptămâni anterioare”.")};
+  if(!a||readOnly){store.set("events",next);done();return}
+  try{await a.publish(buildHTML(R,next));done();if(window.__stocRefresh)window.__stocRefresh()}
+  catch(err){toast("Salvarea nu a reușit. Verifică internetul și încearcă din nou.");if(document.contains(btn)){btn.disabled=false;btn.textContent="Începe săptămâna curat"}}
+}

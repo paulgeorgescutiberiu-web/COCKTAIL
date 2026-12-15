@@ -667,7 +667,7 @@ function viewZiua(){
   const vechi=SHOW_OLD?[]:D.events.filter(evOld);
   const s=[...D.events].filter(e=>!vechi.includes(e)).sort((a,b)=>{const x=(dKey(a.date)||"9999")+(a.time||"99"),y=(dKey(b.date)||"9999")+(b.time||"99");return x<y?-1:x>y?1:0});
   const multi=D.days.length>1;let h=pend,lastDay=null;
-  if(vechi.length)h+=`<p class="ev-file">${vechi.length} ${vechi.length===1?"eveniment de săptămâna trecută e ascuns":"evenimente de săptămâna trecută sunt ascunse"} · <button class="ev-link" type="button" data-gol="old">arată-le</button></p>`;
+  if(vechi.length)h+=`<div class="ev-alert ev-curat"><b>${vechi.length} ${vechi.length===1?"eveniment de săptămâna trecută e încă în fișă":"evenimente de săptămâna trecută sunt încă în fișă"}</b> (ascunse aici, dar intră în totaluri și în zile). <span class="edit-only"><button class="btn primary" type="button" data-gol="curat">Începe săptămâna curat</button> </span><button class="ev-link" type="button" data-gol="old">arată-le</button></div>`;
   if(SHOW_OLD&&D.events.some(evOld))h+=`<p class="ev-file">Vezi și evenimentele trecute · <button class="ev-link" type="button" data-gol="ascunde">ascunde-le</button></p>`;
   if(!multi)h+=`<div class="ev-timeline">`;
   s.forEach(e=>{
@@ -747,7 +747,7 @@ function render(){
 $("#evTabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-r]");if(b)go(b.dataset.r)});
 $("#evView").addEventListener("click",ev=>{const b=ev.target.closest("[data-gol]");if(!b)return;const a=b.dataset.gol;
   if(a==="old"){SHOW_OLD=true;route="ziua";render()}else if(a==="ascunde"){SHOW_OLD=false;route="ziua";render()}
-  else if(a==="arh")arhOpen();else if(a==="nou"&&window.__evNew)window.__evNew({});else if(a==="cal"&&window.__ciOpen)window.__ciOpen(false)});
+  else if(a==="curat")evCurata(b);else if(a==="arh")arhOpen();else if(a==="nou"&&window.__evNew)window.__evNew({});else if(a==="cal"&&window.__ciOpen)window.__ciOpen(false)});
 $("#evView").addEventListener("click",ev=>{
   if(NC&&route==="nec"&&ev.target.closest("[data-nca],[data-nco]")){ncClick(ev.target);return}
   if(ciClick(ev.target))return;
