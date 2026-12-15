@@ -58,7 +58,7 @@ function mpLista(e,sp){const by=Object.fromEntries((sp.cocktailuri||[]).map(c=>[
 function mpPagini(e,sp,img,qr){
   const c0=sp.culori||{},bg=mpHex(c0.fundal,"#FFFEF1"),C={bg,text:mpCiteste(mpHex(c0.text,"#2F5242"),bg,4.5),acc:mpCiteste(mpHex(c0.accent,"#C2862D"),bg,3),banda:mpHex(c0.banda,"#1A1A18"),sig:mpHex(c0.signature,"#C2862D"),zero:mpHex(c0.zero,"#467460")};
   const ft=MP_FONT[sp.font]&&sp.font!=="text"?sp.font:"anton",cap=t=>ft==="anton"?String(t||"").toLocaleUpperCase("ro-RO"):String(t||""),lh=ft==="anton"?1.2:1.12;
-  const pag=h=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="VB"><rect x="-3" y="-3" width="216" height="154" fill="${bg}"/>${h}</svg>`;
+  const pag=h=>`<svg xmlns="http://www.w3.org/2000/svg" text-rendering="geometricPrecision" viewBox="VB"><rect x="-3" y="-3" width="216" height="154" fill="${bg}"/>${h}</svg>`;
   const logo=(x,y,w,c)=>{const l=(window.__qr&&window.__qr.logo||"").replace(/<defs>[\s\S]*?<\/defs>/,"").replace(/class="cls-1"/g,`fill="${c}" fill-rule="evenodd"`).replace(/class="cls-2"/g,`fill="${c}"`).replace(/^<svg[^>]*>|<\/svg>$/g,"").replace(/ (id|data-name)="[^"]*"/g,"");return `<g transform="translate(${x} ${y}) scale(${w/1200})">${l}</g>`};
   /* pagina 1, dreapta: coperta */
   let h=`<rect x="-3" y="125" width="216" height="26" fill="${C.banda}"/>`;const cx=157.5;let y=11;
@@ -82,7 +82,7 @@ function mpPagini(e,sp,img,qr){
   h=mpCurat(sp.ornament_svg,-1,-1,30,30);
   const bloc=(I,x,y0,y1,w)=>{if(!I.length)return "";let k=1,M;for(;;){M=I.map(it=>({n:mpRupe(it.n.toLocaleUpperCase("ro-RO"),"anton",6.1*k,w),i:mpRupe(it.i,"text",4.1*k,w)}));const H=M.reduce((s,m)=>s+m.n.length*6.6*k+m.i.length*4.6*k+2*k,0);if(H<=y1-y0||k<=.5){y0+=Math.max(0,(y1-y0-H)/2);break}k-=.03}
     let o="",yy=y0;M.forEach(m=>{m.n.forEach(l=>{yy+=6.6*k;o+=mpT(l,x,yy,6.1*k,"anton",C.acc,"end")});m.i.forEach(l=>{yy+=4.6*k;o+=mpT(l,x,yy,4.1*k,"text",C.text,"end")});yy+=2*k});return o};
-  const fila=(x,y0,y1,w,c,t)=>{const s=Math.min(8.2,(y1-y0-6)/Math.max(1,mpW(t,"anton",1)));return `<rect x="${x}" y="${y0}" width="${w}" height="${y1-y0}" fill="${c}"/><g transform="translate(${x+(w>16?w-3:w)/2+s*.36} ${(Math.max(0,y0)+Math.min(148,y1))/2}) rotate(-90)">${mpT(t,0,0,s,"anton",mpPe(c),"middle")}</g>`};
+  const fila=(x,y0,y1,w,c,t)=>{const s=Math.min(8.2,(Math.min(148,y1)-Math.max(0,y0)-9)/Math.max(1,mpW(t,"anton",1)));return `<rect x="${x}" y="${y0}" width="${w}" height="${y1-y0}" fill="${c}"/><g transform="translate(${x+(w>16?w-3:w)/2+s*.36} ${(Math.max(0,y0)+Math.min(148,y1))/2}) rotate(-90)">${mpT(t,0,0,s,"anton",mpPe(c),"middle")}</g>`};
   const nota=sp.nota||"Alte opțiuni și shot-uri? Vă așteptăm la bar!";
   let fs=["CLASSICS",C.banda];if(!cls.length){cls=sig;sig=[];fs=["SIGNATURE",C.sig]}
   h+=fila(90,-3,151,13,fs[1],fs[0])+bloc(cls,86,5,134,cls.length>8?68:74);
