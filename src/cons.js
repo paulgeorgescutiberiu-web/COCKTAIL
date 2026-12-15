@@ -63,8 +63,8 @@ function cxArticles(){
 function eventConsumption(e){
   const out=[];
   D.items.forEach(it=>{const x=e.values[it.key];if(!x||typeof x.v!=="number"||!(x.v>0))return;
-    const rv=QTY_CATS.includes(it.cat)?retVal(e.id,it.key):null;
-    out.push({k:cxKey(it.excelLabel),label:it.label,cat:it.cat,note:x.note||"",sent:x.v,ret:rv,cons:Math.max(0,rv==null?x.v:x.v-rv)})});
+    const rv=QTY_CATS.includes(it.cat)?retVal(e.id,it.key):null,sent=x.v+retPlus(e.id,it.key);
+    out.push({k:cxKey(it.excelLabel),label:it.label,cat:it.cat,note:x.note||"",sent,ret:rv,cons:Math.max(0,rv==null?sent:sent-rv)})});
   /* luat în plus (fără cantitate în fișă): consum = luat minus întors */
   const X=typeof retExtra==="function"?retExtra(e.id):{};
   D.items.forEach(it=>{const xe=X[it.key];if(!xe||typeof xe.luat!=="number"||!(xe.luat>0))return;const x=e.values[it.key];if(x&&typeof x.v==="number"&&x.v>0)return;
@@ -192,12 +192,14 @@ function grabPrices(){
 function retIssues(e){const all=retStats(e).all,over=[],miss=[];
   all.forEach(p=>{const rv=retVal(e.id,p.it.key);if(rv==null)miss.push(p.it.label);else if(rv>p.x.v)over.push({l:p.it.label,s:p.x.v,r:rv})});
   const X=typeof retExtra==="function"?retExtra(e.id):{};Object.entries(X).forEach(([k,v])=>{if(v&&typeof v.luat==="number"&&typeof v.retur==="number"&&v.retur>v.luat){const it=D.items.find(i=>i.key===k);over.push({l:(it?it.label:k)+" (luat în plus)",s:v.luat,r:v.retur})}});
-  return {over,miss,any:all.length>miss.length,n:all.length}}
-function retIssuesHTML(e,withDl){const I=retIssues(e);if(!I.over.length&&!(I.any&&I.miss.length)&&I.any)return "";
+  const pierd=all.map(p=>({l:p.it.label,x:retLoss(e.id,p.it.key)})).filter(p=>p.x);
+  return {over,miss,pierd,any:all.length>miss.length,n:all.length}}
+function retIssuesHTML(e,withDl){const I=retIssues(e);if(!I.over.length&&!(I.any&&I.miss.length)&&I.any&&!(cxAdmin()&&I.pierd.length))return "";
   let h=`<div class="ev-alert cx-warn"><b>${esc(e.name)}: verifică returul înainte de consum</b><ul>`;
   if(!I.any)h+=`<li>Returul nu e notat deloc. Consumul ar ieși egal cu tot ce s-a trimis.</li>`;
   I.over.forEach(o=>h+=`<li><b>${esc(o.l)}</b>: retur ${num(o.r)}, dar s-au trimis doar ${num(o.s)}. Consumul iese 0.</li>`);
   if(I.any&&I.miss.length)h+=`<li>Fără retur la ${I.miss.length} ${I.miss.length===1?"articol":"articole"}: ${I.miss.map(esc).join(", ")}. Le socotesc consumate în întregime.</li>`;
+  if(cxAdmin()&&I.pierd.length)h+=`<li>Pierderi notate: ${I.pierd.map(p=>`${esc(p.l)} ${num(p.x.n)} (${esc(String(p.x.t).toLowerCase())})`).join(", ")}. Sunt socotite în consum. Dacă nu le plătește clientul, scade-le tu din Excel.</li>`;
   h+=`</ul><div class="cx-btns"><button class="btn primary" data-rr="${e.id}">Corectează returul</button>${withDl?`<button class="btn" data-cxforce="${e.id}">Descarcă oricum</button>`:""}</div></div>`;
   return h}
 function cxClick(t){

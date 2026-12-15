@@ -601,3 +601,10 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .mp-tema{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.mp-tema img{display:block;height:130px;width:auto;max-width:100%;object-fit:contain;border:1px solid var(--line);border-radius:6px}
 .mp-up{display:inline-flex;align-items:center;cursor:pointer;margin:4px 0 10px}.mp-b .mp-up{margin:0}
 .mp-mare{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.85);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 12px 12px}.mp-mare img{display:block;margin:12px auto 0;width:max(100%,900px);max-width:none;touch-action:pan-x pan-y pinch-zoom}.mp-mare .btn{position:sticky;left:0;top:0}
+
+/* ---------- Retur: butoanele rapide ---------- */
+.rt-q{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.rt-q button{font:inherit;font-size:.82rem;font-weight:600;flex:1;min-height:40px;padding:4px 11px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
+.rt-f{margin:0 0 10px}.rt-rest{width:100%;margin-top:8px;min-height:44px}
+.ev-ret.ev-xp{grid-template-columns:1fr 84px 40px;grid-template-areas:"l x y"}
+.rt-q button{white-space:nowrap;padding:4px 6px}.rt-q .plin{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+/*@include incarcare.css*/
