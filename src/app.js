@@ -484,7 +484,7 @@ function subscribe(){
     syOverlayChecks(next);shared=next;sharedDocs=docs;rerender();resolveNames();
   },err=>{unsub=null;DB=null;toast("Bifele comune nu sunt disponibile acum. Se salvează doar pe acest dispozitiv.");rerender()});
 }
-function rerender(){if((!D&&!evAdm())||(EN&&route==="nou"))return;const a=document.activeElement;if(a&&a.matches&&a.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin, #evView .sp-in")){pendingRender=true;return}pendingRender=false;const y=window.scrollY;render();window.scrollTo(0,y)}
+function rerender(){if((!D&&!evAdm())||(EN&&route==="nou"))return;const a=document.activeElement;if(a&&a.matches&&a.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin, #evView .sp-in, #evView .mp-in")){pendingRender=true;return}pendingRender=false;const y=window.scrollY;render();window.scrollTo(0,y)}
 function whoText(x){
   if(!x)return"";
   const t=x.at?new Date(x.at):null;
@@ -733,7 +733,7 @@ function viewEvent(e){
     ${menuRecs.length?`<div class="ev-note ev-menu"><div class="k">Meniul serii · ${menuRecs.length} cocktailuri</div><p>${menuRecs.map(x=>x.r?`<button class="ev-rec" data-rec="${esc(x.r.id)}">${esc(x.r.name)}</button>`:`<span class="ev-chip">${esc(x.m)}</span>`).join(" ")}</p></div>`:""}
     ${window.__cer?window.__cer.html(e):""}
     ${mentH}</section>`;
-  if(mode==="fisa")return h+enEditBtn(e)+pagerHTML(prev,next)+"</div>";
+  if(mode==="fisa")return h+enEditBtn(e)+mpHTML(e)+pagerHTML(prev,next)+"</div>";
   if(mode==="pasi")return h+`<div id="evPasi" class="sp-host">${window.__pasi?window.__pasi.html(e):""}</div>`+pagerHTML(prev,next)+"</div>";
   if(mode==="retur"){h+=viewRetur(e)+(cxAdmin()?`<p style="margin:18px 0 0"><button class="btn primary" data-cx="${e.id}">Descarcă Excel consumație</button></p>`:"")+pagerHTML(prev,next)+"</div>";return h}
   h+=`<div class="ev-progress"><div class="ev-pbar"><i style="width:${ls.n?ls.ok/ls.n*100:0}%"></i></div><span class="ev-ptext">${ls.ok} din ${ls.n} bifate</span>${DB&&canWrite===false?"":ls.n&&ls.ok===ls.n?`<button class="ev-link" id="evReset">Debifează tot</button>`:`${evAdm()&&ls.n?`<button class="ev-link" id="evAll">Bifează tot</button>`:""}${ls.ok?`<button class="ev-link" id="evReset">Debifează tot</button>`:""}`}</div>
@@ -763,7 +763,7 @@ function viewTotal(){
     h+=`</div>`;
   });
   return h;
-}/*@include cons.js*//*@include evnou.js*//*@include cereri.js*//*@include calendar.js*/
+}/*@include cons.js*//*@include evnou.js*//*@include cereri.js*//*@include calendar.js*//*@include meniu-pers.js*/
 function render(){renderEv();document.dispatchEvent(new Event("cp-route"))}
 function renderEv(){
   const v=$("#evView");$(".ev-top").hidden=evAdm()&&route!=="ziua"&&!!D;heading();if(window.__disp)setTimeout(window.__disp.banner);
@@ -810,7 +810,7 @@ $("#evView").addEventListener("input",ev=>{
 });
 $("#evView").addEventListener("focusout",ev=>{
   if(!pendingRender)return;
-  const nx=ev.relatedTarget;if(nx&&nx.matches&&nx.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin, #evView .sp-in"))return;
+  const nx=ev.relatedTarget;if(nx&&nx.matches&&nx.matches("#evView .ev-rin, #evView .ev-rnote, #evView .ev-xin, #evView .sp-in, #evView .mp-in"))return;
   setTimeout(()=>{if(pendingRender)rerender()},0);
 });
 $("#evView").addEventListener("change",ev=>{

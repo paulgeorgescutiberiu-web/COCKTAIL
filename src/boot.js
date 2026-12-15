@@ -190,6 +190,7 @@ if(foot){
       ["Evenimente din calendarul Google în fișă, săptămâni anterioare","Calendar, butoanele de sus"],
       ["Codul săptămânii pentru barmani, cine poate lucra","Restul → Echipa"],
       ["Meniul serii pentru un eveniment (îl văd barmanii și apare pe QR)","Calendar → evenimentul → Fișa → Modifică fișa → Meniul serii"],
+      ["Meniul tipărit personalizat pe tema evenimentului (cu Claude)","Calendar → evenimentul → Fișa → Meniul personalizat"],
       ["Un eveniment cu mai multe baruri","Calendar → evenimentul → Fișa → Împarte în baruri"],
       ["Copiezi marfa de la un eveniment la altul","Calendar → evenimentul → Fișa → Copiază fișa la…"],
       ["QR-ul unui bar și toate QR-urile","Calendar → evenimentul → Fișa → QR pentru bar; PDF cu toate: Calendar → Alte acțiuni"],

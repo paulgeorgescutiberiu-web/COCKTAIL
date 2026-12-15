@@ -152,3 +152,34 @@ exports.backupSaptamanal = onSchedule({
   retryCount: 1,
   ...(EMAIL ? { secrets: [GMAIL_USER, GMAIL_APP_PASSWORD] } : {}),
 }, async () => { await rulareBackup(); });
+
+/* meniuPersonalizat: tema + indicațiile → meniul evenimentului, cu Claude. Logica: functions/meniu.js
+   Doar Paul o poate chema. Rezultatul se scrie în echipe/{T}/config/meniu-{cod}, deci ajunge în aplicație și dacă se închide telefonul.
+   Secret: ANTHROPIC_API_KEY (platform.claude.com → API keys), pus cu Porneste-functiile.command. */
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const MEN = require("./meniu");
+const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
+exports.meniuPersonalizat = onCall({
+  region: "europe-west1", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 540, memory: "512MiB", maxInstances: 2, cors: true,
+}, async req => {
+  const t = req.auth && req.auth.token;
+  if (!t || t.email !== "paul.georgescu.tiberiu@gmail.com" || t.email_verified !== true) throw new HttpsError("permission-denied", "Doar administratorul poate face meniuri.");
+  const c = MEN.cerere(req.data);
+  if (c.err) throw new HttpsError("invalid-argument", c.err);
+  const ref = getFirestore().doc(`${c.base}/config/meniu-${c.cod}`);
+  try {
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    const spec = await MEN.genereaza(new Anthropic({ apiKey: ANTHROPIC_API_KEY.value(), maxRetries: 2 }), c);
+    const vechi = (await ref.get()).data() || {};
+    const vers = [...(vechi.json ? [{ json: vechi.json, at: vechi.at || "" }] : []), ...(vechi.vers || [])].slice(0, 4);
+    const json = JSON.stringify(spec);
+    if (json.length > 150000) throw new Error("Meniul a ieșit prea mare. Încearcă din nou, cu un desen mai simplu.");
+    await ref.set({ json, vers, at: new Date().toISOString(), stare: "gata", err: "", cere: c.cere }, { merge: true });
+    return { ok: true };
+  } catch (e) {
+    logger.warn("meniuPersonalizat", e && e.status, String(e && e.message).slice(0, 300));
+    const err = MEN.eroare(e);
+    await ref.set({ stare: "eroare", err, cere: c.cere }, { merge: true }).catch(() => {});
+    return { ok: false, err };
+  }
+});

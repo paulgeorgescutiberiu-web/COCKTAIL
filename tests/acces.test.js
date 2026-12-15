@@ -57,9 +57,11 @@ test("barmanul fără cod vede doar Disponibilitatea și nu primește fișa", as
   await page.waitForFunction(() => window.__WRITES.some(w => /\/disp\/uid-ana$/.test(w.path)));
   // scrie codul (cu litere mici și spațiu): îl ia pe telefonul lui și se leagă
   await page.fill("#acIn", "abc 234");
-  await page.click("#acF button");
-  await page.waitForFunction(() => window.__WRITES.some(w => /\/acces\/uid-ana$/.test(w.path)));
-  const W = await page.evaluate(() => window.__WRITES);
+  // pagina se reîncarcă la 0,6 s după salvare: scrierile se citesc în aceeași clipă în care apar
+  const [scrieri] = await Promise.all([
+    page.waitForFunction(() => window.__WRITES.some(w => /\/acces\/uid-ana$/.test(w.path)) && JSON.stringify(window.__WRITES)),
+    page.click("#acF button")]);
+  const W = JSON.parse(await scrieri.jsonValue());
   assert.ok(!W.some(w => /\/coduri\//.test(w.path)), "barmanul nu scrie în coduri");
   assert.equal(W.find(w => /\/acces\/uid-ana$/.test(w.path)).data.cod, "ABC234");
   assert.ok(!W.some(w => w.path.startsWith(S.B + "/config")), "barmanul nu scrie în fișă");

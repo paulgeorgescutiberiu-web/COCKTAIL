@@ -154,7 +154,7 @@ function dosar(e){const p=pasi(e),c=p.c,o=DSC[e.id]||{};
   return p.et.map(x=>{const gata=x.nr===1?!!c:x.n>0&&x.ok===x.n,cur=p.cur===x,op=o[x.nr]!=null?o[x.nr]:cur;
     const b=x.nr===1?(c?"Gata":"fără contract"):gata?"Gata":`${x.ok} din ${x.n}`;
     return `<details class="sp-card do-et${gata?" ok":""}${cur?" cur":""}" data-det="${x.nr}" data-e="${esc(e.id)}"${op?" open":""}><summary><b>${x.nr}. ${x.t}</b><span class="do-b">${b}</span></summary>
-      ${x.nr===1?`<p class="ev-file">${c?esc([c.nume,of].filter(Boolean).join(" · ")):"Niciun contract legat de acest eveniment."}</p>`:(x.nr===3&&window.__cer&&c?window.__cer.html(e):"")+x.h}${leg[x.nr]?`<p class="do-l">${leg[x.nr]}</p>`:""}</details>`}).join("")}
+      ${x.nr===1?`<p class="ev-file">${c?esc([c.nume,of].filter(Boolean).join(" · ")):"Niciun contract legat de acest eveniment."}</p>`:(x.nr===3&&window.__cer&&c?window.__cer.html(e):"")+x.h}${leg[x.nr]&&!(x.nr>3&&!gata)?`<p class="do-l">${leg[x.nr]}</p>`:""}</details>`}).join("")}
 const metroHTML=()=>{const L=metroList();return L.length?`<ul class="sp-ml">${L.map(x=>`<li><span>${esc(x.label)}</span><b>${esc([x.q?num(x.q):"",...x.txt].filter(Boolean).join(" + "))}</b></li>`).join("")}</ul><button class="btn" data-sa="metro">Copiază lista</button>`:`<p class="ev-file">În fișele evenimentelor nu sunt fructe, ierburi sau condimente.</p>`};
 const weekRow=k=>{const s=WEEK.find(x=>x.k===k);return s?row("w:"+k,s.t,{h:s.h}):""};
 /* scrie într-un loc din pagină, fără să întrerupă ce se scrie acolo */

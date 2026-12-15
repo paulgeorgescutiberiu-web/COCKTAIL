@@ -34,9 +34,8 @@ echo "2/4 · Cheile (le lipești tu aici; nu se văd pe ecran și nu ajung nică
 if grep -q "const EMAIL = true" functions/index.js; then
   secret GMAIL_USER "Adresa de Gmail de pe care pleacă emailul de luni (și la care vine)."
   secret GMAIL_APP_PASSWORD "Parola de aplicație Gmail (16 litere): myaccount.google.com/apppasswords. Cere verificarea în 2 pași pornită."
-else
-  echo "   Nu e nevoie de nicio cheie: emailurile sunt oprite (backup-ul merge în Firebase Storage și în Drive, din aplicație)."
 fi
+secret ANTHROPIC_API_KEY "Cheia Claude pentru meniurile personalizate: platform.claude.com → API keys → Create key. O lipești aici (nu se vede) și apeși Enter."
 
 echo ""
 echo "3/4 · Pregătesc fișierele…"
