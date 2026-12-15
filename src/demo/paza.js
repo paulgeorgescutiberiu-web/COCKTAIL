@@ -17,7 +17,7 @@
   const open0=window.open;window.open=function(u,...a){if(u&&bun(u))return open0.call(window,u,...a);if(u)zi();return null};
   document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(a&&!bun(a.href)){e.preventDefault();zi();return}
     // butoanele care cer contul Google sau Make
-    if(e.target.closest&&e.target.closest('[data-gs],[data-gp],[data-gconn],[data-calgo],[data-ttg],[data-porsg],[data-bk],[data-paynew]')){e.preventDefault();e.stopImmediatePropagation();zi("Indisponibil în demo: butonul lucrează cu conturile firmei (Google sau Make).")}},true);
+    if(e.target.closest&&e.target.closest('[data-gs],[data-gp],[data-gconn],[data-calgo],[data-ttg],[data-porsg],[data-bk],[data-paynew],[data-gt]')){e.preventDefault();e.stopImmediatePropagation();zi("Indisponibil în demo: butonul lucrează cu conturile firmei (Google sau Make).")}},true);
   let ap=0;document.addEventListener("click",()=>{ap=Date.now()},true);   // doar ce pornește dintr-o apăsare merită mesaj
   document.addEventListener("securitypolicyviolation",()=>{if(Date.now()-ap<3000)zi()});
 })();

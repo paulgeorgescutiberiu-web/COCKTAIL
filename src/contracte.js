@@ -280,7 +280,7 @@ function viewFirma(){
     <div class="st-acts"><button class="btn primary" data-c="sigup">${sig?"Înlocuiește":"Încarcă"} semnătura</button>${sig?`<button class="btn" data-c="sigdel">Șterge semnătura</button>`:""}</div>
     <input type="file" id="ctSig" accept="image/*" hidden></div>
     <h2 class="ev-h2">Google Drive și Calendar</h2><p class="ev-file">Pentru butonul „Drive + calendar”. Contractele se salvează în Drive, în dosarul Evenimente / Evenimente ANUL, iar evenimentul apare în calendarul de mai jos.</p>
-    <div class="st-meta">${row("gClient","Google Client ID (OAuth, aplicație web)")}<label>Calendarul evenimentelor<input data-fi="gCal" value="${esc(x.gCal||"cocktailphilosophy@gmail.com")}"></label></div>
+    <div class="st-meta">${row("gClient","Google Client ID (OAuth, aplicație web)")}<label>Calendarul evenimentelor<input data-fi="gCal" value="${esc(x.gCal||"cocktailphilosophy@gmail.com")}"></label><label>Contul Google pentru taskuri<input data-fi="gTask" value="${esc(x.gTask||"cocktailphilosophy@gmail.com")}"></label></div>
     <h2 class="ev-h2">Instagram și Facebook</h2><p class="ev-file">Pentru butonul „Postează pe Instagram”. E adresa webhook-ului din Make (scenariul „Postare Instagram + Facebook”). Se păstrează doar în zona ta privată.</p>
     <div class="st-meta">${row("socialHook","Adresa webhook Make (https://hook.eu1.make.com/…)")}</div>
     <h2 class="ev-h2">TikTok (clipuri video)</h2><p class="ev-file">Pentru „Postare → Video”. Clipul se urcă în Drive, în „TikTok Cocktail Philosophy / De postat”, apoi aplicația îl trimite la webhook-ul din Make (scenariul „Postare TikTok”), care îl pune în coada din Upload-Post. Cheia Upload-Post stă doar în Make.</p>
@@ -1247,6 +1247,33 @@ async function gf(url,o={}){
   if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(e){}throw {msg:`Google a refuzat operația (${r.status}). ${m}`}}
   return r.status===204?null:r.json();
 }
+/* ---------- Google Tasks: pașii evenimentelor ca taskuri în Google Calendar (le cere sapt.js) ----------
+   Permisiune și token separate de Drive + calendar: dacă taskurile nu merg, restul rămâne neatins.
+   Google ține la un task doar ziua, nu și ora. */
+const GTK={tok:null,exp:0,tc:null,w:null,pend:null};
+const gtLink=()=>`https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=${encodeURIComponent(gCid().split("-")[0])}`;
+function gtTok(cere){
+  if(GTK.tok&&Date.now()<GTK.exp-60000)return Promise.resolve(GTK.tok);
+  if(GTK.pend)return GTK.pend;
+  if(!cere||!gCid())return Promise.reject({msg:cere?"Lipsește Google Client ID (Datele firmei).":"Google nu e conectat."});
+  const go=oa=>new Promise((res,rej)=>{GTK.w={res,rej};
+    if(!GTK.tc)GTK.tc=oa.initTokenClient({client_id:gCid(),scope:"https://www.googleapis.com/auth/tasks",
+      callback:r=>{const w=GTK.w;GTK.w=null;if(!w)return;if(r&&r.access_token){GTK.tok=r.access_token;GTK.exp=Date.now()+(+r.expires_in||3600)*1000;w.res(GTK.tok)}else w.rej({msg:`Google a refuzat conectarea (${r&&r.error||"refuz"}).`})},
+      error_callback:e=>{const w=GTK.w;GTK.w=null;if(w)w.rej({msg:G_ERR[e&&e.type]||G_ERR.unknown})}});
+    GTK.tc.requestAccessToken({prompt:"",login_hint:((firma&&firma.gTask)||"cocktailphilosophy@gmail.com").trim()})});
+  GTK.pend=(G.oa?go(G.oa):loadGIS().then(oa=>{G.oa=oa;return go(oa)},()=>{throw {msg:"Nu s-a încărcat conectarea Google. Verifică internetul."}})).finally(()=>{GTK.pend=null});
+  return GTK.pend}
+async function gtf(p,method,body,cere){
+  const t=await gtTok(cere),r=await fetch("https://tasks.googleapis.com/tasks/v1/lists/@default/tasks"+p,{method,headers:{Authorization:"Bearer "+t,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  if(r.ok)return r.status===204?null:r.json();
+  if(method!=="POST"&&(r.status===404||r.status===410))return null;   // taskul a fost șters din Google
+  let m="";try{m=(await r.json()).error.message||""}catch(e){}
+  if(r.status===401){GTK.tok=null;throw {msg:"Sesiunea Google a expirat. Încearcă din nou."}}
+  if(r.status===403&&/has not been used|disabled/i.test(m))throw {msg:"Google Tasks nu e pornit pentru aplicație.",link:gtLink()};
+  throw {msg:`Google a refuzat (${r.status}). ${m}`}}
+window.__gtask={gata:cere=>gtTok(cere),pune:b=>gtf("","POST",b,true),
+  bifa:(id,on)=>gtf("/"+encodeURIComponent(id),"PATCH",on?{status:"completed"}:{status:"needsAction",completed:null}),
+  sterge:id=>gtf("/"+encodeURIComponent(id),"DELETE")};
 const DQ=q=>gf("https://www.googleapis.com/drive/v3/files?fields=files(id,name)&pageSize=10&q="+encodeURIComponent(q));
 async function folderFor(year){
   const fq=(n,p)=>`name='${n}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(p?` and '${p}' in parents`:" and 'root' in parents");

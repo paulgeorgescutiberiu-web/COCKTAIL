@@ -24,7 +24,7 @@
   const open0=window.open;window.open=function(u,...a){if(u&&bun(u))return open0.call(window,u,...a);if(u)zi();return null};
   document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(a&&!bun(a.href)){e.preventDefault();zi();return}
     // butoanele care cer contul Google sau Make
-    if(e.target.closest&&e.target.closest('[data-gs],[data-gp],[data-gconn],[data-calgo],[data-ttg],[data-porsg],[data-bk],[data-paynew]')){e.preventDefault();e.stopImmediatePropagation();zi("Indisponibil în demo: butonul lucrează cu conturile firmei (Google sau Make).")}},true);
+    if(e.target.closest&&e.target.closest('[data-gs],[data-gp],[data-gconn],[data-calgo],[data-ttg],[data-porsg],[data-bk],[data-paynew],[data-gt]')){e.preventDefault();e.stopImmediatePropagation();zi("Indisponibil în demo: butonul lucrează cu conturile firmei (Google sau Make).")}},true);
   let ap=0;document.addEventListener("click",()=>{ap=Date.now()},true);   // doar ce pornește dintr-o apăsare merită mesaj
   document.addEventListener("securitypolicyviolation",()=>{if(Date.now()-ap<3000)zi()});
 })();
@@ -849,6 +849,8 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .do-et{padding:0 14px}.do-et[open]{padding-bottom:10px}.do-et.cur{border-color:var(--leaf)}
 .do-b{border-radius:999px;padding:2px 10px;font-size:.84rem;font-weight:600;background:var(--sage);color:var(--ink);white-space:nowrap}
 .do-l{margin:10px 0 0}
+.ad-b{margin:10px 0 2px}.ad-f{margin:10px 0 4px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
+.ad-g{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}.ad-g input{width:22px;height:22px;flex:none;accent-color:#2F7253}.ad-f .sr-dl{flex:1 0 100%}.ad-f .ad-x{margin-left:auto}.ad-f .ad-x+.btn{margin-left:0}
 .nav-ina{display:block;min-height:44px;margin:-8px 0 4px;font-weight:600}.nav-ina[hidden]{display:none}
 .cal-l>summary b{white-space:nowrap}#aziSr{margin-top:18px}
 .cal-alte{flex-basis:100%;text-align:right}.cal-alte>summary{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.92rem}.cal-alte>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
@@ -3929,7 +3931,7 @@ function viewFirma(){
     <div class="st-acts"><button class="btn primary" data-c="sigup">${sig?"Înlocuiește":"Încarcă"} semnătura</button>${sig?`<button class="btn" data-c="sigdel">Șterge semnătura</button>`:""}</div>
     <input type="file" id="ctSig" accept="image/*" hidden></div>
     <h2 class="ev-h2">Google Drive și Calendar</h2><p class="ev-file">Pentru butonul „Drive + calendar”. Contractele se salvează în Drive, în dosarul Evenimente / Evenimente ANUL, iar evenimentul apare în calendarul de mai jos.</p>
-    <div class="st-meta">${row("gClient","Google Client ID (OAuth, aplicație web)")}<label>Calendarul evenimentelor<input data-fi="gCal" value="${esc(x.gCal||"demo@exemplu.ro")}"></label></div>
+    <div class="st-meta">${row("gClient","Google Client ID (OAuth, aplicație web)")}<label>Calendarul evenimentelor<input data-fi="gCal" value="${esc(x.gCal||"demo@exemplu.ro")}"></label><label>Contul Google pentru taskuri<input data-fi="gTask" value="${esc(x.gTask||"demo@exemplu.ro")}"></label></div>
     <h2 class="ev-h2">Instagram și Facebook</h2><p class="ev-file">Pentru butonul „Postează pe Instagram”. E adresa webhook-ului din Make (scenariul „Postare Instagram + Facebook”). Se păstrează doar în zona ta privată.</p>
     <div class="st-meta">${row("socialHook","Adresa webhook Make (https://hook.eu1.make.com/…)")}</div>
     <h2 class="ev-h2">TikTok (clipuri video)</h2><p class="ev-file">Pentru „Postare → Video”. Clipul se urcă în Drive, în „TikTok Cocktail Philosophy / De postat”, apoi aplicația îl trimite la webhook-ul din Make (scenariul „Postare TikTok”), care îl pune în coada din Upload-Post. Cheia Upload-Post stă doar în Make.</p>
@@ -4896,6 +4898,33 @@ async function gf(url,o={}){
   if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(e){}throw {msg:`Google a refuzat operația (${r.status}). ${m}`}}
   return r.status===204?null:r.json();
 }
+/* ---------- Google Tasks: pașii evenimentelor ca taskuri în Google Calendar (le cere sapt.js) ----------
+   Permisiune și token separate de Drive + calendar: dacă taskurile nu merg, restul rămâne neatins.
+   Google ține la un task doar ziua, nu și ora. */
+const GTK={tok:null,exp:0,tc:null,w:null,pend:null};
+const gtLink=()=>`https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=${encodeURIComponent(gCid().split("-")[0])}`;
+function gtTok(cere){
+  if(GTK.tok&&Date.now()<GTK.exp-60000)return Promise.resolve(GTK.tok);
+  if(GTK.pend)return GTK.pend;
+  if(!cere||!gCid())return Promise.reject({msg:cere?"Lipsește Google Client ID (Datele firmei).":"Google nu e conectat."});
+  const go=oa=>new Promise((res,rej)=>{GTK.w={res,rej};
+    if(!GTK.tc)GTK.tc=oa.initTokenClient({client_id:gCid(),scope:"https://www.googleapis.com/auth/tasks",
+      callback:r=>{const w=GTK.w;GTK.w=null;if(!w)return;if(r&&r.access_token){GTK.tok=r.access_token;GTK.exp=Date.now()+(+r.expires_in||3600)*1000;w.res(GTK.tok)}else w.rej({msg:`Google a refuzat conectarea (${r&&r.error||"refuz"}).`})},
+      error_callback:e=>{const w=GTK.w;GTK.w=null;if(w)w.rej({msg:G_ERR[e&&e.type]||G_ERR.unknown})}});
+    GTK.tc.requestAccessToken({prompt:"",login_hint:((firma&&firma.gTask)||"demo@exemplu.ro").trim()})});
+  GTK.pend=(G.oa?go(G.oa):loadGIS().then(oa=>{G.oa=oa;return go(oa)},()=>{throw {msg:"Nu s-a încărcat conectarea Google. Verifică internetul."}})).finally(()=>{GTK.pend=null});
+  return GTK.pend}
+async function gtf(p,method,body,cere){
+  const t=await gtTok(cere),r=await fetch("https://tasks.googleapis.com/tasks/v1/lists/@default/tasks"+p,{method,headers:{Authorization:"Bearer "+t,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  if(r.ok)return r.status===204?null:r.json();
+  if(method!=="POST"&&(r.status===404||r.status===410))return null;   // taskul a fost șters din Google
+  let m="";try{m=(await r.json()).error.message||""}catch(e){}
+  if(r.status===401){GTK.tok=null;throw {msg:"Sesiunea Google a expirat. Încearcă din nou."}}
+  if(r.status===403&&/has not been used|disabled/i.test(m))throw {msg:"Google Tasks nu e pornit pentru aplicație.",link:gtLink()};
+  throw {msg:`Google a refuzat (${r.status}). ${m}`}}
+window.__gtask={gata:cere=>gtTok(cere),pune:b=>gtf("","POST",b,true),
+  bifa:(id,on)=>gtf("/"+encodeURIComponent(id),"PATCH",on?{status:"completed"}:{status:"needsAction",completed:null}),
+  sterge:id=>gtf("/"+encodeURIComponent(id),"DELETE")};
 const DQ=q=>gf("https://www.googleapis.com/drive/v3/files?fields=files(id,name)&pageSize=10&q="+encodeURIComponent(q));
 async function folderFor(year){
   const fq=(n,p)=>`name='${n}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(p?` and '${p}' in parents`:" and 'root' in parents");
@@ -6350,15 +6379,62 @@ function row(key,t,o={}){
   const a=o.st||{ok:done(key),tick:true},on=a.ok,lock=!a.tick;
   return `<label class="sp-row${on?" ok":""}"><input type="checkbox" data-sk="${esc(key)}"${on?" checked":""}${lock?" disabled":""}>
     <span><b>${esc(t)}</b>${o.in?`<input class="sp-in" data-st="${esc(key)}" value="${esc(a.val!=null?a.val:ST.txt[key]||"")}" placeholder="${esc(o.in)}">`:""}
-    ${a.why?`<small class="${on?"":"sp-no"}">${esc(a.why)}</small>`:o.h?`<small>${esc(o.h)}</small>`:""}</span>${o.del?`<button class="sp-x" data-sdt="${esc(o.del)}" aria-label="Șterge">×</button>`:""}${a.act&&!on&&(window.__go||a.act[0]==="transport")?`<button type="button" class="btn sp-act-b" data-sact="${a.act[0]}" data-e="${esc(key.slice(0,key.lastIndexOf(":")))}">${esc(a.act[1])}</button>`:""}</label>`;
+    ${a.why?`<small class="${on?"":"sp-no"}">${esc(a.why)}</small>`:o.h?`<small class="${o.no?"sp-no":""}">${esc(o.h)}${o.leg||""}</small>`:""}</span>${o.btn||""}${o.del?`<button class="sp-x" data-sdt="${esc(o.del)}" aria-label="Șterge">×</button>`:""}${a.act&&!on&&(window.__go||a.act[0]==="transport")?`<button type="button" class="btn sp-act-b" data-sact="${a.act[0]}" data-e="${esc(key.slice(0,key.lastIndexOf(":")))}">${esc(a.act[1])}</button>`:""}</label>`;
 }
 /* ce a adăugat Paul (sau asistentul) în plus: de făcut și ce a intervenit */
-function extra(ev,cnt){
-  const T=(ST.todo||[]).filter(x=>(x.ev||null)===ev),N=(ST.note||[]).filter(x=>(x.ev||null)===ev);let h="";
-  if(T.length){h+=`<p class="sp-g">De făcut în plus</p>`;T.forEach(x=>{const key="t:"+x.id;cnt(done(key));h+=row(key,x.t,{del:x.id})})}
+const etDe=x=>ETAPE[x.et-1]?x.et:3;   // pașii fără etapă (cei vechi și cei de la asistent) stau la Pregătire
+function extra(ev,cnt,nr){
+  const T=(ST.todo||[]).filter(x=>(x.ev||null)===ev&&(!nr||etDe(x)===nr)),N=nr&&nr!==3?[]:(ST.note||[]).filter(x=>(x.ev||null)===ev);let h="";
+  if(T.length){h+=`<p class="sp-g">${nr?"Adăugați de tine":"De făcut în plus"}</p>`;T.forEach(x=>{const key="t:"+x.id;cnt(done(key));h+=row(key,x.t,{del:x.id,...(ev?gtRand(x):{})})})}
   if(N.length)h+=`<p class="sp-g">Ce a intervenit</p>`+N.map(x=>`<p class="sp-note">${esc(x.t)}<small>${esc(when(x.at))}</small><button class="sp-x" data-sdn="${esc(x.id)}" aria-label="Șterge">×</button></p>`).join("");
   return h;
 }
+/* ---------- „+ Adaugă pas” la fiecare etapă, cu opțiunea de task în Google Calendar ----------
+   Pasul stă în ST.todo: {id,t,ev,et}. Cu task: gz = ziua cerută, g = {id, s} (taskul din Google și dacă e trecut făcut acolo).
+   Drumul e aplicație → Google: pasul bifat/debifat sau șters aici se schimbă și acolo; ce nu a apucat să plece rămâne la rând (g.s diferit de bifă, ST.gdel). */
+let AD=null;const GT={mers:new Set(),err:{},sync:false};
+function ziPas(e,nr){const azi=iso(new Date()),d=e.date||(D.title&&D.title.date);if(!d)return azi;
+  const x=iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+(nr===4?0:nr===5?1:-1)));return x<azi?azi:x}
+function adHTML(e,nr){
+  if(!AD||AD.e!==e.id||AD.nr!==nr)return `<button type="button" class="btn ad-b" data-ad="${nr}" data-e="${esc(e.id)}">+ Adaugă pas</button>`;
+  return `<form class="sr-f ad-f" data-adf="${nr}"><input class="sr-t" data-adt maxlength="160" autocomplete="off" value="${esc(AD.t)}" placeholder="${nr===4?"ex. de luat gheața la 14:00":"ce mai e de făcut"}" aria-label="Pasul nou">
+    <label class="ad-g" data-gt><input type="checkbox" data-adg${AD.g?" checked":""}> Pune-l și în Google Calendar, ca task</label>
+    <div class="sr-o">${AD.g?`<label class="sr-dl">pe <input type="date" class="sr-d" data-add value="${esc(AD.d)}" aria-label="Ziua taskului" required></label>`:""}<button type="button" class="btn ad-x" data-adx>Închide</button><button class="btn primary">Adaugă</button></div></form>`}
+function gtRand(x){const on=done("t:"+x.id);
+  if(x.g)return {h:`în Google Calendar, ${srZi(x.gz)}`};
+  const b=t=>on?"":`<button type="button" class="btn sp-act-b" data-gt="${esc(x.id)}">${t}</button>`;
+  if(GT.mers.has(x.id))return {h:"Se trimite în Google Calendar…"};
+  if(!x.gz)return {btn:b("În Google Calendar")};
+  const er=GT.err[x.id]||{};
+  return {no:!on,h:on?"":"Nu a ajuns în Google Calendar. "+(er.msg||""),leg:!on&&er.link?` <a href="${esc(er.link)}" target="_blank" rel="noopener">Pornește Google Tasks</a>`:"",btn:b("Trimite din nou")}}
+const schTodo=(id,v)=>{ST.todo=(ST.todo||[]).map(x=>x.id===id?{...x,...v}:x)};
+/* trimite pasul ca task; se cheamă direct din apăsare, ca fereastra Google să nu fie blocată */
+/* redesenare după un răspuns de la Google: cine scrie între timp alt pas nu-și pierde locul */
+function redes(){const a=document.activeElement,pe=a&&a.matches("[data-adt]"),c=pe?a.selectionStart:0;render(true);
+  if(pe){const n=document.querySelector("[data-adt]");if(n){n.focus();n.setSelectionRange(c,c)}}}
+function gtPune(id){const x=(ST.todo||[]).find(y=>y.id===id),e=x&&evById(x.ev);if(!x||!e||x.g||GT.mers.has(id)||!window.__gtask)return;
+  const z=x.gz||ziPas(e,etDe(x)),sapt=ds;if(!x.gz){schTodo(id,{gz:z});save()}
+  GT.mers.add(id);delete GT.err[id];
+  window.__gtask.pune({title:`${x.t} · ${e.name}`,notes:["Eveniment: "+e.name,[zi(e.date),e.time||""].filter(Boolean).join(", "),"Din aplicația Cocktail Philosophy, etapa „"+ETAPE[etDe(x)-1]+"”"].filter(Boolean).join("\n"),due:z+"T00:00:00.000Z"})
+    .then(r=>{GT.mers.delete(id);
+      if(ds!==sapt||!(ST.todo||[]).some(y=>y.id===id)){window.__gtask.sterge(r.id).catch(()=>{});return}   // șters între timp
+      schTodo(id,{g:{id:r.id,s:false}});save();redes();window.toast&&toast("Taskul e în Google Calendar, "+srZi(z)+".");gtSync(false)})
+    .catch(er=>{GT.mers.delete(id);GT.err[id]=er&&er.msg?er:{msg:"Verifică internetul."};redes()})}
+/* duce în Google bifele și ștergerile; cere = poate deschide fereastra Google (doar dintr-o apăsare) */
+async function gtSync(cere){
+  const deF=()=>(ST.todo||[]).filter(x=>x.g&&!!x.g.s!==done("t:"+x.id)),A=window.__gtask;
+  if(GT.sync||!A||!(deF().length||(ST.gdel||[]).length))return;GT.sync=true;const sapt=ds;
+  try{await A.gata(cere);
+    for(const x of deF()){const on=done("t:"+x.id);await A.bifa(x.g.id,on);if(ds!==sapt)return;schTodo(x.id,{g:{id:x.g.id,s:on}});save()}
+    for(const id of [...(ST.gdel||[])]){await A.sterge(id);if(ds!==sapt)return;ST.gdel=(ST.gdel||[]).filter(y=>y!==id);save()}
+  }catch(er){if(cere&&window.toast)toast("Salvat aici, dar nu și în Google Calendar. "+(er&&er.msg||"Verifică internetul."))}
+  finally{GT.sync=false}}
+document.addEventListener("submit",e=>{const f=e.target;if(!f.matches||!f.matches("[data-adf]")||!AD)return;e.preventDefault();
+  const t=AD.t.trim(),ev=evById(AD.e);if(!t||!ev)return;
+  const x={id:rid(),t,ev:ev.id,et:AD.nr,at:new Date().toISOString(),...(AD.g?{gz:AD.d||ziPas(ev,AD.nr)}:{})};
+  ST.todo=[...(ST.todo||[]),x];AD.t="";save();if(x.gz)gtPune(x.id);render(true);const n=document.querySelector("[data-adt]");if(n)n.focus()});
+document.addEventListener("input",e=>{if(!AD)return;if(e.target.matches("[data-adt]"))AD.t=e.target.value;else if(e.target.matches("[data-add]"))AD.d=e.target.value});
+
 /* ---------- De făcut: pregătire și depozit ----------
    Listă permanentă, nu ține de fișa săptămânii: merge și în săptămânile fără evenimente. privat/sarcini = {items:[{id,t,cat,zi?,at,done?}]}.
    Cele făcute se văd la „Făcute” și dispar singure după 30 de zile. */
@@ -6393,7 +6469,7 @@ function pasi(e){const c=matchC(e);let h="",g="",ok=0,n=0;const et=ETAPE.map((t,
   const cnt=x=>on=>{n++;x.n++;if(on){ok++;x.ok++}};
   EV.forEach(s=>{if(s.only&&!s.only(c))return;const a=stat(s.k,e,c),x=et[ET[s.k]-1];cnt(x)(a.ok);
     if(s.g!==g){g=s.g;h+=`<p class="sp-g">${esc(g)}</p>`}const r=row(e.id+":"+s.k,s.t,{st:a,in:s.in});h+=r;x.h+=r});
-  const ex=extra(e.id,cnt(et[2]));h+=ex;et[2].h+=ex;
+  et.forEach(x=>{const ex=extra(e.id,cnt(x),x.nr);h+=ex;x.h+=ex});
   /* etapa la care e: prima neterminată; pregătirea rămasă nebifată nu ține pe loc un eveniment trecut */
   const azi=iso(new Date()),d=iso(e.date||(D.title&&D.title.date)),cur=d&&d<azi?et[4]:et.find(x=>x.n&&x.ok<x.n);
   return {h,ok,n,c,et,cur:cur&&cur.ok<cur.n?cur:null}}
@@ -6403,10 +6479,10 @@ const LEG=(e,w,t)=>`<button type="button" class="btn" data-sact="${w}" data-e="$
 function dosar(e){const p=pasi(e),c=p.c,o=DSC[e.id]||{};
   const of=c?[c.doarMeniu?"doar alegerea meniului":c.pachetTip||"",c.invitati?c.invitati+" invitați":"",c.pret?`${c.pret} ${c.moneda||""} ${c.unitate==="TOTAL"?"total":"/ persoană"}`:""].filter(Boolean).join(" · "):"";
   const leg={1:c?LEG(e,"contract","Contractul, portalul și notițele"):LEG(e,"fisa","Leagă contractul"),3:LEG(e,"fisav","Fișa evenimentului"),4:LEG(e,"incarcare","Încărcare"),5:LEG(e,"retur","Retur")};
-  return p.et.map(x=>{const gata=x.nr===1?!!c:x.n>0&&x.ok===x.n,cur=p.cur===x,op=o[x.nr]!=null?o[x.nr]:cur;
-    const b=x.nr===1?(c?"Gata":"fără contract"):gata?"Gata":`${x.ok} din ${x.n}`;
+  return p.et.map(x=>{const gata=x.nr===1?!!c&&x.ok===x.n:x.n>0&&x.ok===x.n,cur=p.cur===x,op=o[x.nr]!=null?o[x.nr]:cur;
+    const b=x.nr===1&&!c?"fără contract":gata?"Gata":`${x.ok} din ${x.n}`;
     return `<details class="sp-card do-et${gata?" ok":""}${cur?" cur":""}" data-det="${x.nr}" data-e="${esc(e.id)}"${op?" open":""}><summary><b>${x.nr}. ${x.t}</b><span class="do-b">${b}</span></summary>
-      ${x.nr===1?`<p class="ev-file">${c?esc([c.nume,of].filter(Boolean).join(" · ")):"Niciun contract legat de acest eveniment."}</p>`:(x.nr===3&&window.__cer&&c?window.__cer.html(e):"")+x.h}${leg[x.nr]&&!(x.nr>3&&!gata)?`<p class="do-l">${leg[x.nr]}</p>`:""}</details>`}).join("")}
+      ${x.nr===1?`<p class="ev-file">${c?esc([c.nume,of].filter(Boolean).join(" · ")):"Niciun contract legat de acest eveniment."}</p>`:(x.nr===3&&window.__cer&&c?window.__cer.html(e):"")+x.h}${adHTML(e,x.nr)}${leg[x.nr]&&!(x.nr>3&&!gata)?`<p class="do-l">${leg[x.nr]}</p>`:""}</details>`}).join("")}
 const metroHTML=()=>{const L=metroList();return L.length?`<ul class="sp-ml">${L.map(x=>`<li><span>${esc(x.label)}</span><b>${esc([x.q?num(x.q):"",...x.txt].filter(Boolean).join(" + "))}</b></li>`).join("")}</ul><button class="btn" data-sa="metro">Copiază lista</button>`:`<p class="ev-file">În fișele evenimentelor nu sunt fructe, ierburi sau condimente.</p>`};
 const weekRow=k=>{const s=WEEK.find(x=>x.k===k);return s?row("w:"+k,s.t,{h:s.h}):""};
 /* scrie într-un loc din pagină, fără să întrerupă ce se scrie acolo */
@@ -6449,9 +6525,9 @@ function save(){clearTimeout(saving);saving=setTimeout(async()=>{try{await stRef
 /* ascultătorii merg în toate locurile unde apar pașii (.sp-host): Azi, Marfă, Evenimentul, aplicația separată */
 const inH=e=>e.target&&e.target.closest&&e.target.closest(".sp-host");
 const evKey=k=>{const i=k.lastIndexOf(":"),e=D&&D.events.find(x=>x.id===k.slice(0,i));return e?{e,k:k.slice(i+1)}:null};
-document.addEventListener("change",e=>{if(!inH(e))return;const sr=e.target.dataset.srk;if(sr){srDone(sr,e.target.checked);render(true);return}
+document.addEventListener("change",e=>{if(!inH(e))return;if(e.target.matches("[data-adg]")&&AD){AD.g=e.target.checked;render(true);return}if(e.target.matches("[data-add],[data-adt]"))return;const sr=e.target.dataset.srk;if(sr){srDone(sr,e.target.checked);render(true);return}
   const st=e.target.dataset.st;if(st&&/:transport$/.test(st)){const x=evKey(st);if(x)punTransport(x.e,e.target.value);return}
-  const k=e.target.dataset.sk;if(!k)return;const x=evKey(k);if(x&&k[0]!=="t"&&k[0]!=="w")scrie(x.k,x.e,e.target.checked);else{ST.checks={...ST.checks,[k]:e.target.checked};save()}render();document.dispatchEvent(new Event("cp-marfa"))});
+  const k=e.target.dataset.sk;if(!k)return;const x=evKey(k);if(x&&k[0]!=="t"&&k[0]!=="w")scrie(x.k,x.e,e.target.checked);else{ST.checks={...ST.checks,[k]:e.target.checked};save();if(k[0]==="t")gtSync(true)}render();document.dispatchEvent(new Event("cp-marfa"))});
 document.addEventListener("input",e=>{if(!inH(e))return;const k=e.target.dataset.st;if(k&&!/:transport$/.test(k)){ST.txt={...ST.txt,[k]:e.target.value};const has=!!e.target.value.trim();
   if(has!==done(k)){ST.checks={...ST.checks,[k]:has};const cb=e.target.closest(".sp-row").querySelector("[data-sk]");if(cb)cb.checked=has}save()}});
 document.addEventListener("focusout",e=>{if(inH(e)&&e.target.matches(".sp-in"))setTimeout(render,50)});
@@ -6471,8 +6547,11 @@ document.addEventListener("click",async e=>{const H=inH(e);if(!H)return;
     else if(w==="fisav")window.__ev.go(ev.id,"fisa");
     else window.__ev.go(ev.id,w);
     return}
+  const ad=e.target.closest("[data-ad]");if(ad){const ev=evById(ad.dataset.e),nr=+ad.dataset.ad;if(!ev)return;AD={e:ev.id,nr,t:"",g:!!(AD&&AD.g),d:ziPas(ev,nr)};render(true);const n=document.querySelector("[data-adt]");if(n)n.focus();return}
+  if(e.target.closest("[data-adx]")){AD={g:AD&&AD.g};render(true);return}
+  const gt=e.target.closest("button[data-gt]");if(gt){e.preventDefault();gtPune(gt.dataset.gt);render(true);return}
   const dt=e.target.closest("[data-sdt]"),dn=e.target.closest("[data-sdn]");
-  if(dt||dn){e.preventDefault();if(dt){delTodo(dt.dataset.sdt)}else{ST.note=(ST.note||[]).filter(x=>x.id!==dn.dataset.sdn)}save();render(true);return}
+  if(dt||dn){e.preventDefault();if(dt){delTodo(dt.dataset.sdt);gtSync(true)}else{ST.note=(ST.note||[]).filter(x=>x.id!==dn.dataset.sdn)}save();render(true);return}
   const b=e.target.closest("[data-sa]");if(b&&b.dataset.sa==="metro"){try{await navigator.clipboard.writeText(metroText());toast("Lista pentru Metro e copiată.")}catch(x){toast("Nu am putut copia.")}}});
 /* comanda trimisă din Stoc bifează singură pasul săptămânii */
 window.__saptMark=k=>{if(!ds)load();if(!ds)return;ST.checks={...ST.checks,["w:"+k]:true};save();render();document.dispatchEvent(new Event("cp-marfa"))};
@@ -6484,7 +6563,7 @@ document.addEventListener("cp-cod",()=>{render();document.dispatchEvent(new Even
    Gemini (serviciul AI al aplicației, ca la facturi), cu funcții doar pentru Săptămâna. Conversația stă în privat/sapt-<fișa>. */
 const CH={busy:false,chat:null,model:null,live:"",status:""};
 const rid=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);
-function delTodo(id){ST.todo=(ST.todo||[]).filter(x=>x.id!==id);const c={...ST.checks};delete c["t:"+id];ST.checks=c}
+function delTodo(id){const x=(ST.todo||[]).find(y=>y.id===id);if(x&&x.g)ST.gdel=[...(ST.gdel||[]),x.g.id];ST.todo=(ST.todo||[]).filter(x=>x.id!==id);const c={...ST.checks};delete c["t:"+id];ST.checks=c}
 function evById(id){return D&&id?D.events.find(e=>e.id===id):null}
 const srStare=()=>SR.items.map(x=>({id:"s:"+x.id,pas:x.t,categorie:x.cat,...(x.zi?{pana_la:x.zi}:{}),facut:!!x.done}));
 function stare(){
@@ -6511,7 +6590,7 @@ const TOOLS={
       if(/^s:/.test(id)){srDone(id.slice(2),f);ok.push(id);return}
       const w=lockedWhy(id);if(w){if(w.ok&&f)ok.push(id);else nu.push({id,motiv:w.why});return}
       const x=/^[wt]:/.test(id)?null:evKey(id);if(x)scrie(x.k,x.e,f);else ST.checks={...ST.checks,[id]:f};ok.push(id)});
-    save();render();return {ok:true,bifate:f?ok:[],debifate:f?[]:ok,...(nu.length?{nereusite:nu}:{})}},
+    save();render();gtSync(false);return {ok:true,bifate:f?ok:[],debifate:f?[]:ok,...(nu.length?{nereusite:nu}:{})}},
   async completeaza({id,text}){if(!/:(bar|transport)$/.test(String(id))||!okId(id))return {eroare:"Doar pașii Bar și Transport se completează cu text."};
     const t=String(text||"").trim();
     if(/:transport$/.test(id))return await punTransport(evKey(id).e,t)?{ok:true,unde:"în fișa evenimentului, o văd și barmanii"}:{eroare:"Nu s-a salvat în fișă."};
@@ -6524,7 +6603,7 @@ const TOOLS={
     if(eveniment_id&&!evById(eveniment_id))return {eroare:"Nu găsesc evenimentul; cheamă stare."};
     const x={id:rid(),t,ev:eveniment_id||null,at:new Date().toISOString()};ST.note=[...(ST.note||[]),x];save();render();return {ok:true,id:"n:"+x.id}},
   sterge({id}){id=String(id||"");if(/^s:/.test(id)){if(!okId(id))return {eroare:"Nu există."};SR.items=SR.items.filter(x=>"s:"+x.id!==id);srSave();render();return {ok:true}}
-    if(/^t:/.test(id)){if(!okId(id))return {eroare:"Nu există."};delTodo(id.slice(2))}
+    if(/^t:/.test(id)){if(!okId(id))return {eroare:"Nu există."};delTodo(id.slice(2));gtSync(false)}
     else if(/^n:/.test(id)){const n=(ST.note||[]).length;ST.note=(ST.note||[]).filter(x=>"n:"+x.id!==id);if(ST.note.length===n)return {eroare:"Nu există."}}
     else return {eroare:"Se pot șterge doar pașii adăugați în plus (s:… sau t:…) și notițele (n:…)."};save();render();return {ok:true}}
 };
