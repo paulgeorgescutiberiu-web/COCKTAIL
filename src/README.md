@@ -37,7 +37,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Restul → Echipa |
 | `qr.js` | QR-ul de la bar, cererile de ofertă, pagina publică `bar.html` |
 | `cereri.js` | **Ce a cerut clientul**: preferințele și detaliile din portal, afișate în fișa evenimentului (Paul le ia din contract, barmanii din `config/cereri`, fără preț și fără discuții) |
-| `meniu-pers.js` | **Meniul personalizat** al evenimentului (în Fișa): deschide Claude, pe abonamentul lui Paul, cu cererea gata scrisă; meniul gata (PDF/poze) se pune înapoi în fișă: paginile în `config/meniu-<cod>`, originalul în Drive |
+| `meniu-pers.js` | **Meniul personalizat** al evenimentului (în Fișa): deschide Claude, pe abonamentul lui Paul, cu cererea gata scrisă; poza cu tema se copiază (calculator) sau pleacă prin „Trimite către” (telefon), fiindcă linkul duce doar text; meniul gata (PDF/poze) se pune înapoi în fișă: paginile în `config/meniu-<cod>`, originalul în Drive |
 | `meniu.js` | Aducerea rețetarului la Meniul 2026 de pe site, o singură dată (rețetele au și câmpurile pentru meniul clienților) |
 | `cp-core.js` | Logica comună, fără ecran: regulile de urmărire a cererilor, șabloanele mesajelor, rezumatul săptămânii și emailul. O folosesc aplicația (`window.CPCore`), emailul de luni (`tools/rezumat/`) și testele |
 | `rezumat.js` | Calculul săptămânii pentru restanțe; salvează în `privat/rezumat` fișa săptămânii și ce lipsește din stoc, pentru emailul de luni (oprit) |

@@ -9,9 +9,10 @@ const PDFJS = process.env.PDFJS || "";   // folderul pdfjs-dist/build, pentru pr
 let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { if (browser) await browser.close(); });
-async function open(S) {
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, locale: "ro-RO", timezoneId: "Europe/Bucharest", serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] });
+async function open(S, ua, init) {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, locale: "ro-RO", timezoneId: "Europe/Bucharest", serviceWorkers: "block", ...(ua ? { userAgent: ua } : {}), permissions: ["clipboard-read", "clipboard-write"] });
   await ctx.addInitScript(s => { window.__SEED = s; window.__OPEN = []; window.open = u => { window.__OPEN.push(u); return null; }; try { localStorage.setItem("cp-name", "Test"); } catch (e) {} }, { docs: S.docs, user: S.user });
+  if (init) await ctx.addInitScript(init);
   await ctx.route("**/*", r => { const u = r.request().url();
     if (u.startsWith(ORIGIN)) { const f = path.join(ROOT, decodeURIComponent(new URL(u).pathname.slice(1)) || "index.html");
       return fs.existsSync(f) ? r.fulfill({ contentType: /html$/.test(f) ? "text/html; charset=utf-8" : "application/octet-stream", body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: "" }); }
@@ -89,5 +90,49 @@ test("barmanul vede meniul, fără butoanele lui Paul", async () => {
   await p.waitForSelector(".mp-pg img", { state: "attached" });
   assert.equal(await p.$$eval(".mp-pg img", L => L.length), 1, "doar imagini adevărate");
   assert.equal(await p.$("[data-mpb], [data-mptxt], [data-mpfis], .mp a"), null);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+const ANDROID = "Mozilla/5.0 (Linux; Android 16; SM-S948B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
+const doua = [{ name: "invitatie-1.png", mimeType: "image/png", buffer: PNG }, { name: "invitatie-2.png", mimeType: "image/png", buffer: PNG }];
+
+test("calculator: invitația e copiată ca poză, Claude se deschide cu cererea, iar în fișă nu se salvează nimic", async () => {
+  const S = cuZi(), { p, ctx, errors } = await open(S, MAC);
+  await p.evaluate(() => window.__go("ev:e1:fisa"));
+  await p.fill("[data-mptxt]", "cu auriu");
+  await p.setInputFiles("[data-mptema]", doua);
+  await p.waitForSelector(".mp-tema img");
+  assert.equal(await p.$$eval(".mp-tema img", L => L.length), 2);
+  assert.equal(await p.$eval("[data-mptxt]", e => e.value), "cu auriu");
+  assert.match(await p.innerText(".mp-pas"), /⌘V/);
+  if (process.env.POZA) await p.locator(".mp").screenshot({ path: process.env.POZA });
+  await p.click('[data-mpb="web"]'); await p.waitForFunction(() => window.__OPEN.length === 1);
+  assert.match(new URL(await p.evaluate(() => window.__OPEN[0])).searchParams.get("q"), /NU începe și nu inventa o temă/);
+  const d = await p.evaluate(async () => { const [c] = await navigator.clipboard.read(), b = await createImageBitmap(await c.getType("image/png")); return [c.types, b.width, b.height]; });
+  assert.deepEqual(d, [["image/png"], 20, 5], "cele două poze, una lângă alta");
+  assert.equal(await meniu(p, S), null, "tema nu ajunge la meniul gata");
+  await p.click('[data-mpb="faratema"]'); assert.equal(await p.$(".mp-tema"), null);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("calculator: dacă poza nu se poate copia, Claude se deschide și fișa spune să o atașezi", async () => {
+  const S = cuZi(), { p, ctx, errors } = await open(S, MAC);
+  await p.evaluate(() => { navigator.clipboard.write = () => new Promise(() => {}); window.__go("ev:e1:fisa"); });
+  await p.setInputFiles("[data-mptema]", doua[0]); await p.waitForSelector(".mp-tema img");
+  await p.click('[data-mpb="web"]'); await p.waitForFunction(() => /Poza nu s-a putut copia/.test(document.querySelector(".mp").innerText));
+  assert.equal(await p.evaluate(() => window.__OPEN.length), 1);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("telefon: poza și cererea pleacă împreună prin „Trimite către”", async () => {
+  const S = cuZi(), { p, ctx, errors } = await open(S, ANDROID, () => { navigator.canShare = d => !!(d.files && d.files.length); navigator.share = async d => { window.__SH = [d.files.map(f => f.name), d.text]; }; });
+  await p.evaluate(() => window.__go("ev:e1:fisa"));
+  assert.equal(await p.$('[data-mpb="trimite"]'), null);
+  await p.setInputFiles("[data-mptema]", doua[0]);
+  await p.click('[data-mpb="trimite"]'); await p.waitForFunction(() => window.__SH);
+  const [f, t] = await p.evaluate(() => window.__SH);
+  assert.deepEqual(f, ["invitatie-1.png"]); assert.match(t, /NUNTA ANA SI DAN/i); assert.match(t, /Negroni/);
+  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), t);
   assert.deepEqual(errors, []); await ctx.close();
 });
