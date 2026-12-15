@@ -676,7 +676,7 @@ function viewZiua(){
     const meta=[e.persons?e.persons+" persoane":"",e.team.join(", "),e.transport].filter(Boolean).map(esc).join(", ");
     const dn=D.items.filter(it=>isChecked(e.id,it.key)).length;
     h+=`<button class="ev-trow" data-r="${e.id}" style="--c:var(${e.c})"><div class="ev-time ${e.time?"":"none"}">${esc(e.time||"oră necunoscută")}</div><div class="ev-bar"></div>
-      <div><div class="ev-name">${esc(e.name)}</div><div class="ev-meta">${meta}</div>${miss.length?`<span class="ev-flag">${miss.join(", ")}</span>`:""}${dn?`<div class="ev-meta"><b>${dn} din ${D.items.length} bifate</b></div>`:""}${(()=>{const st=retStats(e);return st.filled?`<div class="ev-meta">Retur notat la ${st.filled} din ${st.all.length}</div>`:""})()}</div></button>`;
+      <div><div class="ev-name">${esc(e.name)}</div><div class="ev-meta">${meta}</div>${miss.length?`<span class="ev-flag">${miss.join(", ")}</span> `:""}${window.__cer&&window.__cer.are(e)?`<span class="ev-flag">cereri de la client</span>`:""}${dn?`<div class="ev-meta"><b>${dn} din ${D.items.length} bifate</b></div>`:""}${(()=>{const st=retStats(e);return st.filled?`<div class="ev-meta">Retur notat la ${st.filled} din ${st.all.length}</div>`:""})()}</div></button>`;
   });
   h+=`</div><p class="edit-only" style="margin:12px 0 0"><button class="btn" type="button" data-qrall="1">🔳 QR-urile pentru bar, toate evenimentele (PDF)</button></p><h2 class="ev-h2">De verificat</h2>`;
   h+=CHECKS.length?`<div class="ev-checks"><ul>${CHECKS.map(c=>`<li>${c}</li>`).join("")}</ul></div>`:`<div class="ev-ok">Nu am găsit nimic de verificat.</div>`;
@@ -692,14 +692,17 @@ function viewEvent(e){
   const G=groups(e),all=G.flatMap(g=>g.rows),done=all.filter(r=>isChecked(e.id,r.k)).length;
   const idx=D.events.indexOf(e),prev=D.events[idx-1],next=D.events[idx+1];
   const masa=D.items.find(it=>norm(it.label)==="MASA"),noMasa=masa&&e.values[masa.key]&&norm(e.values[masa.key].v)==="NU";
-  const noteRecs=R.filter(r=>e.notes.some(n=>norm(n).includes(norm(r.name)))&&!(e.menu||[]).some(m=>norm(m)===norm(r.name)));
-  const menuRecs=(e.menu||[]).map(m=>({m,r:R.find(r=>norm(r.name)===norm(m)||norm(r.id)===norm(m))}));
+  const cer=window.__cer?window.__cer.pentru(e):null,notes=window.__cer?window.__cer.mentiuni(e):e.notes;
+  const menu=e.menu&&e.menu.length?e.menu:cer?cer.menuIds:[];   // fără meniu în fișă: cel ales de client în portal
+  const menuRecs=menu.map(m=>({m,r:R.find(r=>norm(r.name)===norm(m)||norm(r.id)===norm(m))}));
+  const noteRecs=R.filter(r=>notes.some(n=>norm(n).includes(norm(r.name)))&&!menuRecs.some(x=>x.r===r));
   const fact=(k,v,miss)=>`<div class="ev-fact"><div class="k">${k}</div><div class="v ${v?"":"missing"}">${v?esc(v):miss}</div></div>`;
   let h=`<div style="--c:var(${e.c})"><section class="ev-hero"><h2>${esc(e.name)}</h2><div class="ev-facts">
     ${D.hasDate||D.days.length?fact("Data",e.date?dLong(e.date):"",e.dateRaw?"Data neclară: "+esc(e.dateRaw):"Data lipsește"):""}${fact("Începe la",e.time,"Ora lipsește")}${fact("Persoane",e.persons,"Lipsește")}${fact("Transport",e.transport,"Lipsește")}
     <div class="ev-fact"><div class="k">Echipa</div>${e.team.length?`<div class="ev-team">${e.team.map(n=>`<span class="ev-chip">${esc(n)}</span>`).join("")}</div>`:`<div class="v missing">Lipsește</div>`}</div></div>
     ${menuRecs.length?`<div class="ev-note ev-menu"><div class="k">Meniul serii · ${menuRecs.length} cocktailuri</div><p>${menuRecs.map(x=>x.r?`<button class="ev-rec" data-rec="${esc(x.r.id)}">${esc(x.r.name)}</button>`:`<span class="ev-chip">${esc(x.m)}</span>`).join(" ")}</p></div>`:""}
-    ${e.notes.length?`<div class="ev-note"><div class="k">Mențiuni speciale</div>${e.notes.map(n=>`<p>${esc(n)}</p>`).join("")}${noteRecs.map(r=>`<button class="ev-rec" data-rec="${esc(r.id)}">Rețetă ${esc(r.name)}</button> `).join("")}</div>`:""}
+    ${window.__cer?window.__cer.html(e):""}
+    ${notes.length?`<div class="ev-note"><div class="k">Mențiuni speciale</div>${notes.map(n=>`<p>${esc(n)}</p>`).join("")}${noteRecs.map(r=>`<button class="ev-rec" data-rec="${esc(r.id)}">Rețetă ${esc(r.name)}</button> `).join("")}</div>`:""}
     ${noMasa?`<div class="ev-note"><div class="k">Atenție</div><p>Fără masă</p></div>`:""}</section>`;
   h+=enEditBtn(e)+segHTML();
   if(evMode==="retur"){h+=viewRetur(e)+(cxAdmin()?`<p style="margin:18px 0 0"><button class="btn primary" data-cx="${e.id}">Descarcă Excel consumație</button></p>`:"")+pagerHTML(prev,next)+"</div>";return h}
@@ -731,7 +734,7 @@ function viewTotal(){
     h+=`</div>`;
   });
   return h;
-}/*@include cons.js*//*@include evnou.js*/
+}/*@include cons.js*//*@include evnou.js*//*@include cereri.js*/
 function render(){
   const v=$("#evView");if(window.__disp)setTimeout(window.__disp.banner);
   if(EN&&route==="nou"){$("#evTabs").innerHTML="";v.innerHTML=viewNou();return}

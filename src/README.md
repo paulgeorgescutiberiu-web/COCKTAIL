@@ -35,6 +35,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `disp.js` | Echipa: disponibilitatea barmanilor și confirmarea evenimentelor |
 | `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Săptămâna → Echipa |
 | `qr.js` | QR-ul de la bar, cererile de ofertă, pagina publică `bar.html` |
+| `cereri.js` | **Ce a cerut clientul**: preferințele și detaliile din portal, afișate în fișa evenimentului (Paul le ia din contract, barmanii din `config/cereri`, fără preț și fără discuții) |
 | `meniu.js` | Aducerea rețetarului la Meniul 2026 de pe site, o singură dată (rețetele au și câmpurile pentru meniul clienților) |
 | `cp-core.js` | Logica comună, fără ecran: regulile de urmărire a cererilor, șabloanele mesajelor, rezumatul săptămânii și emailul. O folosesc aplicația (`window.CPCore`), emailul de luni (`tools/rezumat/`) și testele |
 | `rezumat.js` | Cardul „Săptămâna ta” din Contracte; salvează în `privat/rezumat` fișa săptămânii și ce lipsește din stoc, pentru emailul de luni |

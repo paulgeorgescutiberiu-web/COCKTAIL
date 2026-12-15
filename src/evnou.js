@@ -74,7 +74,7 @@ function viewNou(){
       <label>Transport<input data-en="transport" value="${esc(e.transport)}" placeholder="ex: Toyota"></label>
       ${enCtSel(e)}
       <label class="en-w">Mențiuni speciale<textarea data-en="note" rows="3" placeholder="ex: și cocktailuri fără alcool, -3 sticle premix">${esc(e.note)}</textarea></label>
-    </div>`;
+    </div>${window.__cer?window.__cer.htmlCt(e.ct):""}`;
   if(!edit&&D){
     h+=`<div class="en-tg"><label><input type="radio" name="enT" value="append"${e.target==="append"?" checked":""}> Adaug la săptămâna încărcată acum (${esc(ttl)}, ${D.events.length} ${D.events.length===1?"eveniment":"evenimente"})</label>
       <label><input type="radio" name="enT" value="new"${e.target==="new"?" checked":""}> Încep o săptămână nouă cu acest eveniment <small>(săptămâna de acum se mută în „Săptămâni anterioare”)</small></label></div>`;
@@ -356,13 +356,14 @@ function ciParse(ev,contracts,dayN){
   /* întâi contractul legat chiar de acest eveniment din calendar, apoi după locație, apoi singurul contract al unei zile cu un singur eveniment */
   let c=contracts.find(x=>x.calId&&x.calId===ev.id)||sameDay.find(x=>{const l=norm(x.locatie||"");return l.length>2&&(n0.includes(l)||l.split(" ").filter(w=>w.length>3).some(w=>n0.includes(w)))})||null;
   if(!c&&sameDay.length===1&&(dayN[iso]||0)===1&&!sameDay[0].calId)c=sameDay[0];
-  if(c){if(c.invitati)pers=ciNum(c.invitati)||pers;if(c.locatie)nume=capL(c.locatie);}
-  const r=c&&c.portalResp||{};
-  const note=[pachet?"Pachet: "+pachet:"",r.menu&&r.menu.length?"Meniu: "+r.menu.join(", ")+(r.obs?". "+r.obs:""):""].filter(Boolean).join(". ");
+  /* ora, persoanele, meniul și legătura cu contractul; cererile clientului se văd în fișă direct din contract (cereri.js) */
+  const p=c&&window.__cer?window.__cer.pre(c):{};
+  if(c){pers=ciNum(p.pers)||pers;if(c.locatie)nume=capL(c.locatie)}
+  const note=pachet?"Pachet: "+pachet:"";
   const emoji=/^[^\p{L}\p{N}]/u.test(sum);
   const looks=!emoji&&!!(c||pers||/CLIENT\s*:/i.test(desc)||ev.location);
   const inWeek=D&&D.events.some(e=>e.date&&ciISO(e.date)===iso&&(norm(e.name)===norm(nume)||norm(nume).includes(norm(e.name))||norm(e.name).includes(norm(nume))));
-  return {id:ev.id,iso,ora,sum,nume:capL(nume.trim()),pers,client:c?c.nume:client,contract:!!c,menuIds:Array.isArray(r.menuIds)&&r.menuIds.length?r.menuIds:null,note,looks,inWeek,pick:looks&&!inWeek&&iso>=ciISO(new Date())};
+  return {id:ev.id,iso,ora:p.ora||ora,ct:p.ct||"",sum,nume:capL(nume.trim()),pers,client:c?c.nume:client,contract:!!c,menuIds:p.menuIds||null,note,looks,inWeek,pick:looks&&!inWeek&&iso>=ciISO(new Date())};
 }
 function ciOpen(wk){CI={wk:wk?1:0,list:null,msg:"",busy:false,target:null};route="cal";render();
   /* dacă Google e deja conectat, citesc calendarul direct, fără încă o apăsare */
@@ -375,7 +376,7 @@ window.__ciOpen=async wk=>{const b=document.querySelector('nav.tabs button[data-
 async function ciLoad(){
   if(!window.__gcal){CI.msg="Legătura cu Google Calendar nu e disponibilă acum.";render();return}
   const W=ciWeek(CI.wk);CI.busy=true;CI.msg="";CI.list=null;render();
-  try{const F=window.CPFS;let contracts=[];try{const s=await F.fs.collection(`${F.base}/contracte`).get();contracts=s.docs.map(d=>d.data())}catch(e){}
+  try{const F=window.CPFS;let contracts=[];try{const s=await F.fs.collection(`${F.base}/contracte`).get();contracts=s.docs.map(d=>({...d.data(),id:d.id}))}catch(e){}
     const evs=await window.__gcal.range(W.from,W.to),dayN={};
     evs.forEach(e=>{const sum=String(e.summary||"");if(/^[^\p{L}\p{N}]/u.test(sum.trim()))return;const d=(e.start&&(e.start.dateTime||e.start.date)||"").slice(0,10);dayN[d]=(dayN[d]||0)+1});
     CI.list=evs.map(e=>ciParse(e,contracts,dayN)).filter(x=>x.iso);
@@ -412,7 +413,7 @@ async function ciMake(btn){
     L.forEach((x,i)=>{
       const rows=enTemplateRows(),vals={},R1=enMenuRatios(R0,x.menuIds);
       if(x.pers)rows.forEach(r=>{const k=R1[r.L];if(k==null)return;let q=k*x.pers;q=q<3?Math.ceil(q*2)/2:Math.ceil(q);if(q>0)vals[r.L]=String(q).replace(".",",")});
-      EN={col:null,nume:x.nume,data:x.iso,ora:x.ora,pers:x.pers?String(x.pers):"",echipa:"",transport:"",note:x.note,rows,vals,target:i===0?(CI.target||"append"):"append",msg:"",del:[],menuIds:x.menuIds};
+      EN={col:null,nume:x.nume,data:x.iso,ora:x.ora,pers:x.pers?String(x.pers):"",echipa:"",transport:"",note:x.note,rows,vals,target:i===0?(CI.target||"append"):"append",msg:"",del:[],menuIds:x.menuIds,menu:x.menuIds||[],ct:x.ct};
       if(!D||!EVD)EN.target="new";
       next=enBuild();parseAOA(next.aoa,next.fileName);
       EVD=next;D=parseAOA(next.aoa,next.fileName);n++;

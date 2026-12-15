@@ -243,7 +243,7 @@ function viewList(){
     const st=[c.signedId?`<span class="ct-chip on">✓ Semnat</span>`:`<span class="ct-chip">Nesemnat</span>`,
       c.avansPlatit?`<span class="ct-chip on">✓ Avans</span>`:`<span class="ct-chip">Avans neîncasat</span>`,
       c.restPlatit?`<span class="ct-chip on">✓ Diferență</span>`:"",
-      c.portalResp&&c.portalResp.menuIds?`<span class="ct-chip on">✓ Meniu ales</span>`:c.portalTok?`<span class="ct-chip">Portal trimis</span>`:""].join("");
+      c.portalResp&&(c.portalResp.menu||[]).length?`<span class="ct-chip on">✓ Meniu ales</span>`:c.portalTok?`<span class="ct-chip">Portal trimis</span>`:""].join("");
     h+=`<div class="ct-card"><div class="ct-h"><b>${esc(c.nume||"Fără nume")}</b><span>${esc(shortDate(c.dataEv))}${c.locatie?" · "+esc(c.locatie):""}</span></div>
       <div class="ct-m">${esc(c.pret||"")} ${esc(c.moneda||"")} ${esc(c.unitate==="TOTAL"?"total":"/ persoană")} · avans ${esc(c.avans||"—")} ${esc(c.monedaAvans||"")} · diferența la ${esc(shortDate(c.dataRest)||"—")}</div>
       <div class="ct-b ct-st">${st}</div>
@@ -492,7 +492,7 @@ async function portalPublish(c,quiet){
 async function portalRefresh(c,quiet){
   if(!c.portalTok)return;
   try{const d=await F.fs.doc(`portal/${c.portalTok}`).get();if(!d.exists)return;const r=(d.data()||{}).resp||{};
-    const nr={seenAt:r.seenAt||"",menu:r.menu||[],obs:r.obs||"",signedAt:r.signedAt||"",nume:r.nume||"",det:r.det||null};
+    const nr={seenAt:r.seenAt||"",menu:r.menu||[],menuIds:r.menuIds||[],obs:r.obs||"",signedAt:r.signedAt||"",nume:r.nume||"",det:r.det||null};
     if(JSON.stringify(nr)!==JSON.stringify(c.portalResp||{})){
       const was=c.portalResp||{};await F.fs.doc(`${F.base}/contracte/${c.id}`).set({portalResp:nr},{merge:true});
       if(nr.signedAt&&!was.signedAt)toast(`${tcase(surname(c.nume))} a semnat contractul în portal ✓`);
@@ -502,6 +502,9 @@ async function portalRefresh(c,quiet){
   }catch(e){if(!quiet)toast("Nu am putut citi portalul.")}
 }
 function portalAuto(){let n=0;const t=today();list.forEach(c=>{if(n<12&&c.portalTok&&(!c.portalSaved||(c.dataEv||"")>=t)&&!POR.seen[c.id]){POR.seen[c.id]=1;n++;portalRefresh(c,true)}})}
+/* aplicația rămasă deschisă pe telefon: la revenire (cel mult o dată la 10 minute) citește din nou ce a scris clientul */
+let porAt=Date.now();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||Date.now()-porAt<6e5)return;porAt=Date.now();POR.seen={};portalAuto()});
 async function portalSaveSigned(c,btn){
   if(btn){btn.disabled=true;btn.textContent="Se pregătește contractul semnat…"}
   try{const d=await F.fs.doc(`portal/${c.portalTok}`).get(),r=(d.data()||{}).resp||{};
@@ -1377,7 +1380,7 @@ V.addEventListener("click",async e=>{
     delete INV.arm[ak];invNew(c,k);return}
   const tx=t.closest("[data-thx]");if(tx){F.fs.doc(`${F.base}/contracte/${tx.dataset.thx}`).set({thanksAt:new Date().toISOString()},{merge:true}).catch(()=>{});return}
   const tk=t.closest("[data-thxskip]");if(tk){F.fs.doc(`${F.base}/contracte/${tk.dataset.thxskip}`).set({thanksSkip:true},{merge:true}).catch(()=>{});return}
-  const fi=t.closest("[data-fisa]");if(fi){const c=list.find(x=>x.id===fi.dataset.fisa);if(c&&window.__evNew){const r=c.portalResp||{},dd=detOf(c)||{},dl=DT?DT.rinduri(dd):[];window.__evNew({ct:c.id,nume:tcase(c.locatie||""),data:c.dataEv||"",ora:dd.oraStart||c.oraEv||"",pers:String(dd.adulti||c.invitati||""),note:[r.menu&&r.menu.length?"Meniu: "+r.menu.join(", ")+(r.obs?". "+r.obs:""):"",...dl].filter(Boolean).join("\n"),from:tcase(surname(c.nume)),menuIds:r.menuIds})}return}
+  const fi=t.closest("[data-fisa]");if(fi){const c=list.find(x=>x.id===fi.dataset.fisa);if(c&&window.__evNew){window.__evNew({...window.__cer.pre(c),nume:tcase(c.locatie||""),data:c.dataEv||"",from:tcase(surname(c.nume))})}return}
   const pon=t.closest("[data-porn]");if(pon){const c=list.find(x=>x.id===pon.dataset.porn);if(c)portalPublish(c);return}
   const pou=t.closest("[data-porup]");if(pou){const c=list.find(x=>x.id===pou.dataset.porup);if(c){portalPublish(c).then(()=>portalRefresh(c,false))}return}
   const pow=t.closest("[data-porwa]");if(pow){const c=list.find(x=>x.id===pow.dataset.porwa);if(c&&c.portalTok){const tel=telWa(c.tel);window.open((tel?`https://wa.me/${tel}`:"https://wa.me/")+"?text="+encodeURIComponent(porMsg(c)),"_blank")}return}

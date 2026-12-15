@@ -256,6 +256,9 @@ nav.tabs button{flex:1 0 auto;padding:12px 12px}
 .ev-note .k{font-size:.85rem;color:var(--muted)}
 .ev-note p{margin:2px 0;font-weight:700}
 .ev-note button{margin-top:6px}
+.ev-note .cer-t{white-space:pre-line;font-weight:500}
+.ev-cer ul{margin:6px 0 2px;padding-left:20px}
+.ev-cer .cer-d{margin-top:10px}
 .ev-progress{display:flex;align-items:center;gap:12px;margin:20px 0 0}
 .ev-pbar{flex:1;height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
 .ev-pbar i{display:block;height:100%;background:var(--c);transition:width .25s}
@@ -1705,7 +1708,7 @@ function viewZiua(){
     const meta=[e.persons?e.persons+" persoane":"",e.team.join(", "),e.transport].filter(Boolean).map(esc).join(", ");
     const dn=D.items.filter(it=>isChecked(e.id,it.key)).length;
     h+=`<button class="ev-trow" data-r="${e.id}" style="--c:var(${e.c})"><div class="ev-time ${e.time?"":"none"}">${esc(e.time||"oră necunoscută")}</div><div class="ev-bar"></div>
-      <div><div class="ev-name">${esc(e.name)}</div><div class="ev-meta">${meta}</div>${miss.length?`<span class="ev-flag">${miss.join(", ")}</span>`:""}${dn?`<div class="ev-meta"><b>${dn} din ${D.items.length} bifate</b></div>`:""}${(()=>{const st=retStats(e);return st.filled?`<div class="ev-meta">Retur notat la ${st.filled} din ${st.all.length}</div>`:""})()}</div></button>`;
+      <div><div class="ev-name">${esc(e.name)}</div><div class="ev-meta">${meta}</div>${miss.length?`<span class="ev-flag">${miss.join(", ")}</span> `:""}${window.__cer&&window.__cer.are(e)?`<span class="ev-flag">cereri de la client</span>`:""}${dn?`<div class="ev-meta"><b>${dn} din ${D.items.length} bifate</b></div>`:""}${(()=>{const st=retStats(e);return st.filled?`<div class="ev-meta">Retur notat la ${st.filled} din ${st.all.length}</div>`:""})()}</div></button>`;
   });
   h+=`</div><p class="edit-only" style="margin:12px 0 0"><button class="btn" type="button" data-qrall="1">🔳 QR-urile pentru bar, toate evenimentele (PDF)</button></p><h2 class="ev-h2">De verificat</h2>`;
   h+=CHECKS.length?`<div class="ev-checks"><ul>${CHECKS.map(c=>`<li>${c}</li>`).join("")}</ul></div>`:`<div class="ev-ok">Nu am găsit nimic de verificat.</div>`;
@@ -1721,14 +1724,17 @@ function viewEvent(e){
   const G=groups(e),all=G.flatMap(g=>g.rows),done=all.filter(r=>isChecked(e.id,r.k)).length;
   const idx=D.events.indexOf(e),prev=D.events[idx-1],next=D.events[idx+1];
   const masa=D.items.find(it=>norm(it.label)==="MASA"),noMasa=masa&&e.values[masa.key]&&norm(e.values[masa.key].v)==="NU";
-  const noteRecs=R.filter(r=>e.notes.some(n=>norm(n).includes(norm(r.name)))&&!(e.menu||[]).some(m=>norm(m)===norm(r.name)));
-  const menuRecs=(e.menu||[]).map(m=>({m,r:R.find(r=>norm(r.name)===norm(m)||norm(r.id)===norm(m))}));
+  const cer=window.__cer?window.__cer.pentru(e):null,notes=window.__cer?window.__cer.mentiuni(e):e.notes;
+  const menu=e.menu&&e.menu.length?e.menu:cer?cer.menuIds:[];   // fără meniu în fișă: cel ales de client în portal
+  const menuRecs=menu.map(m=>({m,r:R.find(r=>norm(r.name)===norm(m)||norm(r.id)===norm(m))}));
+  const noteRecs=R.filter(r=>notes.some(n=>norm(n).includes(norm(r.name)))&&!menuRecs.some(x=>x.r===r));
   const fact=(k,v,miss)=>`<div class="ev-fact"><div class="k">${k}</div><div class="v ${v?"":"missing"}">${v?esc(v):miss}</div></div>`;
   let h=`<div style="--c:var(${e.c})"><section class="ev-hero"><h2>${esc(e.name)}</h2><div class="ev-facts">
     ${D.hasDate||D.days.length?fact("Data",e.date?dLong(e.date):"",e.dateRaw?"Data neclară: "+esc(e.dateRaw):"Data lipsește"):""}${fact("Începe la",e.time,"Ora lipsește")}${fact("Persoane",e.persons,"Lipsește")}${fact("Transport",e.transport,"Lipsește")}
     <div class="ev-fact"><div class="k">Echipa</div>${e.team.length?`<div class="ev-team">${e.team.map(n=>`<span class="ev-chip">${esc(n)}</span>`).join("")}</div>`:`<div class="v missing">Lipsește</div>`}</div></div>
     ${menuRecs.length?`<div class="ev-note ev-menu"><div class="k">Meniul serii · ${menuRecs.length} cocktailuri</div><p>${menuRecs.map(x=>x.r?`<button class="ev-rec" data-rec="${esc(x.r.id)}">${esc(x.r.name)}</button>`:`<span class="ev-chip">${esc(x.m)}</span>`).join(" ")}</p></div>`:""}
-    ${e.notes.length?`<div class="ev-note"><div class="k">Mențiuni speciale</div>${e.notes.map(n=>`<p>${esc(n)}</p>`).join("")}${noteRecs.map(r=>`<button class="ev-rec" data-rec="${esc(r.id)}">Rețetă ${esc(r.name)}</button> `).join("")}</div>`:""}
+    ${window.__cer?window.__cer.html(e):""}
+    ${notes.length?`<div class="ev-note"><div class="k">Mențiuni speciale</div>${notes.map(n=>`<p>${esc(n)}</p>`).join("")}${noteRecs.map(r=>`<button class="ev-rec" data-rec="${esc(r.id)}">Rețetă ${esc(r.name)}</button> `).join("")}</div>`:""}
     ${noMasa?`<div class="ev-note"><div class="k">Atenție</div><p>Fără masă</p></div>`:""}</section>`;
   h+=enEditBtn(e)+segHTML();
   if(evMode==="retur"){h+=viewRetur(e)+(cxAdmin()?`<p style="margin:18px 0 0"><button class="btn primary" data-cx="${e.id}">Descarcă Excel consumație</button></p>`:"")+pagerHTML(prev,next)+"</div>";return h}
@@ -2056,7 +2062,7 @@ function viewNou(){
       <label>Transport<input data-en="transport" value="${esc(e.transport)}" placeholder="ex: Toyota"></label>
       ${enCtSel(e)}
       <label class="en-w">Mențiuni speciale<textarea data-en="note" rows="3" placeholder="ex: și cocktailuri fără alcool, -3 sticle premix">${esc(e.note)}</textarea></label>
-    </div>`;
+    </div>${window.__cer?window.__cer.htmlCt(e.ct):""}`;
   if(!edit&&D){
     h+=`<div class="en-tg"><label><input type="radio" name="enT" value="append"${e.target==="append"?" checked":""}> Adaug la săptămâna încărcată acum (${esc(ttl)}, ${D.events.length} ${D.events.length===1?"eveniment":"evenimente"})</label>
       <label><input type="radio" name="enT" value="new"${e.target==="new"?" checked":""}> Încep o săptămână nouă cu acest eveniment <small>(săptămâna de acum se mută în „Săptămâni anterioare”)</small></label></div>`;
@@ -2338,13 +2344,14 @@ function ciParse(ev,contracts,dayN){
   /* întâi contractul legat chiar de acest eveniment din calendar, apoi după locație, apoi singurul contract al unei zile cu un singur eveniment */
   let c=contracts.find(x=>x.calId&&x.calId===ev.id)||sameDay.find(x=>{const l=norm(x.locatie||"");return l.length>2&&(n0.includes(l)||l.split(" ").filter(w=>w.length>3).some(w=>n0.includes(w)))})||null;
   if(!c&&sameDay.length===1&&(dayN[iso]||0)===1&&!sameDay[0].calId)c=sameDay[0];
-  if(c){if(c.invitati)pers=ciNum(c.invitati)||pers;if(c.locatie)nume=capL(c.locatie);}
-  const r=c&&c.portalResp||{};
-  const note=[pachet?"Pachet: "+pachet:"",r.menu&&r.menu.length?"Meniu: "+r.menu.join(", ")+(r.obs?". "+r.obs:""):""].filter(Boolean).join(". ");
+  /* ora, persoanele, meniul și legătura cu contractul; cererile clientului se văd în fișă direct din contract (cereri.js) */
+  const p=c&&window.__cer?window.__cer.pre(c):{};
+  if(c){pers=ciNum(p.pers)||pers;if(c.locatie)nume=capL(c.locatie)}
+  const note=pachet?"Pachet: "+pachet:"";
   const emoji=/^[^\p{L}\p{N}]/u.test(sum);
   const looks=!emoji&&!!(c||pers||/CLIENT\s*:/i.test(desc)||ev.location);
   const inWeek=D&&D.events.some(e=>e.date&&ciISO(e.date)===iso&&(norm(e.name)===norm(nume)||norm(nume).includes(norm(e.name))||norm(e.name).includes(norm(nume))));
-  return {id:ev.id,iso,ora,sum,nume:capL(nume.trim()),pers,client:c?c.nume:client,contract:!!c,menuIds:Array.isArray(r.menuIds)&&r.menuIds.length?r.menuIds:null,note,looks,inWeek,pick:looks&&!inWeek&&iso>=ciISO(new Date())};
+  return {id:ev.id,iso,ora:p.ora||ora,ct:p.ct||"",sum,nume:capL(nume.trim()),pers,client:c?c.nume:client,contract:!!c,menuIds:p.menuIds||null,note,looks,inWeek,pick:looks&&!inWeek&&iso>=ciISO(new Date())};
 }
 function ciOpen(wk){CI={wk:wk?1:0,list:null,msg:"",busy:false,target:null};route="cal";render();
   /* dacă Google e deja conectat, citesc calendarul direct, fără încă o apăsare */
@@ -2357,7 +2364,7 @@ window.__ciOpen=async wk=>{const b=document.querySelector('nav.tabs button[data-
 async function ciLoad(){
   if(!window.__gcal){CI.msg="Legătura cu Google Calendar nu e disponibilă acum.";render();return}
   const W=ciWeek(CI.wk);CI.busy=true;CI.msg="";CI.list=null;render();
-  try{const F=window.CPFS;let contracts=[];try{const s=await F.fs.collection(`${F.base}/contracte`).get();contracts=s.docs.map(d=>d.data())}catch(e){}
+  try{const F=window.CPFS;let contracts=[];try{const s=await F.fs.collection(`${F.base}/contracte`).get();contracts=s.docs.map(d=>({...d.data(),id:d.id}))}catch(e){}
     const evs=await window.__gcal.range(W.from,W.to),dayN={};
     evs.forEach(e=>{const sum=String(e.summary||"");if(/^[^\p{L}\p{N}]/u.test(sum.trim()))return;const d=(e.start&&(e.start.dateTime||e.start.date)||"").slice(0,10);dayN[d]=(dayN[d]||0)+1});
     CI.list=evs.map(e=>ciParse(e,contracts,dayN)).filter(x=>x.iso);
@@ -2394,7 +2401,7 @@ async function ciMake(btn){
     L.forEach((x,i)=>{
       const rows=enTemplateRows(),vals={},R1=enMenuRatios(R0,x.menuIds);
       if(x.pers)rows.forEach(r=>{const k=R1[r.L];if(k==null)return;let q=k*x.pers;q=q<3?Math.ceil(q*2)/2:Math.ceil(q);if(q>0)vals[r.L]=String(q).replace(".",",")});
-      EN={col:null,nume:x.nume,data:x.iso,ora:x.ora,pers:x.pers?String(x.pers):"",echipa:"",transport:"",note:x.note,rows,vals,target:i===0?(CI.target||"append"):"append",msg:"",del:[],menuIds:x.menuIds};
+      EN={col:null,nume:x.nume,data:x.iso,ora:x.ora,pers:x.pers?String(x.pers):"",echipa:"",transport:"",note:x.note,rows,vals,target:i===0?(CI.target||"append"):"append",msg:"",del:[],menuIds:x.menuIds,menu:x.menuIds||[],ct:x.ct};
       if(!D||!EVD)EN.target="new";
       next=enBuild();parseAOA(next.aoa,next.fileName);
       EVD=next;D=parseAOA(next.aoa,next.fileName);n++;
@@ -2666,6 +2673,42 @@ async function evCurata(btn){
   try{await a.publish(buildHTML(R,next));done();if(window.__stocRefresh)window.__stocRefresh()}
   catch(err){toast("Salvarea nu a reușit. Verifică internetul și încearcă din nou.");if(document.contains(btn)){btn.disabled=false;btn.textContent="Începe săptămâna curat"}}
 }
+/* „Ce a cerut clientul”: preferințele și detaliile din portal, afișate direct în fișa evenimentului.
+   Paul le vede din contract; pentru barmani (care nu au voie la contracte) se copiază în config/cereri doar
+   cererile clientului (fără preț și fără discuțiile tale cu el). Nu se copiază în fișă: aici e mereu varianta la zi. */
+(function(){
+const F=window.CPFS,DT=window.CPDet;let PUB={},lastSig="";
+const spatii=s=>String(s||"").replace(/\s+/g," ").trim();
+const cts=()=>window.__qr&&window.__qr.data?window.__qr.data().CT:[];
+const det=c=>DT?DT.nou(c.det||null,(c.portalResp&&c.portalResp.det)||null)||{}:{};
+function dinContract(c){if(!c)return null;const r=c.portalResp||{};
+  const ids=Array.isArray(r.menuIds)&&r.menuIds.length?r.menuIds:enMenuIdsFrom((r.menu||[]).join(", "));
+  return {obs:String(r.obs||"").trim(),det:DT?DT.rinduri(det(c)):[],menu:r.menu||[],menuIds:ids}}
+const gol=x=>!x||!(x.obs||x.det.length||x.menu.length||x.menuIds.length);
+const contract=(e,d)=>F&&F.isAdmin&&window.__qr?window.__qr.match(e,d||D):null;
+function pentru(e){if(!F||!window.__qr)return null;return F.isAdmin?dinContract(contract(e)):PUB[window.__qr.code(e,D)]||null}
+const discutii=c=>[...(c&&c.notes||[])].sort((a,b)=>String(a.d||a.at).localeCompare(String(b.d||b.at)));
+function bloc(x,c){const N=F&&F.isAdmin?discutii(c):[];
+  if(!(x&&(x.obs||x.det.length))&&!N.length)return "";
+  return `<div class="ev-note ev-cer"><div class="k">Ce a cerut clientul</div>${x&&x.obs?`<p class="cer-t">${esc(x.obs)}</p>`:""}${x&&x.det.length?`<ul>${x.det.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:""}${
+    N.length?`<div class="k cer-d">Discuții cu clientul (le vezi doar tu)</div>${N.map(n=>`<p class="cer-t">${esc(String(n.d||n.at||"").slice(0,10).split("-").reverse().join("."))} — ${esc(n.t)}</p>`).join("")}`:""}</div>`}
+/* fișele mai vechi au meniul și cererile lipite în „Mențiuni speciale”: acolo nu le mai arătăm a doua oară */
+function mentiuni(e){const x=pentru(e);if(!x)return e.notes;const t0=spatii((e.notesRaw||[]).join(" "));let t=t0;
+  [x.obs,x.menu.length?"Meniu: "+x.menu.join(", "):""].map(spatii).filter(Boolean).forEach(s=>{t=t.replace(s,()=>"")});
+  if(t===t0)return e.notes;t=t.replace(/(?:\s*\.){2,}/g,".").replace(/^[\s.]+/,"").trim();return t?[t]:[]}
+/* fișa completată dintr-un contract: același lucru din Contracte, din „Adaugă în fișă” și din calendar */
+function pre(c){const x=dinContract(c),d=det(c),nr=s=>(String(s||"").match(/\d+/)||[""])[0];
+  return {ct:c.id,ora:d.oraStart||c.oraEv||"",pers:nr(d.adulti)||nr(c.invitati),menuIds:x.menuIds.length?x.menuIds:null}}
+async function sync(){if(!F||!F.isAdmin||!D||!cts().length)return;const ev={};
+  D.events.forEach(e=>{const x=dinContract(contract(e));if(!gol(x))ev[window.__qr.code(e,D)]=x});
+  const sig=JSON.stringify(ev);if(sig===lastSig)return;
+  try{await F.fs.doc(`${F.base}/config/cereri`).set({ev,at:new Date().toISOString()});lastSig=sig}catch(err){}}
+window.__cer={pentru,mentiuni,pre,html:e=>bloc(pentru(e),contract(e)),
+  htmlCt:id=>{const c=id&&cts().find(x=>x.id===id);return c?bloc(dinContract(c),c):""},are:e=>{const x=pentru(e);return !!(x&&x.obs)}};
+if(!F)return;
+if(F.isAdmin){setTimeout(sync,3000);setInterval(()=>{if(document.visibilityState==="visible")sync()},10000)}
+else F.fs.doc(`${F.base}/config/cereri`).onSnapshot(s=>{PUB=s.exists&&s.data().ev||{};rerender()},()=>{});
+})();
 
 function render(){
   const v=$("#evView");if(window.__disp)setTimeout(window.__disp.banner);
@@ -3310,7 +3353,7 @@ function viewList(){
     const st=[c.signedId?`<span class="ct-chip on">✓ Semnat</span>`:`<span class="ct-chip">Nesemnat</span>`,
       c.avansPlatit?`<span class="ct-chip on">✓ Avans</span>`:`<span class="ct-chip">Avans neîncasat</span>`,
       c.restPlatit?`<span class="ct-chip on">✓ Diferență</span>`:"",
-      c.portalResp&&c.portalResp.menuIds?`<span class="ct-chip on">✓ Meniu ales</span>`:c.portalTok?`<span class="ct-chip">Portal trimis</span>`:""].join("");
+      c.portalResp&&(c.portalResp.menu||[]).length?`<span class="ct-chip on">✓ Meniu ales</span>`:c.portalTok?`<span class="ct-chip">Portal trimis</span>`:""].join("");
     h+=`<div class="ct-card"><div class="ct-h"><b>${esc(c.nume||"Fără nume")}</b><span>${esc(shortDate(c.dataEv))}${c.locatie?" · "+esc(c.locatie):""}</span></div>
       <div class="ct-m">${esc(c.pret||"")} ${esc(c.moneda||"")} ${esc(c.unitate==="TOTAL"?"total":"/ persoană")} · avans ${esc(c.avans||"—")} ${esc(c.monedaAvans||"")} · diferența la ${esc(shortDate(c.dataRest)||"—")}</div>
       <div class="ct-b ct-st">${st}</div>
@@ -3559,7 +3602,7 @@ async function portalPublish(c,quiet){
 async function portalRefresh(c,quiet){
   if(!c.portalTok)return;
   try{const d=await F.fs.doc(`portal/${c.portalTok}`).get();if(!d.exists)return;const r=(d.data()||{}).resp||{};
-    const nr={seenAt:r.seenAt||"",menu:r.menu||[],obs:r.obs||"",signedAt:r.signedAt||"",nume:r.nume||"",det:r.det||null};
+    const nr={seenAt:r.seenAt||"",menu:r.menu||[],menuIds:r.menuIds||[],obs:r.obs||"",signedAt:r.signedAt||"",nume:r.nume||"",det:r.det||null};
     if(JSON.stringify(nr)!==JSON.stringify(c.portalResp||{})){
       const was=c.portalResp||{};await F.fs.doc(`${F.base}/contracte/${c.id}`).set({portalResp:nr},{merge:true});
       if(nr.signedAt&&!was.signedAt)toast(`${tcase(surname(c.nume))} a semnat contractul în portal ✓`);
@@ -3569,6 +3612,9 @@ async function portalRefresh(c,quiet){
   }catch(e){if(!quiet)toast("Nu am putut citi portalul.")}
 }
 function portalAuto(){let n=0;const t=today();list.forEach(c=>{if(n<12&&c.portalTok&&(!c.portalSaved||(c.dataEv||"")>=t)&&!POR.seen[c.id]){POR.seen[c.id]=1;n++;portalRefresh(c,true)}})}
+/* aplicația rămasă deschisă pe telefon: la revenire (cel mult o dată la 10 minute) citește din nou ce a scris clientul */
+let porAt=Date.now();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||Date.now()-porAt<6e5)return;porAt=Date.now();POR.seen={};portalAuto()});
 async function portalSaveSigned(c,btn){
   if(btn){btn.disabled=true;btn.textContent="Se pregătește contractul semnat…"}
   try{const d=await F.fs.doc(`portal/${c.portalTok}`).get(),r=(d.data()||{}).resp||{};
@@ -4444,7 +4490,7 @@ V.addEventListener("click",async e=>{
     delete INV.arm[ak];invNew(c,k);return}
   const tx=t.closest("[data-thx]");if(tx){F.fs.doc(`${F.base}/contracte/${tx.dataset.thx}`).set({thanksAt:new Date().toISOString()},{merge:true}).catch(()=>{});return}
   const tk=t.closest("[data-thxskip]");if(tk){F.fs.doc(`${F.base}/contracte/${tk.dataset.thxskip}`).set({thanksSkip:true},{merge:true}).catch(()=>{});return}
-  const fi=t.closest("[data-fisa]");if(fi){const c=list.find(x=>x.id===fi.dataset.fisa);if(c&&window.__evNew){const r=c.portalResp||{},dd=detOf(c)||{},dl=DT?DT.rinduri(dd):[];window.__evNew({ct:c.id,nume:tcase(c.locatie||""),data:c.dataEv||"",ora:dd.oraStart||c.oraEv||"",pers:String(dd.adulti||c.invitati||""),note:[r.menu&&r.menu.length?"Meniu: "+r.menu.join(", ")+(r.obs?". "+r.obs:""):"",...dl].filter(Boolean).join("\n"),from:tcase(surname(c.nume)),menuIds:r.menuIds})}return}
+  const fi=t.closest("[data-fisa]");if(fi){const c=list.find(x=>x.id===fi.dataset.fisa);if(c&&window.__evNew){window.__evNew({...window.__cer.pre(c),nume:tcase(c.locatie||""),data:c.dataEv||"",from:tcase(surname(c.nume))})}return}
   const pon=t.closest("[data-porn]");if(pon){const c=list.find(x=>x.id===pon.dataset.porn);if(c)portalPublish(c);return}
   const pou=t.closest("[data-porup]");if(pou){const c=list.find(x=>x.id===pou.dataset.porup);if(c){portalPublish(c).then(()=>portalRefresh(c,false))}return}
   const pow=t.closest("[data-porwa]");if(pow){const c=list.find(x=>x.id===pow.dataset.porwa);if(c&&c.portalTok){const tel=telWa(c.tel);window.open((tel?`https://wa.me/${tel}`:"https://wa.me/")+"?text="+encodeURIComponent(porMsg(c)),"_blank")}return}
@@ -4933,9 +4979,8 @@ function pendHTML(){const P=pending();if(!P.length)return "";
       <span class="qr-la"><button class="btn primary" data-ctev="${esc(c.id)}">Adaugă în fișă</button><button class="btn" data-ctskip="${esc(c.id)}">Nu e nevoie</button></span></div>`).join("")+
     `<p class="ev-file">Se deschide fișa completată din contract, cu cantitățile calculate după numărul de persoane. Le verifici și apeși „Salvează evenimentul”.</p></div>`}
 document.addEventListener("click",e=>{
-  const a=e.target.closest("[data-ctev]");if(a){const c=CT.find(x=>x.id===a.dataset.ctev);if(!c||!window.__evNew)return;const r=c.portalResp||{};
-    const note=[r.menu&&r.menu.length?"Meniu: "+r.menu.join(", ")+(r.obs?". "+r.obs:""):"",c.notesTxt||""].filter(Boolean).join(". ");
-    window.__evNew({nume:tcase(c.locatie||c.nume||""),data:c.dataEv||"",ora:c.oraEv||"",pers:String(c.invitati||"").replace(/\D/g,""),note,from:tcase(String(c.nume||"").split(/\s+/)[0]),auto:true,menuIds:r.menuIds});return}
+  const a=e.target.closest("[data-ctev]");if(a){const c=CT.find(x=>x.id===a.dataset.ctev);if(!c||!window.__evNew)return;
+    window.__evNew({...window.__cer.pre(c),nume:tcase(c.locatie||c.nume||""),data:c.dataEv||"",from:tcase(String(c.nume||"").split(/\s+/)[0]),auto:true});return}
   const s=e.target.closest("[data-ctskip]");if(s){F.fs.doc(`${F.base}/contracte/${s.dataset.ctskip}`).set({evSkip:true},{merge:true}).catch(()=>{});return}
 });
 const LOGO_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 132.86"><defs><style>.cls-1,.cls-2{fill:#292929;}.cls-1{fill-rule:evenodd;}</style></defs><g id="Layer_2" data-name="Layer 2"><g id="Layer_1-2" data-name="Layer 1"><path class="cls-1" d="M26.41,2.63c3.72,0,6.79,2.23,6.79,6.12,0,3.7-2.78,6.3-6.74,6.3H23.72V12.73h2.74c2.71,0,4.47-1.48,4.47-4S29.08,5,26.41,5H24.67c-2.6,0-5,.94-5,3.87v1.8H17.47V8.87C17.33,6.6,15.33,5.41,13,5.41H6.3c-2.69,0-3.92,1.43-3.92,3.23,0,2.32,1.58,3.67,4,3.67H8.77v2.38H6.3c-4.77,0-6.06-3.31-6.06-6C.24,5.57,2.09,3,6.27,3H13a6.09,6.09,0,0,1,5.46,2.78c1.27-2.33,3.36-3.14,6.14-3.14Z"/><polygon class="cls-1" points="0.29 18.81 32.8 18.81 32.8 21.19 2.47 21.19 2.47 23.93 0.29 23.93 0.29 18.81"/><path class="cls-1" d="M33.11,33.2c0,4-3.05,6.44-6.72,6.44H6.74C3.27,39.64,0,37.46,0,33.2,0,29.27,3.16,27,6.79,27H26.34C29.77,27,33.11,29,33.11,33.2Zm-30.93,0c0,2.72,2,4,4.56,4H26.39a5.36,5.36,0,0,0,2.78-.69L2.56,31.56A3.6,3.6,0,0,0,2.18,33.2ZM4,30.13l26.61,4.81a4.23,4.23,0,0,0,.31-1.74c0-2.58-2.09-3.82-4.54-3.82H6.79A5.4,5.4,0,0,0,4,30.13Z"/><path class="cls-1" d="M6.3,43.46h5c2.67,0,4.32,2.43,6.46,4.87,2,2.28,4,4.52,5.91,4.61h6.88V43.46H32.8V55.39H23.69c-2.75-.13-5.38-3-7.52-5.52-1.64-1.89-3.22-4-4.85-4h-5c-3,0-3.94,1.85-3.94,3.52,0,2.33,1.7,3.53,4.08,3.53H8.88v2.28H6.41C2,55.17.29,52.2.29,49.36A5.66,5.66,0,0,1,6.3,43.46Z"/><polygon class="cls-1" points="28.54 65.94 32.8 65.94 32.8 68.27 28.54 68.27 28.54 65.94"/><path class="cls-1" d="M26.39,74.37H6.83c-4.09,0-4.36,1.84-4.36,4.16v3.58H30.52V78.53C30.52,76.64,30.19,74.37,26.39,74.37ZM.29,78.53C.29,75.3.74,72,6.83,72H26.39c6.5,0,6.41,5.07,6.41,6.54v6H.29Z"/><polygon class="cls-1" points="2.42 92.68 32.8 92.68 32.8 95.04 2.42 95.04 2.42 99.58 0.29 99.58 0.29 88.16 2.42 88.16 2.42 92.68"/><path class="cls-1" d="M24,102.29h2.38c3.63,0,6.78,2,6.78,6.23,0,3.82-2.75,6.49-6.87,6.45H23.12v-2.4H26.3c2.4.09,4.67-1.25,4.67-4,0-2.56-2-3.85-4.58-3.85H24.21c-2.14,0-3,1.89-4.25,4.12-1.49,2.66-3,5.82-6.72,6.11H6.74c-3.72,0-6.69-1.87-6.69-6,0-3.67,2.82-5.76,6.6-5.76h4.21v2.36H6.68c-2.41,0-4.41.93-4.41,3.4,0,2.09,1.45,3.49,4.47,3.49h6.41c2.13-.15,3.32-2.06,4.41-4C19.42,105.18,20.71,102.29,24,102.29Z"/><polygon class="cls-1" points="21.98 127.21 21.98 120.2 24.12 120.2 24.12 127.21 30.61 127.21 30.61 118.37 32.8 118.37 32.8 129.68 0.29 129.68 0.29 118.37 2.42 118.37 2.42 127.21 21.98 127.21"/><path class="cls-2" d="M1125,131.33h-16.53V97.46L1084.11,1.28H1101L1113.28,49l3.43,16.26,3.5-16.31c1.16-4.52,2.29-8.91,3.42-13.29,2.7-10.48,5.49-21.32,8-31.59l.69-2.85,17.33,0L1125,97.47Z"/><path class="cls-2" d="M1076.34,131.33h-16.4V100h-22v31.33h-16.74V1.26H1038v83h22v-83h16.4Z"/><path class="cls-2" d="M970.44,131.35H953.69V1.28h27.55c19,0,27.54,14.2,27.54,28.27V69.64c0,18.57-14.19,28.6-27.54,28.6h-10.8Zm0-48.79h10.8c5.54,0,11.16-4.44,11.16-12.92V29.55c0-5.74-1.93-12.58-11.16-12.58h-10.8Z"/><path class="cls-2" d="M912.89,132.69c-16.3,0-28.13-12.28-28.13-29.2V29.21c0-20,14.58-29.18,28.13-29.18C928.58,0,940,12.38,940,29.41v73.88C940,123.49,925.93,132.69,912.89,132.69Zm0-116.95c-10.25,0-11.35,9.42-11.35,13.47v74.28c0,3.11.81,13.27,11.35,13.27,9.88,0,10.65-10.31,10.65-13.47V29.41C923.54,23.1,920.75,15.74,912.89,15.74Z"/><path class="cls-2" d="M845.78,132.86a27.78,27.78,0,0,1-20-8c-5.34-5.4-8.23-13.16-8.13-21.86V87.38h16.61V103.1c-.16,4.46,1.14,8.38,3.55,10.88a10.66,10.66,0,0,0,8,3.12c10.05,0,10.83-10.44,10.83-13.65V95.2c0-5-3.94-7.35-11.49-11.51l-4-2.2C831.33,76,819.09,69.22,818,54V29.06c0-17.9,10-29,26.23-29,15.27,0,25.53,11.53,25.53,28.7V48.47H853.27V28.9c0-8.6-3-13-9.07-13-6.27,0-9.45,4.41-9.45,13.12V53.2c.46,6,6.17,9.73,13,13.57l3,1.67c11.47,6.36,22.31,12.38,22.31,26v9C873.07,121,862.1,132.86,845.78,132.86Z"/><path class="cls-2" d="M778.07,132.69c-16.3,0-28.13-12.28-28.13-29.2V29.22c0-20,14.58-29.18,28.13-29.18,15.69,0,27.08,12.35,27.08,29.37v73.88C805.15,117.45,796.68,132.69,778.07,132.69Zm0-116.94c-10.25,0-11.35,9.42-11.35,13.47v74.27c0,3.11.82,13.27,11.35,13.27,9.9,0,10.67-10.31,10.67-13.47V29.41C788.74,23.11,785.94,15.75,778.07,15.75Z"/><path class="cls-2" d="M741.14,131.36H697.58V1.29h16.74V115.66h26.82Z"/><path class="cls-2" d="M682.65,131.33H665.9V1.26h16.75Z"/><path class="cls-2" d="M651,131.33H634.59V100h-22v31.32H595.89V1.26h16.74v83.05h22v-83H651Z"/><path class="cls-2" d="M545.05,131.33H528.3V1.52h27.57c19,0,27.56,14.16,27.56,28.2v40c0,18.54-14.2,28.54-27.56,28.54H545.05Zm0-48.7h10.82c5.55,0,11.17-4.43,11.17-12.89v-40c0-5.72-1.94-12.55-11.17-12.55H545.05Z"/><polygon class="cls-1" points="498.68 122.59 498.68 131.33 460.43 131.33 460.43 1.35 470.28 1.35 470.28 122.59 498.68 122.59"/><polygon class="cls-1" points="442.93 1.35 442.93 131.33 433.07 131.33 433.07 1.35 442.93 1.35"/><path class="cls-1" d="M401.44,87.71l-5-31.56-4.65-38.46-4.64,38.46L382.3,87.71ZM397.35,1.35l20.26,130h-9.68l-5.37-34.9v.19H381.22v-.19l-5.42,34.9H366l20-130Z"/><polygon class="cls-1" points="341.32 9.89 341.32 131.31 331.85 131.31 331.85 9.89 313.63 9.89 313.63 1.35 359.38 1.35 359.38 9.89 341.32 9.89"/><path class="cls-1" d="M272.74,83.6c5,6.68,10.91,14.12,37.11,47.71H297.59L267.53,93.46,264,100.13v31.18h-9.84V1.35H264V81.56l8.74-21.51,25.41-58.7h10.58Z"/><path class="cls-1" d="M237.19,105.48c0,13.4-7.8,27.35-24.91,27.35-16.19,0-25.83-12.49-25.83-27.73V27.75c0-16.72,10-27.69,25.66-27.69,15.24,0,25.08,10.21,25.08,27.52V39.46H227.9V27.75C227.9,14.92,222.49,9,212.28,9c-9.3,0-16,7.08-16,18.79v77.56c0,9.3,5.39,18.56,16,18.56s15.42-8.73,15.42-18.39V94.34h9.49v11.14Z"/><path class="cls-1" d="M169,105.65c0,13.78-8.18,27.18-24.72,27.18-16.19,0-25.83-12.28-25.83-27V27.18c0-13.91,8.69-26.95,25.83-26.95C159.84.23,169,12.89,169,27.39Zm-24.72,18.22c10.21,0,15.24-8.35,15.24-18.22V27.39c0-9.11-4.65-18.43-15.24-18.43-11,0-16,8.2-16,18.22v78.68C128.21,115.35,133.24,123.87,144.23,123.87Z"/><path class="cls-1" d="M101.42,105.45c0,13.4-7.8,27.35-24.9,27.35-16.18,0-25.82-12.49-25.82-27.73V27.74C50.7,11,60.74.06,76.35.06c15.24,0,25.07,10.21,25.07,27.51V39.45H92.16V27.74C92.16,14.91,86.73,9,76.52,9c-9.29,0-16,7.07-16,18.78v77.54c0,9.3,5.39,18.56,16,18.56S92,115.11,92,105.45V94.31h9.47Z"/><path class="cls-2" d="M1181.13,0a19.23,19.23,0,0,1,9.28,2.45,17.08,17.08,0,0,1,7.08,7,19.12,19.12,0,0,1,0,18.87,17.65,17.65,0,0,1-7,7,18.87,18.87,0,0,1-18.77,0,17.67,17.67,0,0,1-7-7,19.38,19.38,0,0,1-2.52-9.37,19.13,19.13,0,0,1,2.56-9.49,17.22,17.22,0,0,1,7.08-7A19.24,19.24,0,0,1,1181.13,0Zm0,3.11a15.72,15.72,0,0,0-7.72,2.05A14.53,14.53,0,0,0,1167.5,11a15.92,15.92,0,0,0,0,15.68,14.6,14.6,0,0,0,5.82,5.84,15.66,15.66,0,0,0,15.7,0,14.5,14.5,0,0,0,5.83-5.84,15.67,15.67,0,0,0,2-7.78,16,16,0,0,0-2.09-7.9,14.39,14.39,0,0,0-5.9-5.85,15.8,15.8,0,0,0-7.75-2.05Zm-8.29,26.2V9h7a16.59,16.59,0,0,1,5.18.55,5,5,0,0,1,2.56,1.95,5.43,5.43,0,0,1,.92,3,5.5,5.5,0,0,1-1.58,3.89,6.55,6.55,0,0,1-4.21,1.84,6,6,0,0,1,1.74,1.09,23.48,23.48,0,0,1,3,4l2.51,3.95h-4l-1.81-3.19a17,17,0,0,0-3.43-4.77,4.15,4.15,0,0,0-2.6-.66h-2v8.62Zm3.28-11.43h4c1.9,0,3.24-.26,3.91-.87a2.61,2.61,0,0,0,1-2.2,2.91,2.91,0,0,0-.47-1.66,3.47,3.47,0,0,0-1.43-1.06,10.83,10.83,0,0,0-3.28-.36h-3.74Z"/></g></g></svg>`;

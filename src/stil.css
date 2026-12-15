@@ -232,6 +232,9 @@ nav.tabs button{flex:1 0 auto;padding:12px 12px}
 .ev-note .k{font-size:.85rem;color:var(--muted)}
 .ev-note p{margin:2px 0;font-weight:700}
 .ev-note button{margin-top:6px}
+.ev-note .cer-t{white-space:pre-line;font-weight:500}
+.ev-cer ul{margin:6px 0 2px;padding-left:20px}
+.ev-cer .cer-d{margin-top:10px}
 .ev-progress{display:flex;align-items:center;gap:12px;margin:20px 0 0}
 .ev-pbar{flex:1;height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
 .ev-pbar i{display:block;height:100%;background:var(--c);transition:width .25s}
