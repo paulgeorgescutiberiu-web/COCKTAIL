@@ -34,7 +34,7 @@ FIRMA = {
     "legalName": "Bar Philosophy SRL",
     "vatID": "RO34409957",
     "taxID": "34409957",
-    "identifier": {"@type": "PropertyValue", "propertyID": "Nr. Reg. Com.", "value": "J32/379/2015"},
+    "identifier": {"@type": "PropertyValue", "propertyID": "Nr. Reg. Com.", "value": "J2015000379326"},
     "description": "Bar mobil de cocktailuri pentru nunți, evenimente corporate și petreceri private, în Sibiu și în toată țara, din 2013.",
     "url": SITE + "/",
     "logo": ASSETS + "img/logo.svg",
