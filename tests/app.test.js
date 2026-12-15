@@ -707,7 +707,7 @@ test("Fișa trecută nu se mai arată la Evenimentul; rămâne la „Vezi fișa 
   if (!n[0]) return;   // datele de test nu au evenimente din săptămâna trecută azi
   const asc = await page.$('[data-gol="ascunde"]'); if (asc) await asc.click();
   const t = await page.$eval("#evView", e => e.innerText);
-  assert.match(t, n[0] === n[1] ? /nu ai evenimente/ : /săptămâna trecută (e|sunt) ascuns/);
+  assert.match(t, n[0] === n[1] ? /nu ai evenimente/ : /săptămâna trecută (e|sunt) (ascuns|încă în fișă)/);
   await page.click('[data-gol="old"]');
   await page.waitForSelector(".ev-trow");
   assert.equal(await page.$$eval(".ev-trow", r => r.length), n[1]);

@@ -164,7 +164,6 @@ async function enSave(btn){
   enGrab();const e=EN;
   if(!e.nume){e.msg="Scrie locația sau numele evenimentului.";render();return}
   if(!e.data){e.msg="Alege data evenimentului.";render();return}
-  if(e.col==null&&e.target==="append"&&!e.tAles&&enGuessTarget(e.data)==="new"){e.target="new";e.okNew=false}   // data e în altă săptămână decât fișa
   let next;try{next=enBuild();parseAOA(next.aoa,next.fileName)}catch(err){e.msg="Nu am putut construi fișa: "+(err.message||"");render();return}
   if(e.col==null&&e.target==="new"&&D&&EVD&&!e.okNew){e.okNew=true;e.msg=`Atenție: vei înlocui săptămâna încărcată acum (${D.events.map(x=>x.name).join(", ")}) cu o săptămână nouă. Ea rămâne salvată în „Săptămâni anterioare”. Apasă încă o dată „Salvează evenimentul” ca să confirmi.`;render();return}
   btn.disabled=true;btn.textContent="Se salvează…";
