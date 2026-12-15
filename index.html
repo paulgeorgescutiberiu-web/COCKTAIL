@@ -3115,7 +3115,7 @@ const V=$("#v-contracte"),PV=$("#v-postare"),F=window.CPFS;
 if(!V||!F)return;
 const MONTHS=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
 const JUD={AB:"ALBA",AR:"ARAD",AG:"ARGEȘ",BC:"BACĂU",BH:"BIHOR",BN:"BISTRIȚA-NĂSĂUD",BT:"BOTOȘANI",BV:"BRAȘOV",BR:"BRĂILA",B:"BUCUREȘTI",BZ:"BUZĂU",CS:"CARAȘ-SEVERIN",CL:"CĂLĂRAȘI",CJ:"CLUJ",CT:"CONSTANȚA",CV:"COVASNA",DB:"DÂMBOVIȚA",DJ:"DOLJ",GL:"GALAȚI",GR:"GIURGIU",GJ:"GORJ",HR:"HARGHITA",HD:"HUNEDOARA",IL:"IALOMIȚA",IS:"IAȘI",IF:"ILFOV",MM:"MARAMUREȘ",MH:"MEHEDINȚI",MS:"MUREȘ",NT:"NEAMȚ",OT:"OLT",PH:"PRAHOVA",SM:"SATU MARE",SJ:"SĂLAJ",SB:"SIBIU",SV:"SUCEAVA",TR:"TELEORMAN",TM:"TIMIȘ",TL:"TULCEA",VS:"VASLUI",VL:"VÂLCEA",VN:"VRANCEA"};
-const FIRMA_DEF={nume:"S.C. BAR PHILOSOPHY S.R.L",scurt:"SC Bar Philosophy SRL",sediu:"CISNĂDIE, str. DANIEL RENARD, nr. 2, județul SIBIU",orc:"SIBIU",reg:"J32/379 din 23-04-2015",cui:"34409957",iban:"RO62REVO0000356839517265",banca:"REVOLUT BANK",repr:"GEORGESCU PAUL TIBERIU",functie:"ADMINISTRATOR",gClient:"924422421135-vt8hpctl4v8fh9tqbc5mp8g8jch5jeln.apps.googleusercontent.com",gCal:"cocktailphilosophy@gmail.com"};
+const FIRMA_DEF={nume:"S.C. BAR PHILOSOPHY S.R.L",scurt:"SC Bar Philosophy SRL",sediu:"CISNĂDIE, str. DANIEL RENARD, nr. 2, județul SIBIU",orc:"SIBIU",reg:"J2015000379326",cui:"RO34409957",iban:"RO62REVO0000356839517265",banca:"REVOLUT BANK",repr:"GEORGESCU PAUL TIBERIU",functie:"ADMINISTRATOR",gClient:"924422421135-vt8hpctl4v8fh9tqbc5mp8g8jch5jeln.apps.googleusercontent.com",gCal:"cocktailphilosophy@gmail.com"};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const bigDate=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${+m[3]} ${MONTHS[+m[2]-1].toUpperCase()} ${m[1]}`:""};
 const shortDate=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}.${m[2]}.${m[1]}`:""};
@@ -3132,8 +3132,10 @@ function subscribe(){
     e=>{V.innerHTML=`<p class="notice">Contractele nu se pot încărca. ${e&&e.code==="permission-denied"?"Verifică regulile din Firebase (contracte).":"Verifică internetul."}</p>`});
   F.fs.doc(`${F.base}/privat/semnatura`).get().then(d=>{sig=d.exists&&d.data().img||null;if(mode!=="list")render()}).catch(()=>{});
   F.fs.doc(`${F.base}/privat/firma`).get().then(d=>{firma=d.exists?{...FIRMA_DEF,...d.data()}:{...FIRMA_DEF};
-    /* sediul vechi, dacă a rămas salvat la Datele firmei, se citește ca cel nou (dec. 2026) */
-    if(/slimnic/i.test(firma.sediu||""))firma.sediu=FIRMA_DEF.sediu;if(PV&&!PV.hidden)socRender()}).catch(()=>{firma={...FIRMA_DEF}});
+    /* sediul, nr. de la Registrul Comerțului și CUI-ul vechi, dacă au rămas salvate la Datele firmei, se citesc ca cele noi (dec. 2026) */
+    if(/slimnic/i.test(firma.sediu||""))firma.sediu=FIRMA_DEF.sediu;
+    if(/J32\/379/i.test(firma.reg||""))firma.reg=FIRMA_DEF.reg;
+    if(String(firma.cui||"").trim()==="34409957")firma.cui=FIRMA_DEF.cui;if(PV&&!PV.hidden)socRender()}).catch(()=>{firma={...FIRMA_DEF}});
 }
 
 /* ---------- Citirea buletinului, pe dispozitiv ---------- */
