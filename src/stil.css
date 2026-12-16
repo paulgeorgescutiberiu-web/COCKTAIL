@@ -610,3 +610,5 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .ev-ret.ev-xp{grid-template-columns:1fr 84px 40px;grid-template-areas:"l x y"}
 .rt-q button{white-space:nowrap;padding:4px 6px}.rt-q .plin{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
 /*@include incarcare.css*/
+
+.rt-q button{flex:0 0 auto;padding:4px 16px}.rt-q .on{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf)}
