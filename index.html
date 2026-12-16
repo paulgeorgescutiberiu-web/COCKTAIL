@@ -706,10 +706,11 @@ body:has(#syncBar.sy-off) .inc-undo,body:has(#syncBar.sy-wait) .inc-undo{bottom:
 
 .inc-p{flex:0 0 auto;font:inherit;font-size:.78rem;font-weight:700;min-height:36px;padding:2px 10px;border:1.5px dashed var(--line);border-radius:999px;background:none;color:var(--muted);cursor:pointer}.inc-p[aria-pressed="true"]{border:1.5px solid var(--warn);background:var(--warn-bg);color:var(--warn)}.en-q .inc-p{justify-self:start;align-self:flex-start;margin-top:4px}
 .ev-item .lbl small.inc-pt{color:var(--warn);font-weight:700}
+.ev-item label.rt-dus{flex:0 0 auto;min-height:44px;padding:0;gap:6px;align-self:center}.ev-item .rt-dus .ev-xin{appearance:auto;-webkit-appearance:none;display:block;width:50px;height:34px;min-height:34px;border:0;border-bottom:2px dashed var(--muted);border-radius:0;background:none;text-align:center}
 
 
 .rt-q button{flex:0 0 auto;padding:4px 16px}.rt-q .on{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf)}
-.ev-ret.rt-r{grid-template-columns:76px minmax(0,1fr) 18px 58px;grid-template-areas:"l l d d" "r b b c";gap:8px}.rt-r .ev-rin{width:100%;min-width:0}.rt-r .rt-q button{padding:4px 9px}.rt-r .lbl{grid-area:l;font-weight:600}.rt-r .lbl small{font-weight:400}.rt-r .ev-rin{grid-area:r}.rt-r .rt-q{grid-area:b}.rt-r .cons{grid-area:c}
+.ev-ret.rt-r{grid-template-columns:76px minmax(0,1fr) 18px 58px;grid-template-areas:"l l d d" "r b b c";gap:8px}.rt-r .ev-rin{width:100%;min-width:0}.rt-r .rt-q{min-width:0;flex-wrap:nowrap}.rt-r .rt-q button{padding:4px 9px;flex:0 1 auto;min-width:0;white-space:normal;line-height:1.15}.rt-r .lbl{grid-area:l;font-weight:600}.rt-r .lbl small{font-weight:400}.rt-r .ev-rin{grid-area:r}.rt-r .rt-q{grid-area:b}.rt-r .cons{grid-area:c}
 .rt-dus{grid-area:d;align-self:start;justify-self:end;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem}.rt-dus b{color:var(--ink);font-size:1rem}.rt-dus .ev-xin{width:50px;min-height:34px;height:34px;padding:2px 4px;font-size:1rem;font-weight:600;background:none;border:0;border-bottom:2px dashed var(--muted);border-radius:0}.rt-dus .ev-xin:focus{border-bottom:2px solid var(--c)}
 </style>
 </head>
@@ -1639,9 +1640,11 @@ function lastEdit(x){
 function retPlus(ev,k){const x=(retFor(ev).extra||{})[k];return x&&typeof x.plus==="number"&&x.plus>0?x.plus:0}
 const inFisa=(e,k)=>{const x=e.values[k];return !!x&&typeof x.v==="number"&&x.v>0};
 let RET_F=null;   // {ev,keys}: „doar nenumărate”; lista e înghețată la apăsare, ca rândurile să nu sară cât scrii
+/* cât s-a dus la o poziție fără cantitate în fișă: scris de barmani la Încărcare sau la Retur (extra[articol]={luat}) */
+const luatScris=(e,it)=>{if(inFisa(e,it.key))return 0;const y=(retFor(e.id).extra||{})[it.key];return y&&y.luat>0?y.luat:0};
 function retRows(e){
-  return CATS.filter(c=>QTY_CATS.includes(c.id)).map(c=>({name:c.name,rows:D.items.filter(it=>it.cat===c.id)
-    .map(it=>({it,x:e.values[it.key]})).filter(p=>p.x&&typeof p.x.v==="number"&&p.x.v>0).map(p=>{const plus=retPlus(e.id,p.it.key);return plus?{it:p.it,x:{...p.x,v:p.x.v+plus,plus}}:p})})).filter(g=>g.rows.length);
+  return CATS.filter(c=>QTY_CATS.includes(c.id)).map(c=>({name:c.name,rows:D.items.filter(it=>it.cat===c.id).map(it=>{const l=luatScris(e,it);if(l)return {it,x:{v:l}};
+    if(!inFisa(e,it.key))return null;const x=e.values[it.key],plus=retPlus(e.id,it.key);return {it,x:plus?{...x,v:x.v+plus,plus}:x}}).filter(Boolean)})).filter(g=>g.rows.length);
 }
 function retStats(e){const all=retRows(e).flatMap(g=>g.rows);return {all,filled:all.filter(p=>retVal(e.id,p.it.key)!=null).length}}
 function segHTML(){
@@ -1680,10 +1683,11 @@ function viewRetur(e){
   if(!ro&&(filled<all.length||RET_F&&RET_F.ev===e.id))h+=`<p class="rt-f"><button class="btn" data-retf="1">${RET_F&&RET_F.ev===e.id?"Arată toate articolele":`Arată doar cele nenumărate (${all.length-filled})`}</button></p>`;
   if(filled||!all.length&&retFara(e).length)h+=retIssuesHTML(e,false).replace(/<div class="cx-btns">[\s\S]*?<\/div><\/div>$/,"</div>");
   const filtru=!!(RET_F&&RET_F.ev===e.id);   // „doar cele nenumărate” = doar marfa cu cantitate
-  CATS.filter(c=>QTY_CATS.includes(c.id)).forEach(c=>{const g=G.find(x=>x.name===c.name)||{name:c.name,rows:[]},gl=filtru?[]:D.items.filter(it=>it.cat===c.id&&!inFisa(e,it.key));
+  CATS.filter(c=>QTY_CATS.includes(c.id)).forEach(c=>{const g=G.find(x=>x.name===c.name)||{name:c.name,rows:[]},gl=filtru?[]:D.items.filter(it=>it.cat===c.id&&!inFisa(e,it.key)&&!luatScris(e,it));
     const R0=RET_F&&RET_F.ev===e.id?g.rows.filter(p=>RET_F.keys.has(p.it.key)):g.rows,gol=g.rows.filter(p=>retVal(e.id,p.it.key)==null);if(!R0.length&&!gl.length)return;
     h+=`<h2 class="ev-h2">${g.name}</h2><div class="ev-list">`;
-    h+=R0.map(({it,x})=>retRand(e,it,x,ro)).join("")+gl.map(it=>{const y=retExtra(e.id)[it.key];return retRand(e,it,y&&y.luat>0?{v:y.luat}:e.values[it.key],ro)}).join("")+`</div>`;
+    /* în ordinea din fișă, ca rândul să nu sară când se scrie „dus” */
+    h+=[...R0,...gl.map(it=>({it,x:e.values[it.key]}))].sort((a,b)=>D.items.indexOf(a.it)-D.items.indexOf(b.it)).map(({it,x})=>retRand(e,it,x,ro)).join("")+`</div>`;
     if(!ro&&gol.length>1)h+=`<button class="btn rt-rest" data-rrest="${esc(gol.map(p=>p.it.key).join("|"))}">Restul (${gol.length}) s-au consumat în întregime</button>`;
   });
   if(!G.length)h+=`<div class="ev-ok">Fișa nu are încă nicio cantitate. Scrieți totuși ce s-a întors: se păstrează, iar consumul se calculează când trece Paul ce s-a dus (sau scrieți voi la „dus”, lângă denumire).</div>`;
@@ -1878,14 +1882,14 @@ function viewIncarcare(e,G){
   ordAsculta();
   const ro=DB&&canWrite===false,nec=new Set(deIncarcat(e).map(i=>i.key)),ls=loadStats(e),ram=ls.n-ls.ok;
   if(INC.ed&&evAdm())return incOrdine();
-  const it=k=>D.items.find(x=>x.key===k),pp=k=>incPaul(e,it(k)),nu=k=>incNu(e,it(k)),ramP=D.items.filter(i=>incPaul(e,i)&&!incNu(e,i)&&!isChecked(e.id,i.key));
+  const it=k=>D.items.find(x=>x.key===k),camp=k=>{const i=it(k);return !incEch(i)&&!inFisa(e,k)&&!incNu(e,i)},faraCat=k=>camp(k)&&isChecked(e.id,k)&&!luatScris(e,it(k)),pp=k=>incPaul(e,it(k)),nu=k=>incNu(e,it(k)),ramP=D.items.filter(i=>incPaul(e,i)&&!incNu(e,i)&&!isChecked(e.id,i.key));
   let h=`<div class="inc-sus"><b class="inc-nr">${!ls.n?"Nimic de încărcat":ram?`Mai ai ${ram} de încărcat`:"Totul e încărcat ✓"}</b><div class="ev-pbar"><i style="width:${ls.n?ls.ok/ls.n*100:0}%"></i></div><span class="ev-ptext">${ls.ok} din ${ls.n} bifate</span></div>`;
   h+=`<button type="button" class="btn inc-mare" data-inc="f" aria-pressed="${INC.f}">${INC.f?`Arată și ce e bifat`:`Ascunde ce e bifat`}</button>`;
   h+=`<p class="ev-mode">${DB?(ro?"Vezi bifele echipei, dar nu poți bifa.":"Bifele se văd la toată echipa, în timp real. Ecranul rămâne aprins cât încarci, dacă telefonul permite."):"Bifele se salvează doar pe acest dispozitiv."}</p>`;
   const rand=r=>{const c=isChecked(e.id,r.k),w=c?whoText(whoInfo(e.id,r.k)):"";
-    return `<div class="ev-item ${c?"done":""} ${r.blank?"blank":""}"><label><input type="checkbox" data-k="${r.k}" ${c?"checked":""} ${ro?"disabled":""}><span class="lbl">${esc(r.label)}${r.sub?`<small>${esc(r.sub)}</small>`:""}${pp(r.k)&&!evAdm()?`<small class="inc-pt">O pune Paul</small>`:!pp(r.k)&&!nec.has(r.k)&&!nu(r.k)?`<small>fără cantitate în fișă</small>`:""}${w?`<small class="who">${esc(w)}</small>`:""}</span></label>
-      ${evAdm()&&!ro&&!incEch(it(r.k))?`<button type="button" class="inc-p" data-inc="paul" data-k2="${r.k}" aria-pressed="${pp(r.k)}">${pp(r.k)?"✓ ":""}O pune Paul</button>`:""}${r.rec?`<button class="ev-rec" data-rec="${esc(r.rec.id)}">Rețetă</button>`:""}<span class="qv ${r.txt?"txt":""}">${esc(r.q)}</span></div>`};
-  const arat=r=>INC.f?!nu(r.k)&&!isChecked(e.id,r.k):true,poz=new Map(ORD.map((l,i)=>[l,i]));
+    return `<div class="ev-item ${c&&!faraCat(r.k)?"done":""} ${r.blank?"blank":""}"><label><input type="checkbox" data-k="${r.k}" ${c?"checked":""} ${ro?"disabled":""}><span class="lbl">${esc(r.label)}${r.sub?`<small>${esc(r.sub)}</small>`:""}${pp(r.k)&&!evAdm()?`<small class="inc-pt">O pune Paul</small>`:!pp(r.k)&&!nec.has(r.k)&&!nu(r.k)?faraCat(r.k)?`<small class="inc-pt">bifat: scrie și câte ai luat</small>`:`<small>fără cantitate în fișă</small>`:""}${w?`<small class="who">${esc(w)}</small>`:""}</span></label>
+      ${evAdm()&&!ro&&!incEch(it(r.k))?`<button type="button" class="inc-p" data-inc="paul" data-k2="${r.k}" aria-pressed="${pp(r.k)}">${pp(r.k)?"✓ ":""}O pune Paul</button>`:""}${r.rec?`<button class="ev-rec" data-rec="${esc(r.rec.id)}">Rețetă</button>`:""}${camp(r.k)?`<label class="rt-dus" data-xk="${esc(r.k)}"><span>luat</span><input class="ev-xin" data-f="luat" type="text" inputmode="decimal" autocomplete="off" value="${luatScris(e,it(r.k))?num(luatScris(e,it(r.k))):""}" placeholder="?" aria-label="Luat ${esc(r.label)}" ${ro?"disabled":""}></label>`:`<span class="qv ${r.txt?"txt":""}">${esc(r.q)}</span>`}</div>`};
+  const arat=r=>INC.f?!nu(r.k)&&(!isChecked(e.id,r.k)||faraCat(r.k)):true,poz=new Map(ORD.map((l,i)=>[l,i]));
   const toate=G.flatMap(g=>g.rows.map(r=>({...r,g:g.name}))),cu=toate.filter(r=>poz.has(incLab(r.k))).sort((a,b)=>poz.get(incLab(a.k))-poz.get(incLab(b.k)));
   const sect=(t,L)=>{const V=L.filter(arat);if(!V.length)return "";const N=L.filter(r=>nec.has(r.k)),b=N.filter(r=>isChecked(e.id,r.k)).length;
     return `<h2 class="ev-h2">${t} <span class="cnt ${N.length&&b===N.length?"all":""}">${!N.length?"":b===N.length?"toate bifate ✓":`${b} din ${N.length} bifate`}</span></h2><div class="ev-list">${V.map(rand).join("")}</div>`};
@@ -1896,6 +1900,7 @@ function viewIncarcare(e,G){
     h+=L.length?`<div class="ev-alert inc-fin" role="status"><b>${L.length===1?"Lipsește un articol":`Lipsesc ${L.length} articole`}. Nu pleca încă.</b><ul>${L.map(r=>`<li>${esc(r.label)}: ${esc(r.q)}</li>`).join("")}</ul></div>`
       :`<div class="ev-ok inc-fin" role="status"><b>Totul e bifat: ${ls.n} articole.</b> ${SY.n?"Bifele sunt pe telefon și încă se trimit la echipă.":ramP.length?"":"Poți pleca."}</div>`;
     if(ramP.length)h+=`<div class="ev-alert" role="status"><b>Le pune Paul și nu sunt bifate încă:</b> ${ramP.map(i=>esc(i.label)+(e.values[i.key]&&e.values[i.key].v?" "+esc(typeof e.values[i.key].v==="number"?num(e.values[i.key].v):e.values[i.key].v):"")).join(", ")}</div>`}
+  if(INC.fin===e.id){const L=toate.filter(r=>faraCat(r.k));if(L.length)h+=`<div class="ev-alert inc-fc" role="status"><b>Bifate, dar fără cantitate:</b> ${L.map(r=>esc(r.label)).join(", ")}. Scrie câte ai luat, altfel nu intră în consum.</div>`}
   h+=`<div class="inc-jos">${ls.ok&&!ro?`<button class="ev-link" id="evReset">Debifează tot</button>`:""}${evAdm()&&ram?`<button class="ev-link" id="evAll">Bifează tot</button>`:""}${evAdm()?`<button type="button" class="ev-link" data-inc="ord">${ORD.length?"Schimbă ordinea din depozit":"Pune ordinea din depozit"}</button>`:""}</div>`;
   if(INC.undo&&INC.undo.ev===e.id)h+=`<div class="inc-undo" role="status"><span>${esc(INC.undo.t)} ${INC.undo.v?"bifat":"debifat"}</span><button type="button" data-inc="undo">Anulează</button></div>`;
   return h}
@@ -2121,7 +2126,6 @@ function grabPrices(){
 /* Verificarea returului înainte de Excelul de consum */
 function retIssues(e){const all=retStats(e).all,over=[],miss=[];
   all.forEach(p=>{const rv=retVal(e.id,p.it.key);if(rv==null)miss.push(p.it.label);else if(rv>p.x.v)over.push({l:p.it.label,s:p.x.v,r:rv})});
-  const X=typeof retExtra==="function"?retExtra(e.id):{};Object.entries(X).forEach(([k,v])=>{if(v&&!inFisa(e,k)&&typeof v.luat==="number"&&retVal(e.id,k)>v.luat){const it=D.items.find(i=>i.key===k);over.push({l:(it?it.label:k)+" (luat în plus)",s:v.luat,r:retVal(e.id,k)})}});
   const pierd=all.map(p=>({l:p.it.label,x:retLoss(e.id,p.it.key)})).filter(p=>p.x);
   return {over,miss,pierd,fara:retFara(e),any:all.length>miss.length,n:all.length}}
 function retIssuesHTML(e,withDl){const I=retIssues(e);if(!I.fara.length&&!I.over.length&&!(I.any&&I.miss.length)&&I.any&&!(cxAdmin()&&I.pierd.length))return "";
@@ -3137,7 +3141,9 @@ $("#evView").addEventListener("change",ev=>{
     if(bad)toast("Scrie un număr, de exemplu 2 sau 0,5.");
     const y=retExtra(route)[k],f=ins[0].dataset.f;if(y&&typeof y.retur==="number")setReturn(route,k,y.retur);
     setExtra(route,k,vals[f]?{[f]:vals[f]}:null);
-    const ri=row.querySelector(".ev-rin");if(ri){ri.dataset.sent=vals[f]||"";updateRetRow(ri,retVal(route,k))}rerender();return}
+    const ri=row.querySelector(".ev-rin");if(ri){ri.dataset.sent=vals[f]||"";updateRetRow(ri,retVal(route,k))}
+    /* la Încărcare: cantitatea scrisă înseamnă că e luat, deci se și bifează */
+    if(evModeNow()==="incarcare"&&vals[f]){const i=D.items.find(x=>x.key===k);if(!isChecked(route,k)){setChecked(route,k,true);INC.undo={ev:route,k,v:true,t:i?i.label:""}}INC.fin=null}rerender();return}
   const cb=t;if(!cb.matches("input[type=checkbox][data-k]"))return;
   incBifa(cb.dataset.k,cb.checked);
 });

@@ -198,7 +198,6 @@ function grabPrices(){
 /* Verificarea returului înainte de Excelul de consum */
 function retIssues(e){const all=retStats(e).all,over=[],miss=[];
   all.forEach(p=>{const rv=retVal(e.id,p.it.key);if(rv==null)miss.push(p.it.label);else if(rv>p.x.v)over.push({l:p.it.label,s:p.x.v,r:rv})});
-  const X=typeof retExtra==="function"?retExtra(e.id):{};Object.entries(X).forEach(([k,v])=>{if(v&&!inFisa(e,k)&&typeof v.luat==="number"&&retVal(e.id,k)>v.luat){const it=D.items.find(i=>i.key===k);over.push({l:(it?it.label:k)+" (luat în plus)",s:v.luat,r:retVal(e.id,k)})}});
   const pierd=all.map(p=>({l:p.it.label,x:retLoss(e.id,p.it.key)})).filter(p=>p.x);
   return {over,miss,pierd,fara:retFara(e),any:all.length>miss.length,n:all.length}}
 function retIssuesHTML(e,withDl){const I=retIssues(e);if(!I.fara.length&&!I.over.length&&!(I.any&&I.miss.length)&&I.any&&!(cxAdmin()&&I.pierd.length))return "";

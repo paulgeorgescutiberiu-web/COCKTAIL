@@ -122,6 +122,7 @@ test("Retur fără cantitate în fișă: se păstrează, avertizează, se folose
   assert.equal(await rind(q, "Gin").locator('[data-f="luat"]').count(), 0, "cu cantitate în fișă, „dus” e doar text"); assert.match(await rind(q, "Gin").innerText(), /dus\s*3/);
   await scrie(q, rind(q, "Mentă").locator('[data-f="luat"]'), "3"); await poza(q, "retur-dus");
   const [d, t] = [await rind(q, "Mentă").locator('[data-f="luat"]').boundingBox(), await rind(q, "Mentă").locator(".ev-rin").boundingBox()]; assert.ok(d.y + d.height <= t.y && d.x > t.x + t.width, "„dus” stă sus, departe de retur");
+  await q.addStyleTag({ content: "#evView .rt-q button{font-family:Verdana,'DejaVu Sans',sans-serif!important}" });   // și cu un font mai lat, cum au unele telefoane
   await q.setViewportSize({ width: 360, height: 800 }); assert.equal(await q.$$eval("#evView .rt-r", L => L.filter(r => { const R = r.getBoundingClientRect(), c = [...r.querySelectorAll("input,button,.cons,.rt-dus")].map(x => x.getBoundingClientRect()); return c.some(b => b.right > R.right - 8) || r.querySelector(".rt-q button").getBoundingClientRect().right > r.querySelector(".cons").getBoundingClientRect().left; }).length), 0, "rândul încape pe un telefon îngust"); await poza(q, "retur-360"); await q.setViewportSize({ width: 390, height: 844 });
   await scrie(q, rind(q, "Pensetă").locator('[data-f="luat"]'), "2"); assert.ok(!(await consum(q)).some(c => /Pens/.test(c[0])), "echipamentul scris la „dus” nu ajunge în Excelul clientului");
   assert.deepEqual((await consum(q)).find(c => /Ment/.test(c[0])), ["Mentă", 3, 1, 2]);
@@ -137,5 +138,23 @@ test("Retur notat în varianta de dimineață (luat / întors împreună) se cit
   await q.evaluate(() => { const k = [...window.__STORE.keys()].find(k => /retur\/.*\/events\/e1$/.test(k)), it = window.__cp.parseAOA(window.__cp.evd().aoa, "x.xlsx").items.find(i => i.excelLabel === "ROM 1L").key; return firebase.firestore().doc(k).set({ extra: { [it]: { luat: 4, retur: 1 } } }, { merge: true }); }); await q.waitForTimeout(400);
   assert.deepEqual((await consum(q)).find(c => /Rom/.test(c[0])), ["Rom 1 L", 4, 1, 3]);
   await scrie(q, rind(q, "Rom 1 L").locator(".ev-rin"), "2"); assert.deepEqual((await consum(q)).find(c => /Rom/.test(c[0])), ["Rom 1 L", 4, 2, 2]);
+  assert.deepEqual(er, []); await ctx.close();
+});
+
+test("Încărcare: la marfa fără cantitate se scrie cât s-a luat; se bifează singură și apare la „dus” la Retur", async () => {
+  const { q, ctx, er } = await cuFisa(); await deschide(q); const rd = n => q.locator("#evView .ev-item", { hasText: n });
+  for (const n of ["Rom 1 L", "Mentă"]) assert.equal(await rd(n).locator(".ev-xin").count(), 1, n);
+  for (const n of ["Gin", "Lingurițe", "Bar"]) assert.equal(await rd(n).locator(".ev-xin").count(), 0, n);
+  // bifat fără cantitate: rămâne pe ecran și e semnalat la verificare
+  await rd("Mentă").locator("label").first().click(); await q.waitForTimeout(250); assert.match(await rd("Mentă").innerText(), /scrie și câte ai luat/);
+  await q.click('[data-inc="fin"]'); assert.match(await q.innerText(".inc-fc"), /Mentă/); await poza(q, "inc-luat");
+  await scrie(q, rd("Rom 1 L").locator(".ev-xin"), "4"); await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(300);
+  assert.equal(await rd("Rom 1 L").count(), 0, "cu cantitate scrisă e bifat, deci iese din lista rămasă");
+  await q.click('[data-inc="f"]'); assert.equal(await rd("Rom 1 L").locator("input[type=checkbox]").isChecked(), true); assert.equal(await rd("Rom 1 L").locator(".ev-xin").inputValue(), "4"); await q.click('[data-inc="f"]');
+  await q.evaluate(() => window.__go("ev:e1:retur")); await q.waitForSelector("#evRetCount");
+  assert.equal(await rind(q, "Rom 1 L").locator('[data-f="luat"]').inputValue(), "4"); assert.match(await q.innerText("#evRetCount"), /0 din 2/);
+  await scrie(q, rind(q, "Gin").locator(".ev-rin"), "1"); await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(300);
+  assert.match(await q.innerText("#evView .cx-warn"), /Fără retur la 1 articol: Rom 1 L/, "fără retur nu trece neobservat");
+  await scrie(q, rind(q, "Rom 1 L").locator(".ev-rin"), "1,5"); assert.deepEqual((await consum(q)).find(c => /Rom/.test(c[0])), ["Rom 1 L", 4, 1.5, 2.5]);
   assert.deepEqual(er, []); await ctx.close();
 });

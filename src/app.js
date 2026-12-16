@@ -545,9 +545,11 @@ function lastEdit(x){
 function retPlus(ev,k){const x=(retFor(ev).extra||{})[k];return x&&typeof x.plus==="number"&&x.plus>0?x.plus:0}
 const inFisa=(e,k)=>{const x=e.values[k];return !!x&&typeof x.v==="number"&&x.v>0};
 let RET_F=null;   // {ev,keys}: „doar nenumărate”; lista e înghețată la apăsare, ca rândurile să nu sară cât scrii
+/* cât s-a dus la o poziție fără cantitate în fișă: scris de barmani la Încărcare sau la Retur (extra[articol]={luat}) */
+const luatScris=(e,it)=>{if(inFisa(e,it.key))return 0;const y=(retFor(e.id).extra||{})[it.key];return y&&y.luat>0?y.luat:0};
 function retRows(e){
-  return CATS.filter(c=>QTY_CATS.includes(c.id)).map(c=>({name:c.name,rows:D.items.filter(it=>it.cat===c.id)
-    .map(it=>({it,x:e.values[it.key]})).filter(p=>p.x&&typeof p.x.v==="number"&&p.x.v>0).map(p=>{const plus=retPlus(e.id,p.it.key);return plus?{it:p.it,x:{...p.x,v:p.x.v+plus,plus}}:p})})).filter(g=>g.rows.length);
+  return CATS.filter(c=>QTY_CATS.includes(c.id)).map(c=>({name:c.name,rows:D.items.filter(it=>it.cat===c.id).map(it=>{const l=luatScris(e,it);if(l)return {it,x:{v:l}};
+    if(!inFisa(e,it.key))return null;const x=e.values[it.key],plus=retPlus(e.id,it.key);return {it,x:plus?{...x,v:x.v+plus,plus}:x}}).filter(Boolean)})).filter(g=>g.rows.length);
 }
 function retStats(e){const all=retRows(e).flatMap(g=>g.rows);return {all,filled:all.filter(p=>retVal(e.id,p.it.key)!=null).length}}
 function segHTML(){
@@ -586,10 +588,11 @@ function viewRetur(e){
   if(!ro&&(filled<all.length||RET_F&&RET_F.ev===e.id))h+=`<p class="rt-f"><button class="btn" data-retf="1">${RET_F&&RET_F.ev===e.id?"Arată toate articolele":`Arată doar cele nenumărate (${all.length-filled})`}</button></p>`;
   if(filled||!all.length&&retFara(e).length)h+=retIssuesHTML(e,false).replace(/<div class="cx-btns">[\s\S]*?<\/div><\/div>$/,"</div>");
   const filtru=!!(RET_F&&RET_F.ev===e.id);   // „doar cele nenumărate” = doar marfa cu cantitate
-  CATS.filter(c=>QTY_CATS.includes(c.id)).forEach(c=>{const g=G.find(x=>x.name===c.name)||{name:c.name,rows:[]},gl=filtru?[]:D.items.filter(it=>it.cat===c.id&&!inFisa(e,it.key));
+  CATS.filter(c=>QTY_CATS.includes(c.id)).forEach(c=>{const g=G.find(x=>x.name===c.name)||{name:c.name,rows:[]},gl=filtru?[]:D.items.filter(it=>it.cat===c.id&&!inFisa(e,it.key)&&!luatScris(e,it));
     const R0=RET_F&&RET_F.ev===e.id?g.rows.filter(p=>RET_F.keys.has(p.it.key)):g.rows,gol=g.rows.filter(p=>retVal(e.id,p.it.key)==null);if(!R0.length&&!gl.length)return;
     h+=`<h2 class="ev-h2">${g.name}</h2><div class="ev-list">`;
-    h+=R0.map(({it,x})=>retRand(e,it,x,ro)).join("")+gl.map(it=>{const y=retExtra(e.id)[it.key];return retRand(e,it,y&&y.luat>0?{v:y.luat}:e.values[it.key],ro)}).join("")+`</div>`;
+    /* în ordinea din fișă, ca rândul să nu sară când se scrie „dus” */
+    h+=[...R0,...gl.map(it=>({it,x:e.values[it.key]}))].sort((a,b)=>D.items.indexOf(a.it)-D.items.indexOf(b.it)).map(({it,x})=>retRand(e,it,x,ro)).join("")+`</div>`;
     if(!ro&&gol.length>1)h+=`<button class="btn rt-rest" data-rrest="${esc(gol.map(p=>p.it.key).join("|"))}">Restul (${gol.length}) s-au consumat în întregime</button>`;
   });
   if(!G.length)h+=`<div class="ev-ok">Fișa nu are încă nicio cantitate. Scrieți totuși ce s-a întors: se păstrează, iar consumul se calculează când trece Paul ce s-a dus (sau scrieți voi la „dus”, lângă denumire).</div>`;
@@ -841,7 +844,9 @@ $("#evView").addEventListener("change",ev=>{
     if(bad)toast("Scrie un număr, de exemplu 2 sau 0,5.");
     const y=retExtra(route)[k],f=ins[0].dataset.f;if(y&&typeof y.retur==="number")setReturn(route,k,y.retur);
     setExtra(route,k,vals[f]?{[f]:vals[f]}:null);
-    const ri=row.querySelector(".ev-rin");if(ri){ri.dataset.sent=vals[f]||"";updateRetRow(ri,retVal(route,k))}rerender();return}
+    const ri=row.querySelector(".ev-rin");if(ri){ri.dataset.sent=vals[f]||"";updateRetRow(ri,retVal(route,k))}
+    /* la Încărcare: cantitatea scrisă înseamnă că e luat, deci se și bifează */
+    if(evModeNow()==="incarcare"&&vals[f]){const i=D.items.find(x=>x.key===k);if(!isChecked(route,k)){setChecked(route,k,true);INC.undo={ev:route,k,v:true,t:i?i.label:""}}INC.fin=null}rerender();return}
   const cb=t;if(!cb.matches("input[type=checkbox][data-k]"))return;
   incBifa(cb.dataset.k,cb.checked);
 });
