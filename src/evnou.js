@@ -91,7 +91,7 @@ function viewNou(){
   h+=`<div class="en-acts"><button class="btn" type="button" data-enact="auto">Completează cantitățile după numărul de persoane</button></div>
     <p class="ev-file">Calculez din ce s-a trimis la evenimentele din săptămâna încărcată acum, raportat la numărul de persoane. Verifică și ajustează.</p>`;
   CATS.forEach(c=>{const L=G[c.id]||[];
-    h+=`<h2 class="ev-h2">${esc(c.name)}</h2><div class="en-q">`+L.map(x=>`<label><span class="en-lb"><span>${esc(x.label)}${QTY_CATS.includes(c.id)?` <small class="en-u">${esc(enUnit(x.L,c.id))}</small>`:""}</span><button type="button" class="en-x" data-enact="del" data-l="${esc(x.L)}" title="Scoate ${esc(x.label)}" aria-label="Scoate ${esc(x.label)}">×</button></span><input data-eq="${esc(x.L)}" value="${esc(e.vals[x.L]||"")}" ${QTY_CATS.includes(c.id)?'inputmode="decimal"':""}>${QTY_CATS.includes(c.id)?`<small class="en-st" data-st="${esc(x.L)}">${enStockHint(x.L,e.vals[x.L])}</small><button type="button" class="inc-p" data-enact="paul" data-l="${esc(x.L)}" aria-pressed="${e.paul.includes(x.L)}">${e.paul.includes(x.L)?"✓ ":""}O pune Paul</button>`:""}</label>`).join("")+`</div>
+    h+=`<h2 class="ev-h2">${esc(c.name)}${PAUL_CATS.includes(c.id)?` <button type="button" class="inc-p" data-enact="paul" data-c="${c.id}" aria-pressed="${paulCat(e.paul,c.id)}">${paulCat(e.paul,c.id)?"✓ ":""}O pune Paul</button>`:""}</h2><div class="en-q">`+L.map(x=>`<label><span class="en-lb"><span>${esc(x.label)}${QTY_CATS.includes(c.id)?` <small class="en-u">${esc(enUnit(x.L,c.id))}</small>`:""}</span><button type="button" class="en-x" data-enact="del" data-l="${esc(x.L)}" title="Scoate ${esc(x.label)}" aria-label="Scoate ${esc(x.label)}">×</button></span><input data-eq="${esc(x.L)}" value="${esc(e.vals[x.L]||"")}" ${QTY_CATS.includes(c.id)?'inputmode="decimal"':""}>${QTY_CATS.includes(c.id)?`<small class="en-st" data-st="${esc(x.L)}">${enStockHint(x.L,e.vals[x.L])}</small>`:""}</label>`).join("")+`</div>
       <div class="en-add"><input data-enadd-n="${c.id}" placeholder="Articol nou în ${esc(c.name.toLowerCase())}" aria-label="Articol nou"><input data-enadd-q="${c.id}" placeholder="${QTY_CATS.includes(c.id)?"cantitate":"da / nr."}" aria-label="Cantitate"><button type="button" class="btn" data-enact="add" data-c="${c.id}">+ Adaugă</button></div>`});
   if(e.del.length)h+=`<p class="ev-file">Scoase din fișă: ${e.del.map(L=>{const x=e.rows.find(r=>r.L===L);return `<button type="button" class="en-day" data-enact="undel" data-l="${esc(L)}">↩ ${esc(KNOWN[L]?KNOWN[L][0]:capL(x?x.lab:L))}</button>`}).join(" ")}</p>`;
   if(e.msg)h+=`<p class="ev-alert">${esc(e.msg)}</p>`;
@@ -120,7 +120,7 @@ function enCell(L,v){
 }
 function enBuild(){
   const e=EN,name=e.nume.toUpperCase(),d=e.data?new Date(e.data+"T00:00:00"):null;
-  const pers=e.pers?enCell("",e.pers):null,meta={"NR PERSOANE":pers,"DATA":d?`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`:null,"ORA INCEPERE":e.ora||null,"PREZENTARE DEPOZIT":e.depozit||null,"ECHIPA":e.echipa||null,"TRANSPORT":e.transport||null,"COD CONTRACT":e.ct||null,"PUNE PAUL":(e.paul||[]).filter(L=>!e.del.includes(L)).join(" | ")||null,"MENIU SERII":(e.menu||[]).length?(()=>{const R0=enRecipes();return e.menu.map(id=>(R0.find(r=>r.id===id)||{}).name).filter(Boolean).join(", ")})():null,"MENTIUNI SPECIALE":e.note?e.note.replace(/\s*\n+\s*/g," "):null};
+  const pers=e.pers?enCell("",e.pers):null,meta={"NR PERSOANE":pers,"DATA":d?`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`:null,"ORA INCEPERE":e.ora||null,"PREZENTARE DEPOZIT":e.depozit||null,"ECHIPA":e.echipa||null,"TRANSPORT":e.transport||null,"COD CONTRACT":e.ct||null,"PUNE PAUL":(e.paul||[]).join(" | ")||null,"MENIU SERII":(e.menu||[]).length?(()=>{const R0=enRecipes();return e.menu.map(id=>(R0.find(r=>r.id===id)||{}).name).filter(Boolean).join(", ")})():null,"MENTIUNI SPECIALE":e.note?e.note.replace(/\s*\n+\s*/g," "):null};
   if(e.target==="new"||!EVD||!EVD.aoa){
     const rows=e.rows.filter(x=>!e.del.includes(x.L)),aoa=[["SPECIFICAȚII / ARTICOLE",name]];
     EN_META.forEach(L=>aoa.push([L,meta[L]]));
@@ -190,7 +190,7 @@ function enClick(t){
   if(a==="mclr"){enGrab();EN.menu=[];render();return true}
   if(a==="mall"){enGrab();const all=enMenuAll(),extra=(EN.menu||[]).filter(id=>!all.includes(id));EN.menu=[...all,...extra];render();return true}
   if(a==="mcalc"){enGrab();EN.menuIds=(EN.menu||[]).slice();toast("Premixurile și alcoolul de bază se calculează acum după meniu. Apasă „Completează cantitățile” pe câmpurile goale.");render();return true}
-  if(a==="paul"){enGrab();const L=b.dataset.l;EN.paul=EN.paul.includes(L)?EN.paul.filter(x=>x!==L):[...EN.paul,L];render();return true}
+  if(a==="paul"){enGrab();EN.paul=paulComuta(EN.paul,b.dataset.c);render();return true}
   if(a==="del"){enGrab();const L=b.dataset.l;if(!EN.del.includes(L))EN.del.push(L);delete EN.vals[L];render();return true}
   if(a==="undel"){enGrab();EN.del=EN.del.filter(x=>x!==b.dataset.l);render();return true}
   if(a==="add"){enGrab();const c=b.dataset.c,V=$("#evView"),ni=V.querySelector(`[data-enadd-n="${c}"]`),qi=V.querySelector(`[data-enadd-q="${c}"]`);

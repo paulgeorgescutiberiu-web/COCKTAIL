@@ -76,25 +76,32 @@ test("Încărcare: apar toate pozițiile; echipamentul gol se încarcă, marfa f
   await q.click('[data-inc="fin"]'); assert.match(await q.innerText(".inc-fin"), /Lingurițe/); assert.doesNotMatch(await q.innerText(".inc-fin"), /Mentă|Rom/);
   assert.deepEqual(er, []); await ctx.close();
 });
-test("„O pune Paul”: doar la marfă, îl apasă administratorul, barmanul îl vede și nu i se numără", async () => {
-  const { q, ctx, er, K } = await cuFisa(); await deschide(q);
-  assert.equal(await q.locator(".ev-item", { hasText: "Lingurițe" }).locator(".inc-p").count(), 0);
-  for (const n of ["Gin", "Rom 1 L"]) { await q.locator(".ev-item", { hasText: n }).locator(".inc-p").click(); await q.waitForFunction(n => [...document.querySelectorAll(".ev-item")].some(x => x.textContent.includes(n) && x.querySelector('.inc-p[aria-pressed="true"]')), n); }
-  assert.match(await q.innerText(".inc-nr"), /Mai ai 3 de/); await poza(q, "inc-paul");
-  const json = await q.evaluate(k => window.__STORE.get(k).json, K), r = JSON.parse(json).aoa.find(r => r[0] === "PUNE PAUL");
-  assert.equal(r[1], "GIN | ROM 1L"); assert.ok(!r[2]);
-  // formularul fișei păstrează marcajul și îl poate schimba
+test("„O pune Paul”: un buton pe categorie (premixuri, soft, alcool), nu pe produs; barmanul îl vede și nu i se numără", async () => {
+  const { q, ctx, er, K } = await cuFisa(null, 0, [["HUGO", 2, null], ["COLA 1 L", 4, null], ["GHEATA", 10, null]]); await deschide(q);
+  assert.equal(await q.locator(".ev-item .inc-p").count(), 0, "nu la fiecare produs"); assert.equal(await q.locator(".ev-h2 .inc-p").count(), 3);
+  const cap = n => q.locator("#evView .ev-h2", { hasText: new RegExp(n, "i") }); assert.equal(await cap("Gheață").locator(".inc-p").count(), 0);
+  assert.match(await q.innerText(".inc-nr"), /Mai ai 7 de/);
+  for (const n of ["Alcool", "Soft"]) { await cap(n).locator(".inc-p").click(); await cap(n).locator('.inc-p[aria-pressed="true"]').waitFor(); }
+  assert.match(await q.innerText(".inc-nr"), /Mai ai 5 de/); await poza(q, "inc-paul");
+  const rand = () => q.evaluate(k => JSON.parse(window.__STORE.get(k).json).aoa.find(r => r[0] === "PUNE PAUL"), K);
+  assert.equal((await rand())[1], "@SOFT | @ALCOOL"); assert.ok(!(await rand())[2], "doar la evenimentul ăsta");
   await q.evaluate(() => window.__go("ev:e1:fisa")); await q.click("[data-enedit]");
-  assert.equal(await q.$$eval('.inc-p[aria-pressed="true"]', x => x.length), 2);
-  await q.click('[data-enact="paul"][data-l="ROM 1L"]'); await poza(q, "form-paul"); await q.click('[data-enact="save"]');
-  await q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "PUNE PAUL" && r[1] === "GIN"), K);
-  await deschide(q); for (const n of ["Bar", "Lingurițe", "Pensetă"]) { await q.locator(".ev-item label", { hasText: n }).click(); await q.waitForTimeout(150); }
-  await q.click('[data-inc="fin"]'); assert.match(await q.innerText("#evView"), /Le pune Paul și nu sunt bifate încă: Gin 3/i); assert.doesNotMatch(await q.innerText(".inc-fin"), /Poți pleca/);
+  assert.equal(await q.locator(".inc-p").count(), 3); assert.equal(await q.locator('.inc-p[aria-pressed="true"]').count(), 2);
+  await q.click('[data-enact="paul"][data-c="soft"]'); await q.click('[data-enact="save"]');
+  await q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "PUNE PAUL" && r[1] === "@ALCOOL"), K);
+  await deschide(q); for (const n of ["Bar", "Lingurițe", "Pensetă", "Gheață", "Hugo", "Cola"]) { await q.locator(".ev-item label", { hasText: n }).first().click(); await q.waitForTimeout(150); }
+  await q.click('[data-inc="fin"]'); assert.match(await q.innerText("#evView"), /Le pune Paul și nu sunt bifate încă: Gin 3(?!, )/i); assert.doesNotMatch(await q.innerText(".inc-fin"), /Poți pleca/);
   assert.deepEqual(er, []); await ctx.close();
-  const b = await cuFisa({ uid: "uid-ana", email: null, isAnonymous: true }, 0, [["PUNE PAUL", "GIN", null]]);
+  const b = await cuFisa({ uid: "uid-ana", email: null, isAnonymous: true }, 0, [["PUNE PAUL", "@ALCOOL", null]]);
   await b.q.click('#evView .ev-trow:has-text("Nunta")'); await b.q.click('#evView [data-mode="incarcare"]'); await b.q.waitForSelector(".inc-nr");
-  assert.equal(await b.q.locator(".inc-p").count(), 0, "barmanul nu are butonul"); assert.match(await b.q.locator(".ev-item", { hasText: "Gin" }).innerText(), /O pune Paul/);
+  assert.equal(await b.q.locator(".inc-p").count(), 0, "barmanul nu are butonul"); assert.match(await b.q.locator("#evView .ev-h2", { hasText: /alcool/i }).innerText(), /O pune Paul/);
   await poza(b.q, "inc-barman"); assert.deepEqual(b.er, []); await b.ctx.close();
+});
+test("„O pune Paul” cu ordinea din depozit pusă: butoanele stau deasupra listei", async () => {
+  const { q, ctx, er } = await cuFisa(); await deschide(q);
+  await q.evaluate(() => firebase.firestore().doc(window.CPFS.base + "/config/ordine").set({ list: ["GIN", "BAR"] })); await q.waitForSelector(".inc-pl");
+  await q.locator(".inc-pl .inc-p").last().click(); await q.locator('.inc-pl .inc-p[aria-pressed="true"]').waitFor(); assert.match(await q.locator(".ev-item", { hasText: "Gin" }).innerText(), /O pune Paul/);
+  assert.deepEqual(er, []); await ctx.close();
 });
 test("echipamentul scos cu × de la un eveniment devine „nu” doar acolo; la evenimentele trecute rândurile goale nu se numără", async () => {
   const a = await cuFisa(); await a.q.evaluate(() => window.__go("ev:e1:fisa")); await a.q.click("[data-enedit]"); await a.q.click('[data-enact="del"][data-l="LINGURITE"]'); await a.q.click('[data-enact="save"]');

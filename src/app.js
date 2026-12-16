@@ -562,7 +562,10 @@ const evModes=()=>[...(evAdm()?[["pasi","Dosarul"]]:[]),["fisa","Fișa"],["incar
 const evModeNow=()=>evModes().some(x=>x[0]===evMode)?evMode:"fisa";
 /* ce au de încărcat barmanii: marfa cu o cantitate (fără ce pune Paul) și tot echipamentul și sculele, chiar dacă rândul e gol în fișă;
    „nu” și 0 scot articolul. Marfa fără cantitate se vede și se poate bifa, dar nu se numără. La evenimentele trecute, rândurile goale nu redeschid dosarul. */
-const incEch=it=>!QTY_CATS.includes(it.cat),incPaul=(e,it)=>!incEch(it)&&e.paul.includes(it.excelLabel);
+const incEch=it=>!QTY_CATS.includes(it.cat);
+/* „O pune Paul”: pe categorie, nu pe produs (16 dec. 2026), doar la premixuri, soft și alcool. În rândul PUNE PAUL stă @PREMIX | @SOFT | @ALCOOL */
+const PAUL_CATS=["premix","soft","alcool"],paulTag=c=>"@"+c.toUpperCase(),paulCat=(L,c)=>PAUL_CATS.includes(c)&&L.includes(paulTag(c)),paulComuta=(L,c)=>PAUL_CATS.filter(x=>x===c?!L.includes(paulTag(x)):L.includes(paulTag(x))).map(paulTag);
+const incPaul=(e,it)=>paulCat(e.paul,it.cat);
 const incNu=(e,it)=>{const x=e.values[it.key];return !!x&&typeof x.v!=="number"&&["NU","-"].includes(norm(x.v))};
 const deIncarcat=e=>D.items.filter(it=>{const x=e.values[it.key];if(incPaul(e,it))return false;if(!x)return incEch(it)&&(evDay(e)||"9999")>=dKey(new Date());return !(typeof x.v==="number"?x.v<=0:["NU","0","-"].includes(norm(x.v)))});
 const loadStats=e=>{const L=deIncarcat(e);return {n:L.length,ok:L.filter(it=>isChecked(e.id,it.key)).length}};

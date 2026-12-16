@@ -13,19 +13,22 @@ function viewIncarcare(e,G){
   ordAsculta();
   const ro=DB&&canWrite===false,nec=new Set(deIncarcat(e).map(i=>i.key)),ls=loadStats(e),ram=ls.n-ls.ok;
   if(INC.ed&&evAdm())return incOrdine();
-  const it=k=>D.items.find(x=>x.key===k),camp=k=>{const i=it(k);return !incEch(i)&&!inFisa(e,k)&&!incNu(e,i)},faraCat=k=>camp(k)&&isChecked(e.id,k)&&!luatScris(e,it(k)),pp=k=>incPaul(e,it(k)),nu=k=>incNu(e,it(k)),ramP=D.items.filter(i=>incPaul(e,i)&&!incNu(e,i)&&!isChecked(e.id,i.key));
+  const it=k=>D.items.find(x=>x.key===k),camp=k=>{const i=it(k);return !incEch(i)&&!inFisa(e,k)&&!incNu(e,i)},faraCat=k=>camp(k)&&isChecked(e.id,k)&&!luatScris(e,it(k)),pp=k=>incPaul(e,it(k)),nu=k=>incNu(e,it(k)),ramP=D.items.filter(i=>incPaul(e,i)&&inFisa(e,i.key)&&!isChecked(e.id,i.key));
   let h=`<div class="inc-sus"><b class="inc-nr">${!ls.n?"Nimic de încărcat":ram?`Mai ai ${ram} de încărcat`:"Totul e încărcat ✓"}</b><div class="ev-pbar"><i style="width:${ls.n?ls.ok/ls.n*100:0}%"></i></div><span class="ev-ptext">${ls.ok} din ${ls.n} bifate</span></div>`;
   h+=`<button type="button" class="btn inc-mare" data-inc="f" aria-pressed="${INC.f}">${INC.f?`Arată și ce e bifat`:`Ascunde ce e bifat`}</button>`;
   h+=`<p class="ev-mode">${DB?(ro?"Vezi bifele echipei, dar nu poți bifa.":"Bifele se văd la toată echipa, în timp real. Ecranul rămâne aprins cât încarci, dacă telefonul permite."):"Bifele se salvează doar pe acest dispozitiv."}</p>`;
   const rand=r=>{const c=isChecked(e.id,r.k),w=c?whoText(whoInfo(e.id,r.k)):"";
-    return `<div class="ev-item ${c&&!faraCat(r.k)?"done":""} ${r.blank?"blank":""}"><label><input type="checkbox" data-k="${r.k}" ${c?"checked":""} ${ro?"disabled":""}><span class="lbl">${esc(r.label)}${r.sub?`<small>${esc(r.sub)}</small>`:""}${pp(r.k)&&!evAdm()?`<small class="inc-pt">O pune Paul</small>`:!pp(r.k)&&!nec.has(r.k)&&!nu(r.k)?faraCat(r.k)?`<small class="inc-pt">bifat: scrie și câte ai luat</small>`:`<small>fără cantitate în fișă</small>`:""}${w?`<small class="who">${esc(w)}</small>`:""}</span></label>
-      ${evAdm()&&!ro&&!incEch(it(r.k))?`<button type="button" class="inc-p" data-inc="paul" data-k2="${r.k}" aria-pressed="${pp(r.k)}">${pp(r.k)?"✓ ":""}O pune Paul</button>`:""}${r.rec?`<button class="ev-rec" data-rec="${esc(r.rec.id)}">Rețetă</button>`:""}${camp(r.k)?`<label class="rt-dus" data-xk="${esc(r.k)}"><span>luat</span><input class="ev-xin" data-f="luat" type="text" inputmode="decimal" autocomplete="off" value="${luatScris(e,it(r.k))?num(luatScris(e,it(r.k))):""}" placeholder="?" aria-label="Luat ${esc(r.label)}" ${ro?"disabled":""}></label>`:`<span class="qv ${r.txt?"txt":""}">${esc(r.q)}</span>`}</div>`};
+    return `<div class="ev-item ${c&&!faraCat(r.k)?"done":""} ${r.blank?"blank":""}"><label><input type="checkbox" data-k="${r.k}" ${c?"checked":""} ${ro?"disabled":""}><span class="lbl">${esc(r.label)}${r.sub?`<small>${esc(r.sub)}</small>`:""}${pp(r.k)&&poz.has(incLab(r.k))?`<small class="inc-pt">O pune Paul</small>`:!pp(r.k)&&!nec.has(r.k)&&!nu(r.k)?faraCat(r.k)?`<small class="inc-pt">bifat: scrie și câte ai luat</small>`:`<small>fără cantitate în fișă</small>`:""}${w?`<small class="who">${esc(w)}</small>`:""}</span></label>
+      ${r.rec?`<button class="ev-rec" data-rec="${esc(r.rec.id)}">Rețetă</button>`:""}${camp(r.k)?`<label class="rt-dus" data-xk="${esc(r.k)}"><span>luat</span><input class="ev-xin" data-f="luat" type="text" inputmode="decimal" autocomplete="off" value="${luatScris(e,it(r.k))?num(luatScris(e,it(r.k))):""}" placeholder="?" aria-label="Luat ${esc(r.label)}" ${ro?"disabled":""}></label>`:`<span class="qv ${r.txt?"txt":""}">${esc(r.q)}</span>`}</div>`};
   const arat=r=>INC.f?!nu(r.k)&&(!isChecked(e.id,r.k)||faraCat(r.k)):true,poz=new Map(ORD.map((l,i)=>[l,i]));
+  const butP=c=>!PAUL_CATS.includes(c)?"":evAdm()&&!ro?`<button type="button" class="inc-p" data-inc="paul" data-c="${c}" aria-pressed="${paulCat(e.paul,c)}">${paulCat(e.paul,c)?"✓ ":""}O pune Paul</button>`:paulCat(e.paul,c)?`<span class="inc-pb">O pune Paul</span>`:"",catId=n=>(CATS.find(c=>c.name===n)||{}).id;
   const toate=G.flatMap(g=>g.rows.map(r=>({...r,g:g.name}))),cu=toate.filter(r=>poz.has(incLab(r.k))).sort((a,b)=>poz.get(incLab(a.k))-poz.get(incLab(b.k)));
-  const sect=(t,L)=>{const V=L.filter(arat);if(!V.length)return "";const N=L.filter(r=>nec.has(r.k)),b=N.filter(r=>isChecked(e.id,r.k)).length;
-    return `<h2 class="ev-h2">${t} <span class="cnt ${N.length&&b===N.length?"all":""}">${!N.length?"":b===N.length?"toate bifate ✓":`${b} din ${N.length} bifate`}</span></h2><div class="ev-list">${V.map(rand).join("")}</div>`};
+  const sect=(t,L,p="")=>{const V=L.filter(arat);if(!V.length)return "";const N=L.filter(r=>nec.has(r.k)),b=N.filter(r=>isChecked(e.id,r.k)).length;
+    return `<h2 class="ev-h2">${t} <span class="cnt ${N.length&&b===N.length?"all":""}">${!N.length?"":b===N.length?"toate bifate ✓":`${b} din ${N.length} bifate`}</span>${p}</h2><div class="ev-list">${V.map(rand).join("")}</div>`};
+  /* cu ordinea din depozit, categoriile se amestecă: butoanele stau deasupra listei */
+  if(cu.length){const B=PAUL_CATS.filter(c=>D.items.some(i=>i.cat===c)&&butP(c)).map(c=>`<span>${esc(CATS.find(x=>x.id===c).name)} ${butP(c)}</span>`);if(B.length)h+=`<div class="inc-pl">${B.join("")}</div>`}
   if(cu.length)h+=sect("În ordinea din depozit",cu);
-  G.forEach(g=>h+=sect(cu.length?`${g.name} <small>(fără loc în ordine)</small>`:g.name,g.rows.filter(r=>!poz.has(incLab(r.k)))));
+  G.forEach(g=>h+=sect(cu.length?`${g.name} <small>(fără loc în ordine)</small>`:g.name,g.rows.filter(r=>!poz.has(incLab(r.k))),cu.length?"":butP(catId(g.name))));
   if(ls.n)h+=`<button type="button" class="btn primary inc-mare" data-inc="fin">Verifică încărcarea înainte de plecare</button>`;
   if(INC.fin===e.id){const L=toate.filter(r=>nec.has(r.k)&&!isChecked(e.id,r.k));
     h+=L.length?`<div class="ev-alert inc-fin" role="status"><b>${L.length===1?"Lipsește un articol":`Lipsesc ${L.length} articole`}. Nu pleca încă.</b><ul>${L.map(r=>`<li>${esc(r.label)}: ${esc(r.q)}</li>`).join("")}</ul></div>`
@@ -47,8 +50,8 @@ function incBifa(k,v,inapoi){const e=D.events.find(x=>x.id===route),i=D.items.fi
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();rerender()}
 $("#evView").addEventListener("click",async ev=>{const b=ev.target.closest("[data-inc]");if(!b)return;const a=b.dataset.inc;
   if(a==="f"){INC.f=!INC.f;store.set("incf",INC.f);rerender();return}
-  if(a==="paul"){const e=D.events.find(x=>x.id===route),i=D.items.find(x=>x.key===b.dataset.k2);if(!e||!i||!evAdm())return;b.disabled=true;
-    const ok=await setMeta(e.col,"PUNE PAUL",v=>{const L=String(v||"").split("|").map(norm).filter(Boolean),l=i.excelLabel;return (L.includes(l)?L.filter(x=>x!==l):[...L,l]).join(" | ")});if(!ok&&document.contains(b))b.disabled=false;return}
+  if(a==="paul"){const e=D.events.find(x=>x.id===route),c=b.dataset.c;if(!e||!evAdm()||!PAUL_CATS.includes(c))return;b.disabled=true;
+    const ok=await setMeta(e.col,"PUNE PAUL",v=>paulComuta(String(v||"").split("|").map(norm),c).join(" | "));if(!ok&&document.contains(b))b.disabled=false;return}
   if(a==="undo"){const u=INC.undo;if(u)incBifa(u.k,!u.v,true);return}
   if(a==="fin"){INC.fin=route;rerender();const x=document.querySelector(".inc-fin");if(x)x.scrollIntoView({block:"center"});return}
   if(a==="ord"){INC.ed=ORD.slice();rerender();window.scrollTo(0,0);return}
