@@ -612,3 +612,5 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 /*@include incarcare.css*/
 
 .rt-q button{flex:0 0 auto;padding:4px 16px}.rt-q .on{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf)}
+.ev-ret.rt-r{grid-template-columns:76px minmax(0,1fr) 18px 58px;grid-template-areas:"l l d d" "r b b c";gap:8px}.rt-r .ev-rin{width:100%;min-width:0}.rt-r .rt-q button{padding:4px 9px}.rt-r .lbl{grid-area:l;font-weight:600}.rt-r .lbl small{font-weight:400}.rt-r .ev-rin{grid-area:r}.rt-r .rt-q{grid-area:b}.rt-r .cons{grid-area:c}
+.rt-dus{grid-area:d;align-self:start;justify-self:end;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem}.rt-dus b{color:var(--ink);font-size:1rem}.rt-dus .ev-xin{width:50px;min-height:34px;height:34px;padding:2px 4px;font-size:1rem;font-weight:600;background:none;border:0;border-bottom:2px dashed var(--muted);border-radius:0}.rt-dus .ev-xin:focus{border-bottom:2px solid var(--c)}

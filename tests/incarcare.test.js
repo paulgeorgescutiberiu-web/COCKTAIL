@@ -8,7 +8,7 @@ before(async () => { browser = await chromium.launch(); p = await browser.newPag
   await p.goto("file://" + path.join(__dirname, "..", "demo.html")); await p.waitForFunction(() => window.CPFS && window.__ev && document.querySelector(".grpnav")); await p.waitForTimeout(600); });
 after(async () => { if (browser) await browser.close(); });
 const ram = async () => +((await p.innerText(".inc-nr")).match(/\d+/) || [0])[0], casute = () => p.$$eval("#evView .ev-item input", x => x.length), pauza = () => p.waitForTimeout(200);
-const rand = n => p.locator(".ev-ret", { hasText: new RegExp("^\\s*" + n + "Trimis") }).first();
+const rand = n => p.locator(".ev-ret", { hasText: new RegExp("^\\s*" + n + "\\s*dus") }).first();
 
 test("Încărcare: bifatele dispar, ultima bifă se anulează, lista întreagă e la un buton", async () => {
   await p.evaluate(() => window.__go("ev:e3:incarcare")); await p.waitForSelector(".inc-nr");
@@ -114,13 +114,17 @@ test("Retur: toate pozițiile, la fel, cu „Consumat integral”, și echipamen
   assert.match(await q.innerText("#evView .cx-warn"), /Rom 1 L \(consumat integral\)/); await poza(q, "retur-la-fel");
   await q.click("[data-retf]").catch(() => {}); assert.deepEqual(er, []); await ctx.close();
 });
-test("Retur fără cantitate în fișă: se păstrează, avertizează, se folosește când apare cantitatea (din fișă sau „Luat în plus”)", async () => {
+test("Retur fără cantitate în fișă: se păstrează, avertizează, se folosește când apare cantitatea (din fișă sau „dus”)", async () => {
   const { q, ctx, er, K } = await cuFisa(); await q.evaluate(() => window.__go("ev:e1:retur")); await q.waitForSelector("#evRetCount");
   await scrie(q, rind(q, "Rom 1 L").locator(".ev-rin"), "0,5"); await scrie(q, rind(q, "Mentă").locator(".ev-rin"), "1");
   assert.ok(!(await consum(q)).some(c => /Rom|Ment/.test(c[0])), "fără cantitate dusă nu inventăm consum");
   await scrie(q, rind(q, "Gin").locator(".ev-rin"), "1"); assert.match(await q.innerText("#evView .cx-warn"), /Rom 1 L \(întors 0,5\)/);
-  await q.selectOption(".ev-xadd", { label: "Mentă" }); await scrie(q, q.locator('.ev-xin[data-f="luat"]'), "3");
-  assert.deepEqual((await consum(q)).find(c => /Ment/.test(c[0])), ["Mentă", 3, 1, 2]); assert.match(await rind(q, "Mentă").innerText(), /Trimis 3 \(luat în plus\)/);
+  assert.equal(await rind(q, "Gin").locator('[data-f="luat"]').count(), 0, "cu cantitate în fișă, „dus” e doar text"); assert.match(await rind(q, "Gin").innerText(), /dus\s*3/);
+  await scrie(q, rind(q, "Mentă").locator('[data-f="luat"]'), "3"); await poza(q, "retur-dus");
+  const [d, t] = [await rind(q, "Mentă").locator('[data-f="luat"]').boundingBox(), await rind(q, "Mentă").locator(".ev-rin").boundingBox()]; assert.ok(d.y + d.height <= t.y && d.x > t.x + t.width, "„dus” stă sus, departe de retur");
+  await q.setViewportSize({ width: 360, height: 800 }); assert.equal(await q.$$eval("#evView .rt-r", L => L.filter(r => { const R = r.getBoundingClientRect(), c = [...r.querySelectorAll("input,button,.cons,.rt-dus")].map(x => x.getBoundingClientRect()); return c.some(b => b.right > R.right - 8) || r.querySelector(".rt-q button").getBoundingClientRect().right > r.querySelector(".cons").getBoundingClientRect().left; }).length), 0, "rândul încape pe un telefon îngust"); await poza(q, "retur-360"); await q.setViewportSize({ width: 390, height: 844 });
+  await scrie(q, rind(q, "Pensetă").locator('[data-f="luat"]'), "2"); assert.ok(!(await consum(q)).some(c => /Pens/.test(c[0])), "echipamentul scris la „dus” nu ajunge în Excelul clientului");
+  assert.deepEqual((await consum(q)).find(c => /Ment/.test(c[0])), ["Mentă", 3, 1, 2]);
   await q.evaluate(() => window.__go("ev:e1:fisa")); await q.click("[data-enedit]"); await q.fill('[data-eq="ROM 1L"]', "2"); await q.click('[data-enact="save"]');
   await q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "ROM 1L" && r[1] === 2), K); await q.waitForTimeout(300);
   assert.deepEqual((await consum(q)).find(c => /Rom/.test(c[0])), ["Rom 1 L", 2, 0.5, 1.5]);
