@@ -727,6 +727,7 @@ body:has(#syncBar.sy-off) .inc-undo,body:has(#syncBar.sy-wait) .inc-undo{bottom:
 .pr-ev{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.pr-ev p{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;font-variant-numeric:tabular-nums}.pr-ev p span+span{color:var(--muted)}.pr-ev p .pr-da{color:var(--leaf);font-weight:700}
 :root[data-theme="dark"] .pr-ev p .pr-da{color:var(--sun)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pr-ev p .pr-da{color:var(--sun)}}
 .pr-text h2+.pr-nota{margin:-6px 0 8px}
+.pr-ev .pr-gol{display:block;color:var(--muted)}.pr-alege{margin:0 0 8px}
 
 
 .rt-q button{flex:0 0 auto;padding:4px 16px}.rt-q .on{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf)}
@@ -5805,7 +5806,7 @@ function render(){
   if(view==="fb")h+=fbHTML();
   else if(F.isAdmin&&view==="team")h+=teamHTML();
   else{const L=mine().filter(x=>!x.d||x.d>=iso(new Date()));h+=`<h2 class="ev-h2">Evenimentele mele</h2>`;
-    if(!L.length)h+=`<div class="ev-ok">Nu ești în echipă la evenimentele din săptămâna încărcată.</div>`;
+    if(!L.length)h+=`<div class="ev-ok">Nu ți-am găsit numele în echipele din fișă. Poți lucra oricum: evenimentele sunt la Evenimentul.</div>`;
     else{const c=my().conf||{};h+=`<div class="ev-list">`+L.map(x=>`<div class="disp-r"><span><b>${esc(x.e.name)}</b><small>${x.d?esc(fday(x.d)):""}${x.e.time?" · ora "+esc(x.e.time):""}${x.e.depozit?" · la depozit "+esc(x.e.depozit):""}${x.e.persons?" · "+x.e.persons+" persoane":""} · echipa: ${esc((x.e.team||[]).join(", "))}</small></span><span class="qr-la">${c[x.key]==="da"?`<span class="ct-chip on">✓ confirmat</span>`:c[x.key]==="nu"?`<span class="ct-chip">✕ nu pot</span>`:""}<button class="btn${c[x.key]==="da"?"":" primary"}" data-dc="da" data-k="${esc(x.key)}">Confirm</button><button class="btn" data-dc="nu" data-k="${esc(x.key)}">Nu pot</button></span></div>`).join("")+`</div>`}
     h+=`<div id="accesCod"></div><div id="procEu"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
   V.innerHTML=h;document.dispatchEvent(new Event("cp-disp-render"));
@@ -5987,7 +5988,8 @@ document.addEventListener("cp-evd",()=>{if(F.isAdmin)admin()});
 /* ---------- Procedurile barmanului (fișa postului), dec. 2026 ----------
    1. După ce intră cu codul săptămânii, barmanul trece prin proceduri, pas cu pas, și confirmă că le-a citit. Fără confirmare nu ajunge în aplicație.
       Se cere o dată la fiecare cod nou sau când se schimbă textul (crește VER).
-   2. În ziua evenimentului la care e în echipă, bifează ce e făcut înainte și după eveniment (până a doua zi la prânz).
+   2. În ziua evenimentului, oricine are codul bifează ce e făcut înainte și după eveniment (până a doua zi la prânz).
+      Nu contează cum și-a scris numele: apar toate evenimentele zilei, iar dacă sunt mai multe și-l alege pe al lui.
    Se ține în documentul fiecărui om, unde are deja voie să scrie (fără reguli noi):
    oameni/{uid}.proc = {ok:{cod,v,at}, ev:{"<fișă>|<coloană>":{i:{<id>:at}, s:{<id>:at}}}}; debifat = "".
    Paul vede totul în Restul → Echipa. */
@@ -6045,9 +6047,12 @@ function confirma(){const ok={cod:F.cod,v:VER,at:new Date().toISOString()};
   EU.ok=ok;ls.set("cp-proc",semn());salveaza({ok});toast("Mulțumim! Paul vede că ai citit procedurile.");eu();card();deschideAzi()}
 
 /* ---------- bifele din ziua evenimentului ---------- */
-/* evenimentele mele de azi; cele de ieri rămân până la prânz, că programul se termină după miezul nopții */
-function azi(){if(!D().mine)return [];const n=new Date(),a=iso(n),i=new Date(n);i.setDate(i.getDate()-1);const y=n.getHours()<12?iso(i):"";
-  return D().mine().filter(x=>x.d&&(x.d===a||x.d===y)).sort((p,q)=>p.d.localeCompare(q.d))}
+/* toate evenimentele de azi; cele de ieri rămân până la prânz, că programul se termină după miezul nopții.
+   Cele la care îi găsesc numele în echipă sunt primele, dar numele nu e o condiție. */
+function azi(){const w=D().weekEvents?D().weekEvents():{};if(!w.D)return [];
+  const n=new Date(),a=iso(n),i=new Date(n);i.setDate(i.getDate()-1);const y=n.getHours()<12?iso(i):"",f=firstN(F.NAME);
+  return w.D.events.map(e=>{const d=e.date||(w.D.title&&w.D.title.date);return {e,key:`${w.ds}|${e.col}`,d:d?iso(d):"",eu:!!f&&(e.team||[]).some(t=>firstN(t)===f)}})
+    .filter(x=>x.d&&(x.d===a||x.d===y)).sort((p,q)=>p.d.localeCompare(q.d)||q.eu-p.eu)}
 const alMeu=k=>(EU.ev||{})[k]||{};
 function bife(x,b){
   const deseneaza=()=>{const m=alMeu(x.key)[b]||{},n=gata(alMeu(x.key),b),T=BIFE[b].length;
@@ -6065,12 +6070,12 @@ function bife(x,b){
     const f=document.querySelector(`#procBox [data-prb="${id}"]`);if(f)f.focus({preventScroll:true})}}
 function card(){const B=document.getElementById("procBanner");if(!B||F.isAdmin)return;
   const L=citit()?azi():[];
-  B.innerHTML=L.map(x=>{const m=alMeu(x.key),r=(b,t)=>{const n=gata(m,b),T=BIFE[b].length;return `<button type="button" class="btn${n<T&&(b==="i"||gata(m,"i")===BIFE.i.length)?" primary":""}" data-prz="${b}" data-k="${esc(x.key)}">${n===T?"✓ ":""}${t} · ${n}/${T}</button>`};
+  B.innerHTML=(L.length>1?`<p class="ev-file pr-alege">Bifează la evenimentul la care lucrezi.</p>`:"")+L.map(x=>{const m=alMeu(x.key),r=(b,t)=>{const n=gata(m,b),T=BIFE[b].length;return `<button type="button" class="btn${n<T&&(b==="i"||gata(m,"i")===BIFE.i.length)?" primary":""}" data-prz="${b}" data-k="${esc(x.key)}">${n===T?"✓ ":""}${t} · ${n}/${T}</button>`};
     return `<div class="ac-box pr-card"><b>Procedurile de azi · ${esc(x.e.name)}</b><div class="qr-la">${r("i","Înainte")}${r("s","După")}</div></div>`}).join("")}
-/* la prima intrare din ziua evenimentului, lista de început se deschide singură, o dată */
+/* la prima intrare din ziua evenimentului, lista se deschide singură, o dată; la mai multe evenimente, doar dacă știu sigur care e al lui */
 function deschideAzi(){if(!citit()||document.getElementById("procBox"))return;
-  const x=azi().find(x=>gata(alMeu(x.key),"i")<BIFE.i.length&&ls.get("cp-proc-azi")!==x.key);
-  if(x){ls.set("cp-proc-azi",x.key);bife(x,"i")}}
+  const L=azi(),M=L.filter(x=>x.eu),x=M.length===1?M[0]:L.length===1?L[0]:null;
+  if(x&&gata(alMeu(x.key),"i")<BIFE.i.length&&ls.get("cp-proc-azi")!==x.key){ls.set("cp-proc-azi",x.key);bife(x,"i")}}
 
 /* ---------- barmanul ---------- */
 const citit=()=>!F.cod||ls.get("cp-proc")===semn()||!!(EU.ok&&EU.ok.cod===F.cod&&EU.ok.v===VER);
@@ -6087,19 +6092,19 @@ function admin(){const B=document.getElementById("procAdm");if(!B||!F.isAdmin)re
   const buton=`<button type="button" class="btn" data-prv="1">Vezi ce citesc barmanii</button>`;
   if(!Array.isArray(OAM)){B.innerHTML=h+`<p class="ev-file">${OAM?"Nu am putut încărca confirmările. Verifică internetul.":"Se încarcă…"}</p>${buton}`;return}
   const st=window.__acces&&window.__acces.stare(),cod=st&&st.id;
-  const ok=new Set(OAM.filter(o=>cod&&o.proc&&o.proc.ok&&o.proc.ok.cod===cod&&o.proc.ok.v===VER).map(o=>o.name).filter(Boolean)),okF=new Set([...ok].map(firstN));
-  const w=D().weekEvents?D().weekEvents():{},E=w.D?w.D.events:[],nu=[...new Map(E.flatMap(e=>e.team||[]).filter(Boolean).map(n=>[firstN(n),n])).entries()].filter(([f])=>!okF.has(f)).map(x=>x[1]);
+  const ok=[...new Set(OAM.filter(o=>cod&&o.proc&&o.proc.ok&&o.proc.ok.cod===cod&&o.proc.ok.v===VER).map(o=>o.name).filter(Boolean))].sort();
+  const w=D().weekEvents?D().weekEvents():{},E=w.D?w.D.events:[];
   h+=`<div class="ac-box">`;
   if(st&&st.incarc)h+=`<p class="ev-file">Se încarcă codul…</p>`;
   else if(!cod)h+=`<p class="ev-file">Procedurile apar barmanilor după ce fac intrarea cu codul săptămânii. Acum nu e niciun cod activ.</p>`;
-  else h+=`<p>${ok.size?`<b>Au citit și confirmat:</b> ${[...ok].sort().map(esc).join(", ")}`:"Încă nu a confirmat nimeni pentru codul de acum."}</p>${nu.length?`<p><b>Din echipa săptămânii, încă nu:</b> ${nu.map(esc).join(", ")}</p>`:""}`;
+  else h+=`<p>${ok.length?`<b>Au citit și confirmat:</b> ${ok.map(esc).join(", ")}`:"Încă nu a confirmat nimeni pentru codul de acum."}</p>`;
   const a=iso(new Date());
-  E.forEach(e=>{const d=e.date||(w.D.title&&w.D.title.date);if(!d||iso(d)>a||!(e.team||[]).length)return;const key=`${w.ds}|${e.col}`;
-    h+=`<div class="pr-ev"><b>${esc(e.name)}</b>${e.team.map(n=>{
-      /* același om poate avea două telefoane: se adună bifele */
-      const m={i:{},s:{}};OAM.filter(o=>firstN(o.name)===firstN(n)).forEach(o=>{const x=o.proc&&o.proc.ev&&o.proc.ev[key];if(x)["i","s"].forEach(b=>Object.entries(x[b]||{}).forEach(([k,v])=>{if(v)m[b][k]=v}))});
-      const r=(b,t)=>{const k=gata(m,b),T=BIFE[b].length;return `<span class="${k===T?"pr-da":""}">${k===T?"✓ ":""}${t} ${k}/${T}</span>`};
-      return `<p><span>${esc(n)}</span>${r("i","Înainte")}${r("s","După")}</p>`}).join("")}</div>`});
+  E.forEach(e=>{const d=e.date||(w.D.title&&w.D.title.date);if(!d||iso(d)>a)return;const key=`${w.ds}|${e.col}`,tot={i:{},s:{}};
+    /* cu numele scris de fiecare în aplicație, nu cu cel din fișă */
+    const cine=OAM.map(o=>({n:o.name||"fără nume",m:(o.proc&&o.proc.ev&&o.proc.ev[key])||{}})).filter(x=>gata(x.m,"i")+gata(x.m,"s"));
+    cine.forEach(x=>["i","s"].forEach(b=>Object.entries(x.m[b]||{}).forEach(([k,v])=>{if(v)tot[b][k]=v})));
+    const r=(m,b,t)=>{const k=gata(m,b),T=BIFE[b].length;return `<span class="${k===T?"pr-da":""}">${k===T?"✓ ":""}${t} ${k}/${T}</span>`},rand=(n,m)=>`<p><span>${n}</span>${r(m,"i","Înainte")}${r(m,"s","După")}</p>`;
+    h+=`<div class="pr-ev">${rand(`<b>${esc(e.name)}</b>`,tot)}${cine.length?cine.map(x=>rand(esc(x.n),x.m)).join(""):`<p class="pr-gol">Nu a bifat nimeni încă.</p>`}</div>`});
   B.innerHTML=h+`<div class="qr-la ac-sug">${buton}</div></div>`}
 
 document.addEventListener("cp-disp-render",()=>{if(F.isAdmin){adminStart();admin()}else if(F.acces)eu()});

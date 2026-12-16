@@ -82,12 +82,25 @@ test("cine a confirmat deja codul ăsta nu mai e întrebat; la cod nou, da", asy
   let o = await open({ name: "Ana", uid: "uid-ana", extra: pr("ABC234") });
   await o.page.waitForTimeout(600);
   assert.equal(await o.page.$("#procBox"), null);
-  assert.equal((await o.page.textContent("#procBanner")).trim(), "", "nu e în echipă: fără card");
+  // numele ei nu e în nicio echipă: vede totuși toate evenimentele zilei și poate începe
+  assert.equal(await o.page.$$eval("#procBanner .pr-card", c => c.length), 2);
+  assert.match(await o.page.textContent("#procBanner"), /evenimentul la care lucrezi/);
+  await o.page.click('#procBanner [data-prz="i"] >> nth=1'); await o.page.click('[data-prb="incarcare"]'); await o.page.click('[data-pr="x"]');
+  assert.equal(Object.keys((await proc(o.page, "uid-ana")).ev).length, 1);
+  await poza(o.page, "proceduri-doua");
   await o.ctx.close();
   o = await open({ name: "Ana", uid: "uid-ana", extra: pr("VECHI2") });
   await o.page.waitForSelector("#procBox");
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
+});
+
+test("un singur eveniment azi: lista se deschide și pentru un nume care nu e în fișă", async () => {
+  const S = seed(), ev = JSON.parse(S.docs[`${B}/config/evenimente`].json); ev.aoa = ev.aoa.map(r => r.slice(0, 2));
+  const { page, ctx, errors } = await open({ name: "Andreiutz 🍸", uid: "uid-x", extra: { [`${B}/config/evenimente`]: { json: JSON.stringify(ev) }, [`${B}/oameni/uid-x`]: { name: "x", proc: { ok: { cod: "ABC234", v: 1 } } } } });
+  await page.waitForSelector('[data-prb="incarcare"]');
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });
 
 test("după miezul nopții bifele de la evenimentul de ieri rămân, până la prânz", async () => {
@@ -110,9 +123,9 @@ test("Paul vede cine a confirmat și ce a bifat fiecare", async () => {
   await page.waitForFunction(() => /Au citit/.test((document.getElementById("procAdm") || {}).textContent || ""));
   const t = await page.textContent("#procAdm");
   assert.match(t, /Au citit și confirmat: Andrei/);
-  assert.match(t, /încă nu: Mihai/);
   assert.match(t, /Andrei✓ Înainte 6\/6După 1\/6/);
-  assert.match(t, /MihaiÎnainte 0\/6După 0\/6/i);
+  assert.match(t, /Nunta Ana Si Dan✓ Înainte 6\/6După 1\/6/i);
+  assert.match(t, /Botez IonescuÎnainte 0\/6După 0\/6Nu a bifat nimeni/i);
   if (SHOTS) await (await page.$("#procAdm")).scrollIntoViewIfNeeded();
   await poza(page, "proceduri-paul");
   await page.click("#procAdm [data-prv]");

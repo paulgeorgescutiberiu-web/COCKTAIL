@@ -16,3 +16,4 @@
 .pr-ev{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.pr-ev p{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;font-variant-numeric:tabular-nums}.pr-ev p span+span{color:var(--muted)}.pr-ev p .pr-da{color:var(--leaf);font-weight:700}
 :root[data-theme="dark"] .pr-ev p .pr-da{color:var(--sun)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pr-ev p .pr-da{color:var(--sun)}}
 .pr-text h2+.pr-nota{margin:-6px 0 8px}
+.pr-ev .pr-gol{display:block;color:var(--muted)}.pr-alege{margin:0 0 8px}

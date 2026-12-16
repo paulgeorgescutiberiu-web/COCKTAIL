@@ -74,7 +74,7 @@ function render(){
   if(view==="fb")h+=fbHTML();
   else if(F.isAdmin&&view==="team")h+=teamHTML();
   else{const L=mine().filter(x=>!x.d||x.d>=iso(new Date()));h+=`<h2 class="ev-h2">Evenimentele mele</h2>`;
-    if(!L.length)h+=`<div class="ev-ok">Nu ești în echipă la evenimentele din săptămâna încărcată.</div>`;
+    if(!L.length)h+=`<div class="ev-ok">Nu ți-am găsit numele în echipele din fișă. Poți lucra oricum: evenimentele sunt la Evenimentul.</div>`;
     else{const c=my().conf||{};h+=`<div class="ev-list">`+L.map(x=>`<div class="disp-r"><span><b>${esc(x.e.name)}</b><small>${x.d?esc(fday(x.d)):""}${x.e.time?" · ora "+esc(x.e.time):""}${x.e.depozit?" · la depozit "+esc(x.e.depozit):""}${x.e.persons?" · "+x.e.persons+" persoane":""} · echipa: ${esc((x.e.team||[]).join(", "))}</small></span><span class="qr-la">${c[x.key]==="da"?`<span class="ct-chip on">✓ confirmat</span>`:c[x.key]==="nu"?`<span class="ct-chip">✕ nu pot</span>`:""}<button class="btn${c[x.key]==="da"?"":" primary"}" data-dc="da" data-k="${esc(x.key)}">Confirm</button><button class="btn" data-dc="nu" data-k="${esc(x.key)}">Nu pot</button></span></div>`).join("")+`</div>`}
     h+=`<div id="accesCod"></div><div id="procEu"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
   V.innerHTML=h;document.dispatchEvent(new Event("cp-disp-render"));
