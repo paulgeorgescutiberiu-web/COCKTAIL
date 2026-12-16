@@ -52,7 +52,7 @@ async function cuFisa(user, zile = 0, plus = []) {
   const { seed } = require("./date-test.js"), fs = require("fs"), S = seed(), d = C.iso(C.addDays(new Date(), zile)).split("-").reverse().join(".");
   const aoa = [["", "NUNTA ANA SI DAN", "BOTEZ"], ["DATA", d, d], ["BAR", "da", "da"], ["MASA", "NU", "da"], ["LINGURITE", null, null], ["PENSETA", null, null], ["MENTA", null, 2], ["GIN", 3, 1], ["ROM 1L", 0, 1], ...plus];
   S.docs[`${S.B}/config/evenimente`] = { json: JSON.stringify({ fileName: "Saptamana test.xlsx", aoa }), at: new Date().toISOString() };
-  S.docs[`${S.B}/coduri/ABC234`] = { pana: new Date(Date.now() + 3 * 864e5).toISOString() }; S.docs[`${S.B}/acces/uid-ana`] = { cod: "ABC234", nume: "Ana" };
+  S.docs[`${S.B}/coduri/ABC234`] = { pana: new Date(Date.now() + 3 * 864e5).toISOString() }; S.docs[`${S.B}/acces/uid-ana`] = { cod: "ABC234", nume: "Ana" }; S.docs[`${S.B}/oameni/uid-ana`] = { name: "Ana", proc: { ok: { cod: "ABC234", v: 1 } } };
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), q = await ctx.newPage(), er = []; q.on("pageerror", e => er.push(e.message));
   await ctx.addInitScript(s => { window.__SEED = s; try { localStorage.setItem("cp-name", "Ana"); } catch (e) {} }, { docs: S.docs, user: user || {} });
   const F = fs.readFileSync(path.join(__dirname, "fake-firebase.js"), "utf8");

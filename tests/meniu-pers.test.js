@@ -83,7 +83,7 @@ test("fără Drive, meniul rămâne în fișă și originalul se poate trimite d
 
 test("barmanul vede meniul, fără butoanele lui Paul", async () => {
   const S = cuZi(); S.user = { uid: "uid-b", email: null, isAnonymous: true };
-  S.docs[`${S.B}/acces/uid-b`] = { cod: "1234" }; S.docs[`${S.B}/coduri/1234`] = { pana: new Date(Date.now() + 864e5).toISOString() };
+  S.docs[`${S.B}/acces/uid-b`] = { cod: "1234" }; S.docs[`${S.B}/oameni/uid-b`] = { name: "Ana", proc: { ok: { cod: "1234", v: 1 } } }; S.docs[`${S.B}/coduri/1234`] = { pana: new Date(Date.now() + 864e5).toISOString() };
   S.docs[`${S.B}/config/meniu-nunta-ana-si-dan-${S.zi}`] = { pag: ["data:image/jpeg;base64,/9j/4AAQ", "javascript:alert(1)"], link: "https://drive.google.com/file/d/X/view" };
   const { p, ctx, errors } = await open(S);
   await p.click('.ev-trow[data-r="e1"]');

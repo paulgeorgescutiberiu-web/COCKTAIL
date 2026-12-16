@@ -76,11 +76,11 @@ fs.doc(`${base}/oameni/${UID}`).set({name:NAME},{merge:true}).catch(()=>{});   /
 
 /* Accesul barmanilor: fără un cod valabil de la Paul văd doar Disponibilitatea.
    Codul îl scriu o singură dată; telefonul ține minte (acces/{uid} → coduri/{cod}). Regulile Firestore fac verificarea reală. */
-let ACCES=isAdmin,PANA=null;
+let ACCES=isAdmin,PANA=null,COD=ls.get("cp-cod")||"";   // COD: codul scris pe telefonul ăsta (îl folosesc procedurile)
 if(!isAdmin){
   try{
     const a=await withTimeout(fs.doc(`${base}/acces/${UID}`).get(),8000);
-    if(a.exists&&a.data().cod){const c=await withTimeout(fs.doc(`${base}/coduri/${a.data().cod}`).get(),8000);
+    if(a.exists&&a.data().cod){COD=a.data().cod;ls.set("cp-cod",COD);const c=await withTimeout(fs.doc(`${base}/coduri/${a.data().cod}`).get(),8000);
       const p=c.exists&&c.data().pana;PANA=p&&p.toDate?p.toDate():p?new Date(p):null}
     ACCES=!!(PANA&&PANA>new Date());ls.set("cp-acces",ACCES?PANA.toISOString():"");
   }catch(e){
@@ -166,7 +166,7 @@ const db={
 };
 window.claude={use:async n=>n==="artifact"?artifact:n==="user"?user:n==="db"?db:null};
 
-window.CPFS={fs,base,isAdmin,acces:ACCES,pana:PANA,NAME,UID,cfg:CFG,recaptcha:RECAPTCHA_SITE_KEY};
+window.CPFS={fs,base,isAdmin,acces:ACCES,pana:PANA,cod:COD,NAME,UID,cfg:CFG,recaptcha:RECAPTCHA_SITE_KEY};
 /* Data și ora: pe telefon deschide direct calendarul / ceasul la atingere oriunde în câmp */
 document.addEventListener("click",e=>{const i=e.target;
   if(i&&i.tagName==="INPUT"&&(i.type==="date"||i.type==="time"||i.type==="datetime-local")&&!i.readOnly&&!i.disabled&&typeof i.showPicker==="function"){try{i.showPicker()}catch(x){}}
@@ -201,6 +201,7 @@ if(foot){
       ["Notițele de la discuțiile cu clientul","Cereri → pe cardul contractului: Mai mult → Notițe"],
       ["Contract cu preț negociat","Cereri → Contract nou → Tipul ofertei: Tarif negociat"],
       ["Postări Instagram + Facebook programate","Restul → Postări → Programează"],
+      ["Cine a citit procedurile și ce a bifat la eveniment","Restul → Echipa"],
       ["Feedbackul de la invitați","Restul → Feedback"],
       ["Datele firmei, semnătura, linkul de recenzie, backup-ul","Restul → Date și backup"]];
     let o=document.getElementById("ghidBox");if(o){o.remove();return}

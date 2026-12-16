@@ -930,6 +930,7 @@ loadData();render();
 /*@include raport.js*/
 /*@include disp.js*/
 /*@include acces.js*/
+/*@include proceduri.js*/
 /*@include meniu.js*/
 /*@include bani.js*/
 /*@include sapt.js*/

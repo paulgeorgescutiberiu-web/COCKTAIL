@@ -79,6 +79,7 @@ test("cu un cod valabil, barmanul vede aplicația întreagă până luni", async
   const { page, ctx, errors } = await open(BARMAN, {
     [`${B}/coduri/ABC234`]: { pana: viitor() },
     [`${B}/acces/uid-ana`]: { cod: "ABC234", nume: "Ana" },
+    [`${B}/oameni/uid-ana`]: { name: "Ana", proc: { ok: { cod: "ABC234", v: 1 } } },   // procedurile, deja confirmate
   });
   assert.equal(await page.evaluate(() => window.CPFS.acces), true);
   const g = await grupuri(page);

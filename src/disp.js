@@ -76,7 +76,7 @@ function render(){
   else{const L=mine().filter(x=>!x.d||x.d>=iso(new Date()));h+=`<h2 class="ev-h2">Evenimentele mele</h2>`;
     if(!L.length)h+=`<div class="ev-ok">Nu ești în echipă la evenimentele din săptămâna încărcată.</div>`;
     else{const c=my().conf||{};h+=`<div class="ev-list">`+L.map(x=>`<div class="disp-r"><span><b>${esc(x.e.name)}</b><small>${x.d?esc(fday(x.d)):""}${x.e.time?" · ora "+esc(x.e.time):""}${x.e.depozit?" · la depozit "+esc(x.e.depozit):""}${x.e.persons?" · "+x.e.persons+" persoane":""} · echipa: ${esc((x.e.team||[]).join(", "))}</small></span><span class="qr-la">${c[x.key]==="da"?`<span class="ct-chip on">✓ confirmat</span>`:c[x.key]==="nu"?`<span class="ct-chip">✕ nu pot</span>`:""}<button class="btn${c[x.key]==="da"?"":" primary"}" data-dc="da" data-k="${esc(x.key)}">Confirm</button><button class="btn" data-dc="nu" data-k="${esc(x.key)}">Nu pot</button></span></div>`).join("")+`</div>`}
-    h+=`<div id="accesCod"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
+    h+=`<div id="accesCod"></div><div id="procEu"></div><h2 class="ev-h2">Când pot lucra</h2>`+calHTML();}
   V.innerHTML=h;document.dispatchEvent(new Event("cp-disp-render"));
 }
 /* ---------- feedback de la invitați (QR-ul de pe bar) ---------- */
@@ -106,7 +106,7 @@ function fbHTML(){
   return h+`<p class="ev-file">Feedbackul îl văd doar Paul și echipa, în aplicație. Pe pagina de la bar, toți invitații văd butonul de recenzie Google: sus, sub meniu, și după feedback.</p>`;
 }
 function teamHTML(){
-  const {D,ds}=weekEvents();let h=`<div id="accesAdm"></div>`;
+  const {D,ds}=weekEvents();let h=`<div id="accesAdm"></div><div id="procAdm"></div>`;
   if(D&&D.events.length){h+=`<h2 class="ev-h2">Echipa săptămânii · ${esc(D.title.big)}</h2><div class="ev-list">`;
     D.events.forEach(e=>{const key=`${ds}|${e.col}`,d=evISO(e,D),T=e.team||[];
       h+=`<div class="disp-r disp-ev"><span><b>${esc(e.name)}</b><small>${d?esc(fday(d)):""}${e.time?" · ora "+esc(e.time):""}${e.depozit?" · la depozit "+esc(e.depozit):""}</small></span><span class="disp-ppl">${T.length?T.map(n=>{const c=confOf(n,key),tel=TEL&&TEL[first(n)];
@@ -151,6 +151,6 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("clic
 if(store.get("tab","evenimente")==="echipa")start();
 /* pornește în fundal ca să apară bannerul și disponibilitatea în fișă */
 setTimeout(subscribe,1200);
-window.__disp={availFor,banner,weekEvents,first,fday,telWa,render};
+window.__disp={mine,availFor,banner,weekEvents,first,fday,telWa,render};
 document.addEventListener("cp-evd",banner);
 })();

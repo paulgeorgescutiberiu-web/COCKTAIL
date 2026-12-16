@@ -165,7 +165,7 @@ test("calendarul merge și fără fișă încărcată: contractele apar la data 
 
 test("barmanul: Fișa, Încărcare, Retur și taburile lui rămân; fără Pașii", async () => {
   const S = seed(); S.user = { uid: "uid-b", email: null, isAnonymous: true };
-  S.docs[`${S.B}/acces/uid-b`] = { cod: "1234" }; S.docs[`${S.B}/coduri/1234`] = { pana: new Date(Date.now() + 864e5).toISOString() };
+  S.docs[`${S.B}/acces/uid-b`] = { cod: "1234" }; S.docs[`${S.B}/oameni/uid-b`] = { name: "Ana", proc: { ok: { cod: "1234", v: 1 } } }; S.docs[`${S.B}/coduri/1234`] = { pana: new Date(Date.now() + 864e5).toISOString() };
   const { p, ctx, errors } = await open(S);
   assert.deepEqual(await p.$$eval(".grpnav button", b => b.map(x => x.textContent)), ["Evenimentul", "Rețetar", "Disponibilitate", "Mai mult"]);
   assert.match(await p.$eval("#evTabs", e => e.innerText), /Ziua[\s\S]*Total marfă[\s\S]*Consum[\s\S]*Preparare/);

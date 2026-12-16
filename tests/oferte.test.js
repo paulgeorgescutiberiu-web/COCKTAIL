@@ -45,7 +45,7 @@ const VECHE = [{ id: "meniu", titlu: "Meniu 2026", fisier: "https://cocktailphil
 for (const [nume, lista] of [["implicită", null], ["salvată mai demult", { docs: VECHE }]])
   test(`oferte, lista ${nume}: meniul doar pliant, oferta barmani + consumație la administrator și la barmani`, async () => {
     for (const user of [null, BARMAN]) {
-      const S = seed(); if (user) { S.user = user; S.docs[`${S.B}/coduri/ABC234`] = { pana: new Date(Date.now() + 3 * 864e5).toISOString() }; S.docs[`${S.B}/acces/uid-ana`] = { cod: "ABC234", nume: "Ana" }; }
+      const S = seed(); if (user) { S.user = user; S.docs[`${S.B}/coduri/ABC234`] = { pana: new Date(Date.now() + 3 * 864e5).toISOString() }; S.docs[`${S.B}/acces/uid-ana`] = { cod: "ABC234", nume: "Ana" }; S.docs[`${S.B}/oameni/uid-ana`] = { name: "Ana", proc: { ok: { cod: "ABC234", v: 1 } } }; }
       if (lista) S.docs[`${S.B}/config/oferte`] = lista;
       const { p, ctx, errors } = await open(S), L = await carduri(p); verifica(L);
       assert.equal(L.some(c => /All you can drink$/.test(c.t)), !user, "oferta All you can drink rămâne doar la Paul");

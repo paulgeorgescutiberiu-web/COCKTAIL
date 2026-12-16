@@ -610,6 +610,7 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .ev-ret.ev-xp{grid-template-columns:1fr 84px 40px;grid-template-areas:"l x y"}
 .rt-q button{white-space:nowrap;padding:4px 6px}.rt-q .plin{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
 /*@include incarcare.css*/
+/*@include proceduri.css*/
 
 .rt-q button{flex:0 0 auto;padding:4px 16px}.rt-q .on{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf)}
 .ev-ret.rt-r{grid-template-columns:76px minmax(0,1fr) 18px 58px;grid-template-areas:"l l d d" "r b b c";gap:8px}.rt-r .ev-rin{width:100%;min-width:0}.rt-r .rt-q{min-width:0;flex-wrap:nowrap}.rt-r .rt-q button{padding:4px 9px;flex:0 1 auto;min-width:0;white-space:normal;line-height:1.15}.rt-r .lbl{grid-area:l;font-weight:600}.rt-r .lbl small{font-weight:400}.rt-r .ev-rin{grid-area:r}.rt-r .rt-q{grid-area:b}.rt-r .cons{grid-area:c}

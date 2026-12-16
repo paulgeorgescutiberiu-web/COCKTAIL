@@ -87,7 +87,7 @@ test("fișă veche, cu cererile lipite în mențiuni și fără cod de contract:
   S.user = { uid: "uid-b", email: null, isAnonymous: true };
   S.docs[`${S.B}/config/cereri`] = pub;
   Object.keys(S.docs).filter(x => x.includes("/contracte/") || x.startsWith("portal/")).forEach(x => delete S.docs[x]);
-  S.docs[`${S.B}/acces/uid-b`] = { cod: "1234" }; S.docs[`${S.B}/coduri/1234`] = { pana: new Date(Date.now() + 864e5).toISOString() };
+  S.docs[`${S.B}/acces/uid-b`] = { cod: "1234" }; S.docs[`${S.B}/oameni/uid-b`] = { name: "Ana", proc: { ok: { cod: "1234", v: 1 } } }; S.docs[`${S.B}/coduri/1234`] = { pana: new Date(Date.now() + 864e5).toISOString() };
   const b = await open(S); await b.waitForTimeout(500);
   assert.doesNotMatch(await verifica(b), /bere de ghimbir|Discuții/);
   assert.deepEqual(errors, []);
