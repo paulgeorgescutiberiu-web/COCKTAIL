@@ -104,3 +104,18 @@ test("echipamentul scos cu × de la un eveniment devine „nu” doar acolo; la 
   await a.q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "LINGURITE" && r[1] === "NU" && r[2] == null), a.K); await a.ctx.close();
   const b = await cuFisa(null, -2); assert.equal(await b.q.evaluate(() => window.__ev.marfa("e1").n), 2); await b.ctx.close();
 });
+test("Retur: apar toate pozițiile; marfa fără cantitate intră în consum, echipamentul are doar bifa „s-a întors”", async () => {
+  const { q, ctx, er } = await cuFisa(); await q.evaluate(() => window.__go("ev:e1:retur")); await q.waitForSelector("#evRetCount");
+  const V = await q.innerText("#evView"); for (const n of ["Bar", "Lingurițe", "Pensetă", "Mentă", "Gin", "Rom 1 L"]) assert.ok(V.includes(n), n + " lipsește");
+  assert.doesNotMatch(V, /\nMasă\n/); assert.match(V, /Retur notat la 0 din 1/);
+  const rom = q.locator('[data-xk]', { hasText: "Rom 1 L" });
+  await rom.locator('[data-f="luat"]').fill("2"); await rom.locator('[data-f="retur"]').fill("0,5"); await rom.locator('[data-f="retur"]').press("Tab"); await q.waitForTimeout(300);
+  await q.locator(".ev-item label", { hasText: "Bar" }).click(); await q.waitForTimeout(200); await q.locator("[data-ebt]").last().click(); await q.waitForTimeout(300);
+  assert.match(await q.innerText("#evView"), /toate s-au întors ✓[\s\S]*toate s-au întors ✓/i); await poza(q, "retur-toate");
+  const r = await q.evaluate(() => { const d = [...window.__STORE].find(([k]) => /retur\/.*\/events\/e1$/.test(k))[1], X = window.__cx; return X.loadPrices().then(P => ({ x: d.extra, c: X.buildRows(X.getD().events.find(e => e.id === "e1"), P).cons.map(c => [c.label, c.cons]) })); });
+  assert.deepEqual(Object.values(r.x).filter(x => x.ok).length, 3); assert.deepEqual(r.c.find(c => /Rom/.test(c[0])), ["Rom 1 L", 1.5]);
+  assert.ok(!r.c.some(c => /Lingur|Pens/.test(c[0])), "echipamentul gol nu apare la consum");
+  // filtrul rămâne doar pe marfa cu cantitate
+  await q.click("[data-retf]"); assert.equal(await q.locator("[data-eb], [data-f=luat]").count(), 0); await q.click("[data-retf]");
+  assert.deepEqual(er, []); await ctx.close();
+});

@@ -1674,8 +1674,9 @@ function viewRetur(e){
   if(ro)h+=`<p class="ev-mode">Poți vedea returul, dar nu îl poți modifica.</p>`;
   if(!ro&&(filled<all.length||RET_F&&RET_F.ev===e.id))h+=`<p class="rt-f"><button class="btn" data-retf="1">${RET_F&&RET_F.ev===e.id?"Arată toate articolele":`Arată doar cele nenumărate (${all.length-filled})`}</button></p>`;
   if(filled)h+=retIssuesHTML(e,false).replace(/<div class="cx-btns">[\s\S]*?<\/div><\/div>$/,"</div>");
-  G.forEach(g=>{
-    const R0=RET_F&&RET_F.ev===e.id?g.rows.filter(p=>RET_F.keys.has(p.it.key)):g.rows,gol=g.rows.filter(p=>retVal(e.id,p.it.key)==null);if(!R0.length)return;
+  const filtru=!!(RET_F&&RET_F.ev===e.id);   // „doar cele nenumărate” = doar marfa cu cantitate
+  CATS.filter(c=>QTY_CATS.includes(c.id)).forEach(c=>{const g=G.find(x=>x.name===c.name)||{name:c.name,rows:[]},gl=filtru?[]:D.items.filter(it=>it.cat===c.id&&!inFisa(e,it.key));
+    const R0=RET_F&&RET_F.ev===e.id?g.rows.filter(p=>RET_F.keys.has(p.it.key)):g.rows,gol=g.rows.filter(p=>retVal(e.id,p.it.key)==null);if(!R0.length&&!gl.length)return;
     h+=`<h2 class="ev-h2">${g.name}</h2><div class="ev-list">`;
     R0.forEach(({it,x})=>{
       const rv=retVal(e.id,it.key),over=rv!=null&&rv>x.v;
@@ -1683,33 +1684,42 @@ function viewRetur(e){
         <input class="ev-rin" type="text" inputmode="decimal" autocomplete="off" data-k="${it.key}" data-sent="${x.v}" value="${rv==null?"":esc(num(rv))}" placeholder="retur" aria-label="Retur ${esc(it.label)}" ${ro?"disabled":""}>
         <div class="cons">${consHTML(x.v,rv)}</div>${ro?"":retActiuni(e,it,x,rv)}</div>`;
     });
-    h+=`</div>`;
+    h+=gl.map(it=>retRandGol(e,it,ro)).join("")+`</div>`;
     if(!ro&&gol.length>1)h+=`<button class="btn rt-rest" data-rrest="${esc(gol.map(p=>p.it.key).join("|"))}">Restul (${gol.length}) s-au consumat în întregime</button>`;
   });
-  if(!G.length)h+=`<div class="ev-ok">La acest eveniment nu sunt cantități de marfă de returnat.</div>`;
-  h+=extraHTML(e,ro);
+  if(!G.length)h+=`<div class="ev-ok">La acest eveniment nu sunt cantități de marfă în fișă.</div>`;
+  h+=extraHTML(e,ro)+(filtru?"":retEchHTML(e,ro));
   h+=`<h2 class="ev-h2">Observații</h2><textarea class="ev-rnote" id="evRetNote" rows="3" placeholder="Spargeri, lipsuri, sticle deschise, orice altceva" ${ro?"disabled":""}>${esc(r.note||"")}</textarea>`;
   return h;
 }
-/* Luat în plus: articole fără cantitate trimisă în fișă */
+/* Toate pozițiile la Retur (16 dec. 2026): marfa fără cantitate în fișă are „luat / întors” chiar în categoria ei (extra[articol]={luat,retur}, intră în consum),
+   iar echipamentul și sculele au doar bifa „s-a întors” (extra[articol]={ok:true}, fără consum). Nu intră în „Retur notat la X din Y”. */
+function retRandGol(e,it,ro){const k=it.key,x=retExtra(e.id)[k]||{},nv=v=>typeof v==="number"?num(v):"",are=x.luat!=null||x.retur!=null,over=typeof x.luat==="number"&&typeof x.retur==="number"&&x.retur>x.luat,bif=isChecked(e.id,k)&&x.luat==null;
+  return `<div class="ev-ret ev-xrow ${x.luat!=null?"has":""} ${over?"over":""}" data-xk="${esc(k)}"><div class="lbl">${esc(it.label)}<small class="${bif?"warn":""}">${bif?"bifat la încărcare: scrie cât s-a luat":"fără cantitate în fișă"}</small>${over?`<small class="warn">Întors mai mult decât s-a luat</small>`:""}</div>
+      <label class="xf"><small>luat</small><input class="ev-xin" data-f="luat" type="text" inputmode="decimal" autocomplete="off" value="${nv(x.luat)}" aria-label="Luat ${esc(it.label)}" ${ro?"disabled":""}></label>
+      <label class="xf"><small>întors</small><input class="ev-xin" data-f="retur" type="text" inputmode="decimal" autocomplete="off" value="${nv(x.retur)}" aria-label="Întors ${esc(it.label)}" ${ro?"disabled":""}></label>
+      <div class="cons">${typeof x.luat==="number"?consHTML(x.luat,typeof x.retur==="number"?x.retur:0):`<small>Consum</small><b>—</b>`}</div>
+      ${ro||!are?"":`<button class="ev-xdel" data-xdel="${esc(k)}" aria-label="Șterge ${esc(it.label)}">✕</button>`}</div>`}
+function retEchHTML(e,ro){const X=retExtra(e.id),ok=it=>!!(X[it.key]&&X[it.key].ok);let h="";
+  CATS.filter(c=>!QTY_CATS.includes(c.id)).forEach(c=>{const L=D.items.filter(it=>it.cat===c.id&&(!incNu(e,it)||ok(it)||isChecked(e.id,it.key)));if(!L.length)return;const n=L.filter(ok).length;
+    h+=`<h2 class="ev-h2">${c.name} <span class="cnt ${n===L.length?"all":""}">${n===L.length?"toate s-au întors ✓":`${n} din ${L.length} s-au întors`}</span></h2><div class="ev-list">${L.map(it=>{const x=e.values[it.key];
+      return `<div class="ev-item"><label><input type="checkbox" data-eb="${esc(it.key)}" ${ok(it)?"checked":""} ${ro?"disabled":""}><span class="lbl">${esc(it.label)}</span></label><span class="qv ${x&&typeof x.v!=="number"?"txt":""}">${x?esc(typeof x.v==="number"?num(x.v):x.v):""}</span></div>`}).join("")}</div>`;
+    if(!ro&&L.length-n>1)h+=`<button class="btn rt-rest" data-ebt="${esc(L.filter(it=>!ok(it)).map(it=>it.key).join("|"))}">${n?`Și restul (${L.length-n}) s-au întors`:"Toate s-au întors"}</button>`});
+  return h}
+/* Luat în plus: peste cantitatea din fișă */
 const XADD={};
-function extraCand(e){return D.items.filter(it=>QTY_CATS.includes(it.cat))}
+function extraCand(e){return D.items.filter(it=>QTY_CATS.includes(it.cat)&&inFisa(e,it.key))}
 function extraHTML(e,ro){
   const C=extraCand(e);if(!C.length)return "";
   const X=retExtra(e.id),add=XADD[e.id]=XADD[e.id]||[],keys=[...new Set([...Object.keys(X),...add])].filter(k=>C.some(it=>it.key===k));
   const lab=k=>(C.find(it=>it.key===k)||{}).label||k,nv=v=>typeof v==="number"?num(v):"";
   let h=`<h2 class="ev-h2">Luat în plus</h2>
-    <p class="ev-mode">Ce ați luat în plus față de fișă. Dacă articolul era deja în fișă, scrie doar câte ați luat în plus; ce s-a întors se numără la rândul lui, sus.</p>`;
+    <p class="ev-mode">Ce ați luat peste cantitatea din fișă. Scrie doar câte ați luat în plus; ce s-a întors se numără la rândul lui, sus.</p>`;
   if(keys.length)h+=`<div class="ev-list">`+keys.map(k=>{const x=X[k]||{};
     if(inFisa(e,k))return `<div class="ev-ret ev-xrow ev-xp ${x.plus?"has":""}" data-xk="${esc(k)}" data-plus="1"><div class="lbl">${esc(lab(k))}<small>peste cele ${num(e.values[k].v)} din fișă</small></div>
       <label class="xf"><small>în plus</small><input class="ev-xin" data-f="plus" type="text" inputmode="decimal" autocomplete="off" value="${nv(x.plus)}" aria-label="În plus ${esc(lab(k))}" ${ro?"disabled":""}></label>
       ${ro?"":`<button class="ev-xdel" data-xdel="${esc(k)}" aria-label="Scoate ${esc(lab(k))}">✕</button>`}</div>`;
-    const over=typeof x.luat==="number"&&typeof x.retur==="number"&&x.retur>x.luat;
-    return `<div class="ev-ret ev-xrow ${x.luat!=null?"has":""} ${over?"over":""}" data-xk="${esc(k)}"><div class="lbl">${esc(lab(k))}<small>fără cantitate trimisă</small>${over?`<small class="warn">Întors mai mult decât s-a luat</small>`:""}</div>
-      <label class="xf"><small>luat</small><input class="ev-xin" data-f="luat" type="text" inputmode="decimal" autocomplete="off" value="${nv(x.luat)}" aria-label="Luat ${esc(lab(k))}" ${ro?"disabled":""}></label>
-      <label class="xf"><small>întors</small><input class="ev-xin" data-f="retur" type="text" inputmode="decimal" autocomplete="off" value="${nv(x.retur)}" aria-label="Întors ${esc(lab(k))}" ${ro?"disabled":""}></label>
-      <div class="cons">${typeof x.luat==="number"?consHTML(x.luat,typeof x.retur==="number"?x.retur:0):`<small>Consum</small><b>—</b>`}</div>
-      ${ro?"":`<button class="ev-xdel" data-xdel="${esc(k)}" aria-label="Scoate ${esc(lab(k))}">✕</button>`}</div>`}).join("")+`</div>`;
+    return ""}).join("")+`</div>`;
   if(!ro){const left=C.filter(it=>!keys.includes(it.key));
     if(left.length)h+=`<select class="ev-xadd" aria-label="Adaugă articol luat în plus"><option value="">+ Adaugă un articol luat în plus…</option>${CATS.filter(c=>QTY_CATS.includes(c.id)).map(c=>{const L=left.filter(it=>it.cat===c.id);return L.length?`<optgroup label="${esc(c.name)}">${L.map(it=>`<option value="${esc(it.key)}">${esc(it.label)}</option>`).join("")}</optgroup>`:""}).join("")}</select>`}
   return h;
@@ -3103,6 +3113,7 @@ $("#evView").addEventListener("click",ev=>{
     PIERD=null;if(document.activeElement)document.activeElement.blur();rerender();return}
   const rs=ev.target.closest("[data-rrest]");if(rs){if(!rs.dataset.armed){rs.dataset.armed="1";const t=rs.textContent;rs.textContent="Sigur? Apasă încă o dată";setTimeout(()=>{if(document.contains(rs)){delete rs.dataset.armed;rs.textContent=t}},4000);return}
     rs.dataset.rrest.split("|").forEach(k=>setReturn(route,k,0));rerender();return}
+  const et=ev.target.closest("[data-ebt]");if(et){et.dataset.ebt.split("|").forEach(k=>setExtra(route,k,{ok:true}));rerender();return}
   if(ev.target.closest("[data-retf]")){const e=D.events.find(x=>x.id===route);RET_F=RET_F&&RET_F.ev===route?null:{ev:route,keys:new Set(retStats(e).all.filter(p=>retVal(e.id,p.it.key)==null).map(p=>p.it.key))};rerender();return}
   const rr=ev.target.closest("[data-rr]");if(rr){evMode="retur";GO_M=true;store.set("evmode",evMode);go(rr.dataset.rr);return}
   const b=ev.target.closest("[data-r]");if(b){go(b.dataset.r);return}
@@ -3138,6 +3149,7 @@ $("#evView").addEventListener("change",ev=>{
   }
   if(t.id==="evRetNote"){setRetNote(route,t.value.trim());return}
   if(t.matches(".ev-xadd")){const k=t.value;if(k){const a=XADD[route]=XADD[route]||[];if(!a.includes(k))a.push(k);rerender();const i=document.querySelector(`[data-xk="${CSS.escape(k)}"] .ev-xin`);if(i)i.focus()}return}
+  if(t.matches("[data-eb]")){setExtra(route,t.dataset.eb,t.checked?{ok:true}:null);t.blur();rerender();return}
   if(t.id==="rtN")return;
   if(t.matches(".ev-xin")){const row=t.closest("[data-xk]"),k=row.dataset.xk,ins=row.querySelectorAll(".ev-xin"),vals={};let bad=false;
     ins.forEach(i=>{const v=parseRet(i.value);if(Number.isNaN(v)){bad=true;i.value=""}else{vals[i.dataset.f]=v;i.value=v==null?"":num(v)}});
