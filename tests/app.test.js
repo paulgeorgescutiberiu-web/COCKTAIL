@@ -361,7 +361,7 @@ test("Doar meniu: link fără contract, clientul alege între minim și maxim, r
   assert.deepEqual(doc.d.menuOpts.filter(o => ["passiflora","amaretto-sour"].includes(o.id)).map(o => o.name), ["Pasiflora","Disaronno Sour"]);
   assert.ok(!ids.includes("kiwi-passion"), "Kiwi Passion a fost scos din meniu");
   assert.ok(ids.length > 14);
-  assert.match(await page.$eval("#v-contracte", e => e.innerText), /Doar alegerea meniului, fără contract/);
+  await page.waitForFunction(() => /Doar alegerea meniului, fără contract/.test(document.querySelector("#v-contracte").innerText), null, { timeout: 8000 });   // lista se redesenează după salvare
 
   // portalul, cu același document
   const ctx = page.context();

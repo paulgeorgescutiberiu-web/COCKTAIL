@@ -12,29 +12,34 @@ const SITE="https://cocktailphilosophy.ro";
 const ALEGE="Din cele 14 cocktailuri cu alcool alegeți oricâte vreți, cel mult 10. Cele 4 Zero-proof signature sunt incluse mereu.";
 const MENIU_PDF="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/meniu-cocktail-philosophy-2026.pdf?v=20261214";
 const DEF=[
-  {id:"meniu",titlu:"Meniu 2026",desc:"Meniul de cocktailuri pe site: signature, clasice și Zero-proof signature. "+ALEGE,fisier:SITE+"/meniu/",cover:"meniu-2026.jpg",toti:true},
   {id:"meniu-pdf",titlu:"Meniu pliant 2026 (PDF)",desc:"Meniul de print, de trimis clientului. "+ALEGE,fisier:MENIU_PDF,cover:"meniu-2026.jpg",toti:true},
   {id:"calc",titlu:"Calculator preț pe invitat",desc:"Clientul alege câți invitați are și vede prețul pe invitat și totalul (all you can drink)",fisier:SITE+"/oferte/#invitati-150",cover:"calculator-pret.jpg",toti:true,doarLink:true},
   {id:"allinc",titlu:"Ofertă All you can drink",desc:`Băutură nelimitată, ${AI_TXT}, cu calculator de preț`,fisier:SITE+"/oferte/#all-inclusive",cover:"oferta-all-inclusive.jpg",toti:false},
-  {id:"barmani",titlu:"Ofertă Pachet barmani",desc:`Servicii de barman${BM_TXT?": "+BM_TXT:""}`,fisier:SITE+"/oferte/#pachet-barmani",cover:"oferta-barmani.jpg",toti:false},];
+  {id:"barmani",titlu:"Ofertă barmani + consumație",desc:`Barmanii la preț fix${BM_TXT?": "+BM_TXT:""}. Băutura se plătește separat, exact cât se consumă.`,fisier:SITE+"/oferte/#pachet-barmani",cover:"oferta-barmani.jpg",toti:true},];
 let docs=null,editing=null,saved=false,removed=[];
 /* linkurile vechi (PDF-uri pe GitHub sau WordPress) trec pe paginile noi ale site-ului, cu textul la zi */
 const OLD=/(meniu-2026|MENIU-2026-GOLD|oferta-all-inclusive|OFERTA-ALL-INCLUSIVE|oferta-barmani|PACHET-BARMANI)[^/]*\.pdf$/i;
 const fixUrls=L=>{L=L.map(d=>{const n=DEF.find(x=>x.id===d.id);return n&&OLD.test(d.fisier||"")?{...d,titlu:n.titlu,desc:n.desc,fisier:n.fisier}:d});
-  if(!L.some(d=>d.id==="calc")){const c=DEF.find(x=>x.id==="calc"),k=L.findIndex(d=>d.id==="meniu");L.splice(k<0?L.length:k+1,0,{...c})}
+  if(!L.some(d=>d.id==="calc")){const c=DEF.find(x=>x.id==="calc"),k=L.findIndex(d=>/^meniu/.test(d.id||""));L.splice(k<0?L.length:k+1,0,{...c})}
   return L};
 /* documentele noi din listă (ex. meniul PDF, dec. 2026) apar și într-o listă salvată; meniul primește regula „10 din 14” */
 const addNew=(L,removed)=>{const rm=Array.isArray(removed)?removed:[],out=L.map(d=>/^meniu/.test(d.id||"")&&!(d.desc||"").includes(ALEGE)?{...d,desc:((d.desc||"").replace(/\s*Din cele 14 cocktailuri cu alcool[^]*$/,"").replace(/\.?\s*$/,".")+" "+ALEGE).trim()}:d);
   DEF.forEach((n,k)=>{if(out.some(d=>d.id===n.id)||rm.includes(n.id))return;const prev=k?out.findIndex(d=>d.id===DEF[k-1].id):-1;out.splice(prev+1,0,{...n})});return out};
+/* 16 dec. 2026: meniul e doar pliantul (fără cardul care ducea la pagina de pe site), iar oferta barmani + consumație o vede toată echipa.
+   Se aplică o singură dată listei salvate (v < 2); ce schimbă Paul după aceea rămâne cum a pus el. */
+const V_LISTA=2;
+const laZi=x=>{const n=DEF.find(d=>d.id==="barmani"),vechi=!(x.v>=V_LISTA),rm=(Array.isArray(x.removed)?x.removed:[]).filter(id=>!vechi||!["barmani","meniu-pdf"].includes(id));
+  const L=vechi?x.docs.filter(d=>d.id!=="meniu").map(d=>d.id!=="barmani"?d:(d.fisier||"").startsWith(SITE)||OLD.test(d.fisier||"")?{...d,titlu:n.titlu,desc:n.desc,fisier:n.fisier,cover:d.cover||n.cover,toti:true}:{...d,toti:true}):x.docs;
+  return {docs:addNew(fixUrls(L),rm),removed:rm}};
 const adm=()=>!!F.isAdmin;
 const url=p=>{try{return new URL(p,location.href.split("#")[0]).href}catch(e){return p}};
 async function load(){
-  try{const d=await F.fs.doc(`${F.base}/config/oferte`).get();if(d.exists&&Array.isArray(d.data().removed))removed=d.data().removed;docs=d.exists&&Array.isArray(d.data().docs)?addNew(fixUrls(d.data().docs),removed):DEF.map(x=>({...x}));saved=d.exists}
+  try{const d=await F.fs.doc(`${F.base}/config/oferte`).get();if(d.exists&&Array.isArray(d.data().docs))({docs,removed}=laZi(d.data()));else docs=DEF.map(x=>({...x}));saved=d.exists}
   catch(e){docs=DEF.map(x=>({...x}))}
   render();
 }
 async function persist(){
-  try{await F.fs.doc(`${F.base}/config/oferte`).set({docs,removed,at:new Date().toISOString()});saved=true;return true}
+  try{await F.fs.doc(`${F.base}/config/oferte`).set({docs,removed,v:V_LISTA,at:new Date().toISOString()});saved=true;return true}
   catch(e){toast("Nu am putut salva lista. Verifică internetul.");return false}
 }
 function card(d,i){

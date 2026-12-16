@@ -48,3 +48,59 @@ test("Retur: returnat, consumat, sferturi, pierdere, luat în plus", async () =>
   const q = await p.evaluate(async () => { const X = window.__cx, P = await X.loadPrices(), e = X.getD().events.find(e => e.id === "e1"), c = X.buildRows(e, P).cons.find(c => c.label === "Gin"); return [c.sent, c.ret, c.cons]; });
   assert.equal(q[2], q[0] - 1.5, "ce s-a luat în plus intră în consum"); assert.deepEqual(errors, []);
 });
+
+/* 16 dec. 2026: barmanii văd toate pozițiile, și cele fără cantitate; Paul marchează ce pune el */
+const C = require("../src/cp-core.js");
+async function cuFisa(user, zile = 0, plus = []) {
+  const { seed } = require("./date-test.js"), fs = require("fs"), S = seed(), d = C.iso(C.addDays(new Date(), zile)).split("-").reverse().join(".");
+  const aoa = [["", "NUNTA ANA SI DAN", "BOTEZ"], ["DATA", d, d], ["BAR", "da", "da"], ["MASA", "NU", "da"], ["LINGURITE", null, null], ["PENSETA", null, null], ["MENTA", null, 2], ["GIN", 3, 1], ["ROM 1L", 0, 1], ...plus];
+  S.docs[`${S.B}/config/evenimente`] = { json: JSON.stringify({ fileName: "Saptamana test.xlsx", aoa }), at: new Date().toISOString() };
+  S.docs[`${S.B}/coduri/ABC234`] = { pana: new Date(Date.now() + 3 * 864e5).toISOString() }; S.docs[`${S.B}/acces/uid-ana`] = { cod: "ABC234", nume: "Ana" };
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), q = await ctx.newPage(), er = []; q.on("pageerror", e => er.push(e.message));
+  await ctx.addInitScript(s => { window.__SEED = s; try { localStorage.setItem("cp-name", "Ana"); } catch (e) {} }, { docs: S.docs, user: user || {} });
+  const F = fs.readFileSync(path.join(__dirname, "fake-firebase.js"), "utf8");
+  await ctx.route("**/*", r => { const u = r.request().url();
+    if (u.startsWith("https://app.test/index.html")) return r.fulfill({ contentType: "text/html; charset=utf-8", body: fs.readFileSync(path.join(__dirname, "..", "index.html")) });
+    if (/firebase-app-compat/.test(u)) return r.fulfill({ contentType: "text/javascript", body: F });
+    if (/firebase-[a-z-]+-compat/.test(u)) return r.fulfill({ contentType: "text/javascript", body: "" }); return r.abort(); });
+  await q.goto("https://app.test/index.html#k=" + S.TEAM); await q.waitForFunction(() => window.CPFS && window.__ev && document.querySelector(".grpnav")); await q.waitForTimeout(500);
+  return { q, ctx, er, K: `${S.B}/config/evenimente` };
+}
+const deschide = async q => { await q.evaluate(() => window.__go("ev:e1:incarcare")); await q.waitForSelector(".inc-nr"); };
+const poza = (q, n) => process.env.CP_SHOTS && q.screenshot({ path: path.join(process.env.CP_SHOTS, n + ".png"), fullPage: true });
+
+test("Încărcare: apar toate pozițiile; echipamentul gol se încarcă, marfa fără cantitate doar se vede", async () => {
+  const { q, ctx, er } = await cuFisa(); await deschide(q);
+  assert.match(await q.innerText(".inc-nr"), /Mai ai 4 de încărcat/);   // bar, lingurițe, pensetă, gin; masa e „nu”
+  const L = await q.$$eval("#evView .ev-item .lbl", x => x.map(y => y.firstChild.textContent));
+  for (const n of ["Bar", "Lingurițe", "Pensetă", "Mentă", "Gin", "Rom 1 L"]) assert.ok(L.includes(n), n + " lipsește");
+  assert.ok(!L.includes("Masă"), "ce e „nu” nu se ia");
+  await q.click('[data-inc="f"]'); assert.match(await q.innerText("#evView"), /Masă/); await q.click('[data-inc="f"]');
+  await q.click('[data-inc="fin"]'); assert.match(await q.innerText(".inc-fin"), /Lingurițe/); assert.doesNotMatch(await q.innerText(".inc-fin"), /Mentă|Rom/);
+  assert.deepEqual(er, []); await ctx.close();
+});
+test("„O pune Paul”: doar la marfă, îl apasă administratorul, barmanul îl vede și nu i se numără", async () => {
+  const { q, ctx, er, K } = await cuFisa(); await deschide(q);
+  assert.equal(await q.locator(".ev-item", { hasText: "Lingurițe" }).locator(".inc-p").count(), 0);
+  for (const n of ["Gin", "Rom 1 L"]) { await q.locator(".ev-item", { hasText: n }).locator(".inc-p").click(); await q.waitForFunction(n => [...document.querySelectorAll(".ev-item")].some(x => x.textContent.includes(n) && x.querySelector('.inc-p[aria-pressed="true"]')), n); }
+  assert.match(await q.innerText(".inc-nr"), /Mai ai 3 de/); await poza(q, "inc-paul");
+  const json = await q.evaluate(k => window.__STORE.get(k).json, K), r = JSON.parse(json).aoa.find(r => r[0] === "PUNE PAUL");
+  assert.equal(r[1], "GIN | ROM 1L"); assert.ok(!r[2]);
+  // formularul fișei păstrează marcajul și îl poate schimba
+  await q.evaluate(() => window.__go("ev:e1:fisa")); await q.click("[data-enedit]");
+  assert.equal(await q.$$eval('.inc-p[aria-pressed="true"]', x => x.length), 2);
+  await q.click('[data-enact="paul"][data-l="ROM 1L"]'); await poza(q, "form-paul"); await q.click('[data-enact="save"]');
+  await q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "PUNE PAUL" && r[1] === "GIN"), K);
+  await deschide(q); for (const n of ["Bar", "Lingurițe", "Pensetă"]) { await q.locator(".ev-item label", { hasText: n }).click(); await q.waitForTimeout(150); }
+  await q.click('[data-inc="fin"]'); assert.match(await q.innerText("#evView"), /Le pune Paul și nu sunt bifate încă: Gin 3/i); assert.doesNotMatch(await q.innerText(".inc-fin"), /Poți pleca/);
+  assert.deepEqual(er, []); await ctx.close();
+  const b = await cuFisa({ uid: "uid-ana", email: null, isAnonymous: true }, 0, [["PUNE PAUL", "GIN", null]]);
+  await b.q.click('#evView .ev-trow:has-text("Nunta")'); await b.q.click('#evView [data-mode="incarcare"]'); await b.q.waitForSelector(".inc-nr");
+  assert.equal(await b.q.locator(".inc-p").count(), 0, "barmanul nu are butonul"); assert.match(await b.q.locator(".ev-item", { hasText: "Gin" }).innerText(), /O pune Paul/);
+  await poza(b.q, "inc-barman"); assert.deepEqual(b.er, []); await b.ctx.close();
+});
+test("echipamentul scos cu × de la un eveniment devine „nu” doar acolo; la evenimentele trecute rândurile goale nu se numără", async () => {
+  const a = await cuFisa(); await a.q.evaluate(() => window.__go("ev:e1:fisa")); await a.q.click("[data-enedit]"); await a.q.click('[data-enact="del"][data-l="LINGURITE"]'); await a.q.click('[data-enact="save"]');
+  await a.q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "LINGURITE" && r[1] === "NU" && r[2] == null), a.K); await a.ctx.close();
+  const b = await cuFisa(null, -2); assert.equal(await b.q.evaluate(() => window.__ev.marfa("e1").n), 2); await b.ctx.close();
+});

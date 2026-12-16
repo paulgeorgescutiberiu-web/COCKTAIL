@@ -333,7 +333,7 @@ function parseAOA(aoa,fileName){
   for(let c=1;c<header.length;c++){
     if(blank(header[c]))continue;
     if(norm(header[c])==="TOTAL"){totalCol=c;continue}
-    events.push({col:c,id:"e"+c,name:titleName(header[c]),date:null,dateRaw:null,persons:null,time:null,depozit:null,team:[],transport:"",notesRaw:[],values:{},textQty:[]});
+    events.push({col:c,id:"e"+c,name:titleName(header[c]),date:null,dateRaw:null,persons:null,time:null,depozit:null,team:[],transport:"",paul:[],notesRaw:[],values:{},textQty:[]});
   }
   if(!events.length)throw new Error("Nu am găsit evenimente. Numele evenimentelor trebuie să fie pe primul rând, începând cu coloana B.");
   events.forEach((e,i)=>e.c=`--c${i%8}`);
@@ -349,6 +349,7 @@ function parseAOA(aoa,fileName){
     if(L.startsWith("ECHIPA")){events.forEach(e=>{if(!blank(row[e.col]))e.team=String(row[e.col]).split(/[\s,;\/+]+/).filter(Boolean).map(capL)});continue}
     if(L.startsWith("TRANSPORT")){events.forEach(e=>{if(!blank(row[e.col])){const t=String(row[e.col]).trim();e.transport=t===t.toUpperCase()?capL(t):t}});continue}
     if(L.startsWith("COD CONTRACT")){events.forEach(e=>{if(!blank(row[e.col]))e.ct=String(row[e.col]).trim()});continue}
+    if(L.startsWith("PUNE PAUL")){events.forEach(e=>{if(!blank(row[e.col]))e.paul=String(row[e.col]).split("|").map(norm).filter(Boolean)});continue}   // marfa pe care o pune Paul, nu barmanii
     if(L.startsWith("MENIU SERII")){events.forEach(e=>{if(!blank(row[e.col]))e.menu=String(row[e.col]).split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean)});continue}
     if(L.startsWith("MENTIUNI")){inNotes=true;events.forEach(e=>{if(!blank(row[e.col]))e.notesRaw.push(String(row[e.col]).trim())});continue}
     const known=KNOWN[L],key="i"+r+"_"+L.replace(/[^A-Z0-9]/g,"");
@@ -560,8 +561,11 @@ function segHTML(){
 const evAdm=()=>!!(window.CPFS&&window.CPFS.isAdmin);
 const evModes=()=>[...(evAdm()?[["pasi","Dosarul"]]:[]),["fisa","Fișa"],["incarcare","Încărcare"],["retur",evAdm()?"Retur":"Retur și consum"]];
 const evModeNow=()=>evModes().some(x=>x[0]===evMode)?evMode:"fisa";
-/* ce trebuie încărcat: articolele cu o cantitate (fără rândurile goale, 0 sau „nu”) */
-const deIncarcat=e=>D.items.filter(it=>{const x=e.values[it.key];return !!x&&!(typeof x.v==="number"?x.v<=0:["NU","0","-"].includes(norm(x.v)))});
+/* ce au de încărcat barmanii: marfa cu o cantitate (fără ce pune Paul) și tot echipamentul și sculele, chiar dacă rândul e gol în fișă;
+   „nu” și 0 scot articolul. Marfa fără cantitate se vede și se poate bifa, dar nu se numără. La evenimentele trecute, rândurile goale nu redeschid dosarul. */
+const incEch=it=>!QTY_CATS.includes(it.cat),incPaul=(e,it)=>!incEch(it)&&e.paul.includes(it.excelLabel);
+const incNu=(e,it)=>{const x=e.values[it.key];return !!x&&typeof x.v!=="number"&&["NU","-"].includes(norm(x.v))};
+const deIncarcat=e=>D.items.filter(it=>{const x=e.values[it.key];if(incPaul(e,it))return false;if(!x)return incEch(it)&&(evDay(e)||"9999")>=dKey(new Date());return !(typeof x.v==="number"?x.v<=0:["NU","0","-"].includes(norm(x.v)))});
 const loadStats=e=>{const L=deIncarcat(e);return {n:L.length,ok:L.filter(it=>isChecked(e.id,it.key)).length}};
 const evLipsa=e=>[!e.time&&"fără oră",!e.persons&&"fără nr. persoane",!e.team.length&&"fără echipă",!e.transport&&"fără transport"].filter(Boolean);
 function consHTML(sent,rv){
@@ -900,7 +904,7 @@ function setMeta(col,L,val){const run=async()=>{
   const a=await artReady;if(!a||readOnly||!EVD)return false;
   const A=EVD.aoa.map(r=>(r||[]).slice());let r=A.findIndex((x,i)=>i>0&&x&&!blank(x[0])&&norm(x[0]).startsWith(L));
   if(r<0){const nr=new Array(A[0].length).fill(null);nr[0]=L;A.push(nr);r=A.length-1}   // la coadă: bifele țin de numărul rândului
-  while(A[r].length<=col)A[r].push(null);val=String(val||"").trim();
+  while(A[r].length<=col)A[r].push(null);if(typeof val==="function")val=val(A[r][col]);val=String(val||"").trim();
   if(String(A[r][col]??"")===val)return true;A[r][col]=val||null;const next={fileName:EVD.fileName,aoa:A};
   try{await a.publish(buildHTML(R,next));EVD=next;loadData();rerender();return true}
   catch(e){if(!(e&&e.code==="conflict"))toast("Nu s-a salvat în fișă. Verifică internetul și încearcă din nou.");return false}};

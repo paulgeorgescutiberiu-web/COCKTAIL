@@ -13,22 +13,24 @@ function viewIncarcare(e,G){
   ordAsculta();
   const ro=DB&&canWrite===false,nec=new Set(deIncarcat(e).map(i=>i.key)),ls=loadStats(e),ram=ls.n-ls.ok;
   if(INC.ed&&evAdm())return incOrdine();
+  const it=k=>D.items.find(x=>x.key===k),pp=k=>incPaul(e,it(k)),nu=k=>incNu(e,it(k)),ramP=D.items.filter(i=>incPaul(e,i)&&!incNu(e,i)&&!isChecked(e.id,i.key));
   let h=`<div class="inc-sus"><b class="inc-nr">${!ls.n?"Nimic de încărcat":ram?`Mai ai ${ram} de încărcat`:"Totul e încărcat ✓"}</b><div class="ev-pbar"><i style="width:${ls.n?ls.ok/ls.n*100:0}%"></i></div><span class="ev-ptext">${ls.ok} din ${ls.n} bifate</span></div>`;
-  if(ls.n)h+=`<button type="button" class="btn inc-mare" data-inc="f" aria-pressed="${INC.f}">${INC.f?`Arată toată lista (${ls.n})`:`Arată doar ce a rămas (${ram})`}</button>`;
+  h+=`<button type="button" class="btn inc-mare" data-inc="f" aria-pressed="${INC.f}">${INC.f?`Arată și ce e bifat`:`Ascunde ce e bifat`}</button>`;
   h+=`<p class="ev-mode">${DB?(ro?"Vezi bifele echipei, dar nu poți bifa.":"Bifele se văd la toată echipa, în timp real. Ecranul rămâne aprins cât încarci, dacă telefonul permite."):"Bifele se salvează doar pe acest dispozitiv."}</p>`;
   const rand=r=>{const c=isChecked(e.id,r.k),w=c?whoText(whoInfo(e.id,r.k)):"";
-    return `<div class="ev-item ${c?"done":""} ${r.blank?"blank":""}"><label><input type="checkbox" data-k="${r.k}" ${c?"checked":""} ${ro?"disabled":""}><span class="lbl">${esc(r.label)}${r.sub?`<small>${esc(r.sub)}</small>`:""}${w?`<small class="who">${esc(w)}</small>`:""}</span></label>
-      ${r.rec?`<button class="ev-rec" data-rec="${esc(r.rec.id)}">Rețetă</button>`:""}<span class="qv ${r.txt?"txt":""}">${esc(r.q)}</span></div>`};
-  const arat=r=>INC.f?nec.has(r.k)&&!isChecked(e.id,r.k):true,poz=new Map(ORD.map((l,i)=>[l,i]));
+    return `<div class="ev-item ${c?"done":""} ${r.blank?"blank":""}"><label><input type="checkbox" data-k="${r.k}" ${c?"checked":""} ${ro?"disabled":""}><span class="lbl">${esc(r.label)}${r.sub?`<small>${esc(r.sub)}</small>`:""}${pp(r.k)&&!evAdm()?`<small class="inc-pt">O pune Paul</small>`:!pp(r.k)&&!nec.has(r.k)&&!nu(r.k)?`<small>fără cantitate în fișă</small>`:""}${w?`<small class="who">${esc(w)}</small>`:""}</span></label>
+      ${evAdm()&&!ro&&!incEch(it(r.k))?`<button type="button" class="inc-p" data-inc="paul" data-k2="${r.k}" aria-pressed="${pp(r.k)}">${pp(r.k)?"✓ ":""}O pune Paul</button>`:""}${r.rec?`<button class="ev-rec" data-rec="${esc(r.rec.id)}">Rețetă</button>`:""}<span class="qv ${r.txt?"txt":""}">${esc(r.q)}</span></div>`};
+  const arat=r=>INC.f?!nu(r.k)&&!isChecked(e.id,r.k):true,poz=new Map(ORD.map((l,i)=>[l,i]));
   const toate=G.flatMap(g=>g.rows.map(r=>({...r,g:g.name}))),cu=toate.filter(r=>poz.has(incLab(r.k))).sort((a,b)=>poz.get(incLab(a.k))-poz.get(incLab(b.k)));
   const sect=(t,L)=>{const V=L.filter(arat);if(!V.length)return "";const N=L.filter(r=>nec.has(r.k)),b=N.filter(r=>isChecked(e.id,r.k)).length;
-    return `<h2 class="ev-h2">${t} <span class="cnt ${N.length&&b===N.length?"all":""}">${!N.length?"nimic de încărcat":b===N.length?"toate bifate ✓":`${b} din ${N.length} bifate`}</span></h2><div class="ev-list">${V.map(rand).join("")}</div>`};
+    return `<h2 class="ev-h2">${t} <span class="cnt ${N.length&&b===N.length?"all":""}">${!N.length?"":b===N.length?"toate bifate ✓":`${b} din ${N.length} bifate`}</span></h2><div class="ev-list">${V.map(rand).join("")}</div>`};
   if(cu.length)h+=sect("În ordinea din depozit",cu);
   G.forEach(g=>h+=sect(cu.length?`${g.name} <small>(fără loc în ordine)</small>`:g.name,g.rows.filter(r=>!poz.has(incLab(r.k)))));
   if(ls.n)h+=`<button type="button" class="btn primary inc-mare" data-inc="fin">Verifică încărcarea înainte de plecare</button>`;
   if(INC.fin===e.id){const L=toate.filter(r=>nec.has(r.k)&&!isChecked(e.id,r.k));
     h+=L.length?`<div class="ev-alert inc-fin" role="status"><b>${L.length===1?"Lipsește un articol":`Lipsesc ${L.length} articole`}. Nu pleca încă.</b><ul>${L.map(r=>`<li>${esc(r.label)}: ${esc(r.q)}</li>`).join("")}</ul></div>`
-      :`<div class="ev-ok inc-fin" role="status"><b>Totul e bifat: ${ls.n} articole.</b> ${SY.n?"Bifele sunt pe telefon și încă se trimit la echipă.":"Poți pleca."}</div>`}
+      :`<div class="ev-ok inc-fin" role="status"><b>Totul e bifat: ${ls.n} articole.</b> ${SY.n?"Bifele sunt pe telefon și încă se trimit la echipă.":ramP.length?"":"Poți pleca."}</div>`;
+    if(ramP.length)h+=`<div class="ev-alert" role="status"><b>Le pune Paul și nu sunt bifate încă:</b> ${ramP.map(i=>esc(i.label)+(e.values[i.key]&&e.values[i.key].v?" "+esc(typeof e.values[i.key].v==="number"?num(e.values[i.key].v):e.values[i.key].v):"")).join(", ")}</div>`}
   h+=`<div class="inc-jos">${ls.ok&&!ro?`<button class="ev-link" id="evReset">Debifează tot</button>`:""}${evAdm()&&ram?`<button class="ev-link" id="evAll">Bifează tot</button>`:""}${evAdm()?`<button type="button" class="ev-link" data-inc="ord">${ORD.length?"Schimbă ordinea din depozit":"Pune ordinea din depozit"}</button>`:""}</div>`;
   if(INC.undo&&INC.undo.ev===e.id)h+=`<div class="inc-undo" role="status"><span>${esc(INC.undo.t)} ${INC.undo.v?"bifat":"debifat"}</span><button type="button" data-inc="undo">Anulează</button></div>`;
   return h}
@@ -44,6 +46,8 @@ function incBifa(k,v,inapoi){const e=D.events.find(x=>x.id===route),i=D.items.fi
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();rerender()}
 $("#evView").addEventListener("click",async ev=>{const b=ev.target.closest("[data-inc]");if(!b)return;const a=b.dataset.inc;
   if(a==="f"){INC.f=!INC.f;store.set("incf",INC.f);rerender();return}
+  if(a==="paul"){const e=D.events.find(x=>x.id===route),i=D.items.find(x=>x.key===b.dataset.k2);if(!e||!i||!evAdm())return;b.disabled=true;
+    const ok=await setMeta(e.col,"PUNE PAUL",v=>{const L=String(v||"").split("|").map(norm).filter(Boolean),l=i.excelLabel;return (L.includes(l)?L.filter(x=>x!==l):[...L,l]).join(" | ")});if(!ok&&document.contains(b))b.disabled=false;return}
   if(a==="undo"){const u=INC.undo;if(u)incBifa(u.k,!u.v,true);return}
   if(a==="fin"){INC.fin=route;rerender();const x=document.querySelector(".inc-fin");if(x)x.scrollIntoView({block:"center"});return}
   if(a==="ord"){INC.ed=ORD.slice();rerender();window.scrollTo(0,0);return}
