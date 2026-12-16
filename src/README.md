@@ -30,7 +30,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `stoc.js`, `stoc.css` | **Stoc și comandă** (singurul ecran): evenimentele bifate din fișă dau necesarul, Paul numără depozitul („Am”, salvat în `privat/numarare`, cu „Tot depozitul” și „Numărătoare de la zero”), diferența devine comanda la furnizor (Excel/WhatsApp doar alcool, apă, sucuri). Stocul ținut din facturi/ieșiri (codul vechi `totals`, `viewList`) nu mai e folosit în interfață și nu se mai scrie automat. |
 | `cons.js` | Consumația și Excelul de consum pe eveniment |
 | `incarcare.js`, `incarcare.css` | **Încărcarea** unui eveniment: „Arată doar ce a rămas”, Anulează, ordinea din depozit (`config/ordine`, o pune Paul, o văd toți), ecranul aprins, vibrația, verificarea de final |
-| `evnou.js` | „Eveniment nou”, editarea fișei, săptămâni anterioare |
+| `evnou.js` | „Eveniment nou”, editarea fișei (inclusiv ora la depozit, rândul `PREZENTARE DEPOZIT`; gol = nu ne vedem la depozit), săptămâni anterioare |
 | `contracte.js` | Contracte, portalul clientului, plăți, rentabilitate, notițe, postare Instagram + Facebook (acum sau programată, cu idei de postări; vezi `social/README.md`) |
 | `oferte.js` | Ofertele și meniurile |
 | `raport.js` | Raportul lunar și plata barmanilor |

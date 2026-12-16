@@ -18,14 +18,14 @@ window.__SEED=(function(){
   const SUS=7,cheie=(L,i)=>"i"+(SUS+1+i)+"_"+L.replace(/[^A-Z0-9]/g,"");
   function fisa(fn,ev){const r=(t,k)=>[t,...ev.map(e=>e[k]??null)];
     return {fileName:fn,aoa:[["",...ev.map(e=>e.n.toUpperCase())],r("NR PERSOANE","p"),["DATA",...ev.map(e=>dmy(e.d))],r("ORA INCEPERE","ora"),r("ECHIPA","ech"),r("TRANSPORT","tr"),r("MENIU SERII","menu"),r("COD CONTRACT","ct"),
-      ...MARFA.map(([L,f])=>[L,...ev.map(e=>e.gol?null:f(e.p))]),r("MENTIUNI SPECIALE","obs")]}}
+      ...MARFA.map(([L,f])=>[L,...ev.map(e=>e.gol?null:f(e.p))]),r("MENTIUNI SPECIALE","obs"),r("PREZENTARE DEPOZIT","dep")]}}
   /* returul unui eveniment trecut: ce s-a întors, la fiecare articol cu cantitate */
   function retur(p,k,note){const items={};MARFA.forEach(([L,f],i)=>{if(i<10)return;const v=f(p);items[cheie(L,i)]=Math.max(0,Math.round(v*(((i*7+k*5)%5)/14)))});return {items,note:note||"",by:"uid-mara",at:ore(60)}}
 
   const vin=add(luni,4),sam=add(luni,5),dupa=d=>d<azi?azi:d,f0=`Evenimente saptamana ${iso(luni)}.xlsx`;
   const S=[
-    {n:"Petrecerea Firma Exemplu",d:dupa(vin),ora:"19:00",p:90,ech:"Mara, Radu",tr:"Duba 1, Radu conduce, plecare 15:00",ct:"c3",menu:"Aurora, Hugo, Negroni, Whiskey Sour, Espresso Martini, Luna, Ghimbir Fizz",obs:"- piramidă de shoturi la miezul nopții"},
-    {n:"Nunta Ioana si Vlad",d:dupa(sam),ora:"18:00",p:140,ech:"Alex, Mara, Teo",tr:"Duba 2, Teo conduce, plecare 13:30",ct:"c1",menu:"Aurora, Zefir, Briza, Aperol Spritz, Hugo, Cuba Libre, Mirador, Luna",obs:"- intrare pe poarta din spate  - fără nuci la garnituri"},
+    {n:"Petrecerea Firma Exemplu",d:dupa(vin),ora:"19:00",dep:"14:00",p:90,ech:"Mara, Radu",tr:"Duba 1, Radu conduce, plecare 15:00",ct:"c3",menu:"Aurora, Hugo, Negroni, Whiskey Sour, Espresso Martini, Luna, Ghimbir Fizz",obs:"- piramidă de shoturi la miezul nopții"},
+    {n:"Nunta Ioana si Vlad",d:dupa(sam),ora:"18:00",dep:"12:30",p:140,ech:"Alex, Mara, Teo",tr:"Duba 2, Teo conduce, plecare 13:30",ct:"c1",menu:"Aurora, Zefir, Briza, Aperol Spritz, Hugo, Cuba Libre, Mirador, Luna",obs:"- intrare pe poarta din spate  - fără nuci la garnituri"},
     {n:"Botezul lui Matei",d:dupa(sam),ora:"14:00",p:60,ct:"c2"}];
   const F0=fisa(f0,S);pune("config/evenimente",{json:JSON.stringify(F0),at:ore(20)});
   const semn={by:"uid-mara",at:ore(3)},bif=n=>Object.fromEntries(MARFA.slice(0,n).map(([L],i)=>[cheie(L,i),semn]));

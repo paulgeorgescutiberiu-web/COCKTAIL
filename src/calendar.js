@@ -10,7 +10,7 @@ function calRind(x){
   const st=`<div class="ev-time${d?"":" none"}">${zi}${luna}${x.ora?`<small>${esc(x.ora)}</small>`:""}</div><div class="ev-bar"></div>`;
   if(x.e){const e=x.e,miss=evLipsa(e),pas=window.__pasi?window.__pasi.progres(e):null;
     return `<button class="ev-trow cal-r" data-r="${e.id}" style="--c:var(${e.c})">${st}<div><div class="ev-name">${esc(e.name)}</div>
-      <div class="ev-meta">${[e.persons?e.persons+" persoane":"",e.team.join(", "),e.transport].filter(Boolean).map(esc).join(", ")}</div>
+      <div class="ev-meta">${[e.depozit&&"la depozit "+e.depozit,e.persons?e.persons+" persoane":"",e.team.join(", "),e.transport].filter(Boolean).map(esc).join(", ")}</div>
       ${pas?`<span class="cal-et${pas.gata?" ok":""}">${pas.gata?"Dosar închis":esc(`${pas.nr}. ${pas.etapa}`)}</span> `:""}${miss.length?`<span class="ev-flag">${miss.join(", ")}</span> `:""}${window.__cer&&window.__cer.are(e)?`<span class="ev-flag">cereri de la client</span> `:""}
       ${pas?`<div class="ev-meta">${pas.ok} din ${pas.n} pași făcuți</div>`:""}</div></button>`}
   const c=x.c,trecut=x.trecut,f=c.doarMeniu?[]:trecut?[!c.restPlatit&&"diferența neîncasată"]:[!window.CPCore.semnat(c)&&"contract nesemnat",!c.avansPlatit&&"avans neîncasat"];

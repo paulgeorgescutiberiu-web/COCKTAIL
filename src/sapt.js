@@ -298,7 +298,7 @@ function stare(){
   return {saptamana:D.title&&D.title.big||"",de_facut_pregatire_depozit:srStare(),
     pentru_toata_saptamana:{pasi:WEEK.map(s=>step("w:"+s.k,s.t)),...ex(null)},
     evenimente:D.events.slice().sort((a,b)=>(a.date||0)-(b.date||0)).map(e=>{const c=matchC(e);
-      return {eveniment_id:e.id,nume:e.name,zi:zi(e.date),ora:e.time||"",persoane:e.persons||"",echipa:e.team,contract_gasit:!!c,
+      return {eveniment_id:e.id,nume:e.name,zi:zi(e.date),ora:e.time||"",...(e.depozit?{prezentare_la_depozit:e.depozit}:{}),persoane:e.persons||"",echipa:e.team,contract_gasit:!!c,
         pasi:EV.filter(s=>!s.only||s.only(c)).map(s=>step(e.id+":"+s.k,s.t,stat(s.k,e,c),s.in?{se_completeaza_cu_text:s.in}:{})),...ex(e.id)}}),
     lista_metro:metroList().map(x=>`${x.label}: ${[x.q?num(x.q):"",...x.txt].filter(Boolean).join(" + ")}`)};
 }
