@@ -143,7 +143,10 @@ test("Restanțe: fiecare apare o singură dată, iar cardul „Săptămâna ta�
   assert.equal((t.match(/avans/gi) || []).length, 1, "avansul apare o singură dată:\n" + t);
   assert.doesNotMatch(t, /fără echipă/, "echipa lipsă stă pe rândul evenimentului");
   assert.equal((await page.$eval("#evView", e => e.innerText)).match(/fără echipă/g).length, 1);
-  assert.match(t, /Mihai n-a confirmat Nunta Ana Si Dan/i);
+  assert.doesNotMatch(t, /n-a confirmat/i, "cine n-a confirmat încă nu e restanță");
+  await page.evaluate(() => { const k = [...window.__STORE.keys()].find(k => /\/disp\/uid-mihai$/.test(k)), e = [...window.__STORE.entries()].find(([x]) => /\/disp\/uid-andrei$/.test(x))[1]; return firebase.firestore().doc(k).set({ conf: { [Object.keys(e.conf)[0]]: "nu" } }, { merge: true }); });
+  await page.waitForFunction(() => /Mihai nu poate la Nunta Ana Si Dan/i.test(document.querySelector("#aziL").textContent), null, { timeout: 8000 });
+  await page.evaluate(() => { const k = [...window.__STORE.keys()].find(k => /\/disp\/uid-mihai$/.test(k)); return firebase.firestore().doc(k).set({ name: "Mihai", conf: {} }); });
   assert.doesNotMatch(t, /Andrei/);
   assert.doesNotMatch(t, /Comanda la furnizor trimisă[\s\S]*articole nu ajung|articole nu ajung[\s\S]*Comanda la furnizor trimisă/);
 });

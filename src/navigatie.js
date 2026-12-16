@@ -107,7 +107,7 @@ function renderAzi(){
   const C=window.CPCore;let R=null;try{R=window.__rez&&window.__rez.calc()}catch(e){}
   let T=null;try{T=window.__saptTodo&&window.__saptTodo()}catch(e){}
   const azi=C?C.iso(new Date()):"",wa=t=>t&&C?"https://wa.me/"+C.telWa(t):"";
-  let h="",n=0,ascunse=0,urg=false;const rez=[],SC={"Bani de încasat":"de încasat","Cereri de ofertă":"cereri","Echipa":"de confirmat","Marfă":"la marfă","Siguranța datelor":"backup"};
+  let h="",n=0,ascunse=0,urg=false;const rez=[],SC={"Bani de încasat":"de încasat","Cereri de ofertă":"cereri","Echipa":"nu pot veni","Marfă":"la marfă","Siguranța datelor":"backup"};
   const sec=(t,L)=>{const vis=L.filter(o=>{if(o.k&&hidden(o.k)){ascunse++;return false}return true});if(vis.length){n+=vis.length;urg=urg||vis.some(o=>o.cls);rez.push(vis.length+" "+(SC[t]||t.toLowerCase()));h+=`<h2 class="ev-h2">${t}</h2><div class="az-l">${vis.map(item).join("")}</div>`}};
   if(R){
     /* bani: întâi ce e întârziat, apoi avansurile pentru evenimentele apropiate */
@@ -115,8 +115,8 @@ function renderAzi(){
       ...R.rest.map(r=>({t:"Diferența · "+r.nume,sub:(r.intarziat?"întârziată · ":"")+(r.scadenta?"scadentă "+C.dataScurta(r.scadenta):"eveniment "+C.dataScurta(r.data)),cls:r.intarziat?"az-u":"",act:"rest",id:r.id,actLab:"✓ Încasată",wa:wa(r.tel),k:"rest|"+r.id})),
       ...R.avans.map(a=>({t:"Avans"+(a.suma?" "+a.suma:"")+" · "+a.nume,sub:"eveniment "+C.dataScurta(a.data)+(a.semnat?"":" · contract nesemnat"),cls:a.curand?"az-u":"",act:"avans",id:a.id,actLab:"✓ Încasat",wa:wa(a.tel),go:"contract:"+a.id,lab:"Contract",k:"avans|"+a.id}))]);
     sec("Cereri de ofertă",R.cereri.deFacut.map(c=>({t:c.nume,sub:c.eticheta,cls:c.nivel==="urgent"?"az-u":"",go:"contracte",lab:"Răspunde",k:"cerere|"+c.nume+"|"+(c.tel||"")+"|"+c.tip})));
-    /* cine lipsește din echipă se vede pe rândul evenimentului; aici doar cine n-a confirmat */
-    sec("Echipa",R.neconfirmati.filter(x=>x.data>=azi).map(x=>({t:x.nu?`${x.nume} nu poate la ${x.ev}`:`${x.nume} n-a confirmat ${x.ev}`,sub:C.ziSiData(x.data),cls:x.nu?"az-u":"",go:"echipa",lab:"Echipa",k:"conf|"+x.nume+"|"+x.ev+"|"+x.data})));
+    /* cine lipsește din echipă se vede pe rândul evenimentului; aici doar cine a răspuns că nu poate (cine n-a confirmat încă nu mai apare: cerut de Paul, 16 dec. 2026) */
+    sec("Echipa",R.neconfirmati.filter(x=>x.nu&&x.data>=azi).map(x=>({t:`${x.nume} nu poate la ${x.ev}`,sub:C.ziSiData(x.data),cls:"az-u",go:"echipa",lab:"Echipa",k:"conf|"+x.nume+"|"+x.ev+"|"+x.data})));
   }
   if(T&&T.evs.some(e=>e.date>=azi)){
     const MF={comanda:"stoc",metro:"sapt",premix:"prep"},lp=R&&R.stoc&&R.stoc.lipsa||[];
