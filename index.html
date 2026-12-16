@@ -1877,7 +1877,7 @@ function viewEvent(e){
 }
 function viewTotal(){
   let h=`<div class="ev-legend">${D.events.map(e=>`<span style="--c:var(${e.c})"><i></i>${esc(e.name)}</span>`).join("")}</div>`;
-  CATS.forEach(c=>{
+  CATS.filter(c=>QTY_CATS.includes(c.id)).forEach(c=>{   // doar marfa, fără echipament și scule (cerut de Paul, 16 dec. 2026)
     const its=D.items.filter(it=>it.cat===c.id);if(!its.length)return;
     h+=`<h2 class="ev-h2">${c.name}</h2><div class="ev-list">`;
     its.forEach(it=>{

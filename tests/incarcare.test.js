@@ -165,3 +165,9 @@ test("Încărcare: la marfa fără cantitate se scrie cât s-a luat; se bifează
   await scrie(q, rind(q, "Rom 1 L").locator(".ev-rin"), "1,5"); assert.deepEqual((await consum(q)).find(c => /Rom/.test(c[0])), ["Rom 1 L", 4, 1.5, 2.5]);
   assert.deepEqual(er, []); await ctx.close();
 });
+
+test("Total marfă: doar marfa, fără echipament bar și fără scule", async () => {
+  const { q, ctx, er } = await cuFisa(); await q.evaluate(() => window.__go("marfa")); await q.waitForSelector("#evView .ev-trow2");
+  const t = await q.innerText("#evView"); assert.match(t, /Gin/); assert.match(t, /Mentă/); assert.doesNotMatch(t, /Echipament bar|Scule și consumabile|Lingurițe|Pensetă/i);
+  await poza(q, "total"); assert.deepEqual(er, []); await ctx.close();
+});
