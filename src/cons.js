@@ -198,12 +198,13 @@ function grabPrices(){
 /* Verificarea returului înainte de Excelul de consum */
 function retIssues(e){const all=retStats(e).all,over=[],miss=[];
   all.forEach(p=>{const rv=retVal(e.id,p.it.key);if(rv==null)miss.push(p.it.label);else if(rv>p.x.v)over.push({l:p.it.label,s:p.x.v,r:rv})});
-  const X=typeof retExtra==="function"?retExtra(e.id):{};Object.entries(X).forEach(([k,v])=>{if(v&&typeof v.luat==="number"&&typeof v.retur==="number"&&v.retur>v.luat){const it=D.items.find(i=>i.key===k);over.push({l:(it?it.label:k)+" (luat în plus)",s:v.luat,r:v.retur})}});
+  const X=typeof retExtra==="function"?retExtra(e.id):{};Object.entries(X).forEach(([k,v])=>{if(v&&!inFisa(e,k)&&typeof v.luat==="number"&&typeof v.retur==="number"&&v.retur>v.luat){const it=D.items.find(i=>i.key===k);over.push({l:(it?it.label:k)+" (luat în plus)",s:v.luat,r:v.retur})}});
   const pierd=all.map(p=>({l:p.it.label,x:retLoss(e.id,p.it.key)})).filter(p=>p.x);
-  return {over,miss,pierd,any:all.length>miss.length,n:all.length}}
-function retIssuesHTML(e,withDl){const I=retIssues(e);if(!I.over.length&&!(I.any&&I.miss.length)&&I.any&&!(cxAdmin()&&I.pierd.length))return "";
+  return {over,miss,pierd,fara:retFara(e),any:all.length>miss.length,n:all.length}}
+function retIssuesHTML(e,withDl){const I=retIssues(e);if(!I.fara.length&&!I.over.length&&!(I.any&&I.miss.length)&&I.any&&!(cxAdmin()&&I.pierd.length))return "";
   let h=`<div class="ev-alert cx-warn"><b>${esc(e.name)}: verifică returul înainte de consum</b><ul>`;
-  if(!I.any)h+=`<li>Returul nu e notat deloc. Consumul ar ieși egal cu tot ce s-a trimis.</li>`;
+  if(!I.any&&(I.n||!I.fara.length))h+=`<li>Returul nu e notat deloc. Consumul ar ieși egal cu tot ce s-a trimis.</li>`;
+  if(I.fara.length)h+=`<li>Retur notat, dar fără cât s-a dus: ${I.fara.map(x=>`<b>${esc(x.l)}</b> (întors ${num(x.r)})`).join(", ")}. Nu intră în consum până nu e trecută cantitatea, în fișă sau la „dus”.</li>`;
   I.over.forEach(o=>h+=`<li><b>${esc(o.l)}</b>: retur ${num(o.r)}, dar s-au trimis doar ${num(o.s)}. Consumul iese 0.</li>`);
   if(I.any&&I.miss.length)h+=`<li>Fără retur la ${I.miss.length} ${I.miss.length===1?"articol":"articole"}: ${I.miss.map(esc).join(", ")}. Le socotesc consumate în întregime.</li>`;
   if(cxAdmin()&&I.pierd.length)h+=`<li>Pierderi notate: ${I.pierd.map(p=>`${esc(p.l)} ${num(p.x.n)} (${esc(String(p.x.t).toLowerCase())})`).join(", ")}. Sunt socotite în consum. Dacă nu le plătește clientul, scade-le tu din Excel.</li>`;

@@ -73,7 +73,7 @@ function stat(k,e,c){
   if(k==="transport"){const v=ST.txt[id];return {ok:!!e.transport,val:e.transport||v||"",why:!e.transport&&v?"scris doar aici; barmanii nu îl văd încă":"",act:!e.transport&&v?["transport","Pune-l în fișă"]:null}}
   if(k==="marfa"){const m=E?E.marfa(e.id):{n:0,ok:0};return {ok:m.n>0&&m.ok===m.n,why:m.n?`${m.ok} din ${m.n} articole bifate`:"fișa nu are cantități",act:["incarcare","Încărcare"]}}
   if(k==="retur"){const m=E?E.retur(e.id):{n:0,ok:0},t=m.n>0&&m.ok===m.n;
-    return {ok:t||(m.ok>0&&done(id)),tick:m.ok>0&&!t,why:m.n?`notat la ${m.ok} din ${m.n} articole`:"",act:["retur","Retur"]}}
+    return {ok:t||((m.ok>0||m.fara>0)&&done(id)),tick:(m.ok>0||m.fara>0)&&!t,why:m.n?`notat la ${m.ok} din ${m.n} articole`:"",act:["retur","Retur"]}}
   /* codul e unul pe săptămână: trimis o dată, e bifat la toate evenimentele. w:cod = codul trimis; dacă faci altul, pasul se redeschide */
   if(k==="cod"){const A=window.__acces&&window.__acces.stare()||{},v=ST.checks["w:cod"],trecut=iso(e.date||(D.title&&D.title.date))<iso(new Date());
     const ok=!!v&&(!!A.incarc||trecut||v===A.id);

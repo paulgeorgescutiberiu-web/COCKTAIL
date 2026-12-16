@@ -119,3 +119,21 @@ test("Retur: apar toate pozițiile; marfa fără cantitate intră în consum, ec
   await q.click("[data-retf]"); assert.equal(await q.locator("[data-eb], [data-f=luat]").count(), 0); await q.click("[data-retf]");
   assert.deepEqual(er, []); await ctx.close();
 });
+test("Retur fără cantitate în fișă: se salvează singur, avertizează la consum și se folosește când Paul trece cantitatea", async () => {
+  const { q, ctx, er, K } = await cuFisa(); await q.evaluate(() => window.__go("ev:e1:retur")); await q.waitForSelector("#evRetCount");
+  const rom = q.locator("[data-xk]", { hasText: "Rom 1 L" });
+  await rom.locator('[data-f="retur"]').fill("0,5"); await rom.locator('[data-f="retur"]').press("Tab"); await q.waitForTimeout(300);
+  assert.match(await rom.innerText(), /retur notat; consumul iese/);
+  const cons = () => q.evaluate(() => { const X = window.__cx; return X.loadPrices().then(P => X.buildRows(X.getD().events.find(e => e.id === "e1"), P).cons.map(c => [c.label, c.sent, c.ret, c.cons])); });
+  assert.ok(!(await cons()).some(c => /Rom/.test(c[0])), "fără cantitate dusă nu inventăm consum");
+  await q.locator('.ev-rin[data-sent="3"]').fill("1"); await q.keyboard.press("Tab"); await q.waitForTimeout(400);
+  assert.match(await q.innerText("#evView .cx-warn"), /Retur notat, dar fără cât s-a dus: Rom 1 L \(întors 0,5\)/); await poza(q, "retur-fara");
+  await q.evaluate(() => window.__go("ev:e1:fisa")); await q.click("[data-enedit]"); await q.fill('[data-eq="ROM 1L"]', "2"); await q.click('[data-enact="save"]');
+  await q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "ROM 1L" && r[1] === 2), K); await q.waitForTimeout(300);
+  assert.deepEqual((await cons()).find(c => /Rom/.test(c[0])), ["Rom 1 L", 2, 0.5, 1.5]);
+  await q.evaluate(() => window.__go("ev:e1:retur")); const r2 = q.locator('.ev-rin[data-sent="2"]'); assert.equal(await r2.inputValue(), "0,5");
+  await q.selectOption(".ev-xadd", { label: "Rom 1 L" }); await q.fill('[data-plus="1"] .ev-xin', "1"); await q.keyboard.press("Tab"); await q.waitForTimeout(300);
+  assert.deepEqual((await cons()).find(c => /Rom/.test(c[0])), ["Rom 1 L", 3, 0.5, 2.5], "„în plus” nu șterge returul");
+  const r3 = q.locator('.ev-rin[data-sent="3"]').last(); await r3.fill(""); await q.keyboard.press("Tab"); await q.waitForTimeout(300); assert.equal((await cons()).find(c => /Rom/.test(c[0]))[2], null, "returul se poate șterge");
+  assert.deepEqual(er, []); await ctx.close();
+});
