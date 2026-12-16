@@ -670,7 +670,7 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .cal-l>summary span{color:var(--muted);font-size:.92rem;text-align:right}
 .cal-l>summary::after,.do-et>summary::after{content:"▾";color:var(--muted);flex:none}.cal-l>summary span,.do-et>summary .do-b{margin-left:auto}
 .cal-l[open]>summary::after,.do-et[open]>summary::after{content:"▴"}
-.cal-l>.ev-timeline,.cal-rest>#aziL{padding:0 10px 10px}
+.cal-l>.ev-timeline,.cal-rest>#aziL{padding:0 10px 10px}.cal-l .ev-trow{box-sizing:border-box;min-width:0}.cal-l>.ev-timeline{box-sizing:border-box;width:100%}
 .cal-rest{margin-bottom:14px}.cal-rest.urg{border-color:#A3321F}.cal-rest.urg>summary b{color:var(--danger)}
 .cal-r .ev-time{font-size:.95rem}.cal-r .ev-time small{display:block;color:var(--muted);font-weight:500}.cal-c{--c:var(--line)}
 .cal-et{display:inline-block;border-radius:999px;padding:2px 10px;margin:4px 0 0;font-size:.84rem;font-weight:600;background:var(--sage);color:var(--ink)}
@@ -681,7 +681,7 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .ad-b{margin:10px 0 2px}.ad-f{margin:10px 0 4px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
 .ad-g{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}.ad-g input{width:22px;height:22px;flex:none;accent-color:#2F7253}.ad-f .sr-dl{flex:1 0 100%}.ad-f .ad-x{margin-left:auto}.ad-f .ad-x+.btn{margin-left:0}
 .nav-ina{display:block;min-height:44px;margin:-8px 0 4px;font-weight:600}.nav-ina[hidden]{display:none}
-.cal-l>summary b{white-space:nowrap}#aziSr{margin-top:18px}
+.cal-l>summary b{white-space:nowrap}#aziSr{margin-top:18px}#evTarziu:empty{display:none}
 .cal-alte{flex-basis:100%;text-align:right}.cal-alte>summary{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.92rem}.cal-alte>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 /* Meniul personalizat */
 .mp{margin-top:18px}.mp-pg{display:grid;gap:12px;margin:8px 0}.mp-pg button{display:block;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;overflow:hidden}.mp-pg img{display:block;width:100%;height:auto}
@@ -767,6 +767,7 @@ body:has(#syncBar.sy-off) .inc-undo,body:has(#syncBar.sy-wait) .inc-undo{bottom:
     <div id="dispBanner"></div>
     <div class="ev-tabs" id="evTabs" aria-label="Evenimente"></div>
     <div id="evView"></div>
+    <div id="evTarziu"></div>
   </section>
   <section class="view" id="v-stoc" role="tabpanel" hidden=""></section>
   <section class="view" id="v-contracte" role="tabpanel" hidden=""></section>
@@ -2862,7 +2863,8 @@ else F.fs.doc(`${F.base}/config/cereri`).onSnapshot(s=>{PUB=s.exists&&s.data().e
 /* ---------- Calendarul (doar administratorul) ----------
    O singură listă pe date: evenimentele din fișa săptămânii + contractele care nu sunt încă în fișă.
    Rândul din fișă deschide dosarul evenimentului; cel fără fișă deschide contractul (fișa se face de acolo).
-   Restanțele de deasupra și De făcut + chatul de dedesubt sunt în navigatie.js și sapt.js. */
+   Ordinea pe pagină: restanțele · evenimentele apropiate (#evView) · De făcut și chatul · Mai târziu și Trecute (#evTarziu, jos de tot).
+   Restanțele, De făcut și chatul sunt în navigatie.js și sapt.js. */
 const calNume=s=>String(s||"").toLocaleLowerCase("ro-RO").replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase("ro-RO"));
 const calLuni=new Map();   // lunile deschise/închise de mână
 function calRind(x){
@@ -2899,17 +2901,20 @@ function viewCalendar(){
   h+=bloc("Săptămâna aceasta",acum);
   if(!acum.length&&!(D&&fisaVeche()&&!SHOW_OLD))h+=`<h2 class="ev-h2">Săptămâna aceasta</h2><p class="ev-file">Niciun eveniment.</p>`;
   h+=bloc("Săptămâna viitoare",R.filter(x=>x.k>=s1&&x.k<s2));
-  /* mai departe: pe luni, pliate, ca lista să rămână scurtă în sezon */
-  const luni=[];R.filter(x=>x.k>=s2).forEach(x=>{const k=x.k.slice(0,7);let l=luni.find(y=>y.k===k);if(!l)luni.push(l={k,L:[]});l.L.push({...x,luna:true})});
-  if(luni.length)h+=`<h2 class="ev-h2">Mai târziu</h2>`;
-  luni.forEach(l=>{const d=l.L[0].date;h+=`<details class="cal-l" data-luna="${l.k}"${calLuni.get(l.k)?" open":""}><summary><b>${capL(MONTHS[d.getMonth()])} ${d.getFullYear()}</b><span>${l.L.length} ${l.L.length===1?"eveniment":"evenimente"}</span></summary><div class="ev-timeline">${l.L.map(calRind).join("")}</div></details>`});
-  const tr=CT.filter(c=>c.dataEv&&c.dataEv<ws&&!legate.has(c.id)).sort((a,b)=>b.dataEv.localeCompare(a.dataEv)).slice(0,20);
-  if(tr.length)h+=`<details class="cal-l" data-luna="trecute"${calLuni.get("trecute")?" open":""}><summary><b>Trecute</b><span>ultimele ${tr.length}</span></summary><div class="ev-timeline">${tr.map(c=>calRind({k:c.dataEv,date:zi(c.dataEv),c,luna:true,trecut:true})).join("")}</div></details>`;
   if(CHECKS.length)h+=`<h2 class="ev-h2">De verificat</h2><div class="ev-checks"><ul>${CHECKS.map(c=>`<li>${c}</li>`).join("")}</ul></div>`;
+  /* mai departe: jos de tot, sub De făcut și chat; pe luni, pliate, ca lista să rămână scurtă în sezon */
+  let j="";
+  const luni=[];R.filter(x=>x.k>=s2).forEach(x=>{const k=x.k.slice(0,7);let l=luni.find(y=>y.k===k);if(!l)luni.push(l={k,L:[]});l.L.push({...x,luna:true})});
+  if(luni.length)j+=`<h2 class="ev-h2">Mai târziu</h2>`;
+  luni.forEach(l=>{const d=l.L[0].date;j+=`<details class="cal-l" data-luna="${l.k}"${calLuni.get(l.k)?" open":""}><summary><b>${capL(MONTHS[d.getMonth()])} ${d.getFullYear()}</b><span>${l.L.length} ${l.L.length===1?"eveniment":"evenimente"}</span></summary><div class="ev-timeline">${l.L.map(calRind).join("")}</div></details>`});
+  const tr=CT.filter(c=>c.dataEv&&c.dataEv<ws&&!legate.has(c.id)).sort((a,b)=>b.dataEv.localeCompare(a.dataEv)).slice(0,20);
+  if(tr.length)j+=`<details class="cal-l" data-luna="trecute"${calLuni.get("trecute")?" open":""}><summary><b>Trecute</b><span>ultimele ${tr.length}</span></summary><div class="ev-timeline">${tr.map(c=>calRind({k:c.dataEv,date:zi(c.dataEv),c,luna:true,trecut:true})).join("")}</div></details>`;
+  $("#evTarziu").innerHTML=j;
   return h;
 }
-$("#evView").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details[data-luna]"))calLuni.set(d.dataset.luna,d.open)},true);
-$("#evView").addEventListener("click",e=>{const b=e.target.closest("[data-calct]");if(b&&window.__ctShow)window.__ctShow(b.dataset.calct)});
+$("#evTarziu").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details[data-luna]"))calLuni.set(d.dataset.luna,d.open)},true);
+["#evView","#evTarziu"].forEach(s=>$(s).addEventListener("click",e=>{const b=e.target.closest("[data-calct]");if(b&&window.__ctShow)window.__ctShow(b.dataset.calct)}));
+$("#evTarziu").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(b)go(b.dataset.r)});
 /* ---------- Meniul personalizat al evenimentului ----------
    În Fișa evenimentului: butonul deschide Claude (aplicația sau site-ul, pe abonamentul lui Paul) cu cererea gata scrisă: evenimentul,
    cocktailurile, QR-ul, regulile pliantului și indicațiile. Nu există cheie sau server AI aici.
@@ -3045,7 +3050,7 @@ $("#evView").addEventListener("click",async ev=>{const s=ev.target.closest(".mp"
 
 function render(){renderEv();if(!incActiv()){ecranAprins(false);INC.undo=INC.fin=INC.ed=null}document.dispatchEvent(new Event("cp-route"))}
 function renderEv(){
-  const v=$("#evView");$(".ev-top").hidden=evAdm()&&route!=="ziua"&&!!D;heading();if(window.__disp)setTimeout(window.__disp.banner);
+  const v=$("#evView");$("#evTarziu").innerHTML="";$(".ev-top").hidden=evAdm()&&route!=="ziua"&&!!D;heading();if(window.__disp)setTimeout(window.__disp.banner);
   if(EN&&route==="nou"){$("#evTabs").innerHTML="";v.innerHTML=viewNou();return}
   if(route==="nec"){if(!NC){ncOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewNec();return}
   if(route==="cal"){if(!CI)CI={wk:0,list:null,msg:"",busy:false,target:null};$("#evTabs").innerHTML="";v.innerHTML=viewCal();return}
@@ -6769,10 +6774,10 @@ const main=document.querySelector("main");if(main)main.prepend(mf);
 const ina=document.createElement("button");ina.type="button";ina.className="ev-link nav-ina";ina.hidden=true;if(main)main.prepend(ina);
 ina.addEventListener("click",()=>{const x=INAP;window.__go(x&&loc()[0]==="contracte"?`ev:${x.id}:pasi`:"cal")});
 window.__inapoi=(id,nume)=>{INAP={id,nume};paint()};
-/* în Calendar: restanțele deasupra listei, De făcut și chatul sub ea (le desenează sapt.js) */
+/* în Calendar: restanțele deasupra listei; De făcut și chatul (le desenează sapt.js) sub evenimentele apropiate, înainte de Mai târziu */
 const VE=document.getElementById("v-evenimente"),calSus=document.createElement("div"),calJos=document.createElement("div");
 if(admin&&VE){calSus.innerHTML=`<details class="cal-l cal-rest" id="calRest"><summary></summary><div id="aziL"></div></details>`;
-  calJos.innerHTML=`<div id="aziSr" class="sp-host"></div><div id="aziChat" class="sp-host"></div>`;VE.prepend(calSus);VE.append(calJos);
+  calJos.innerHTML=`<div id="aziSr" class="sp-host"></div><div id="aziChat" class="sp-host"></div>`;VE.prepend(calSus);document.getElementById("evTarziu").before(calJos);
   /* sus rămân cele două butoane folosite mereu; restul, pliate */
   const B=VE.querySelector(".ev-btns"),d=document.createElement("details");d.className="cal-alte";d.innerHTML=`<summary>Alte acțiuni</summary><div></div>`;
   ["evUpload","evNec","evArh"].forEach(i=>{const x=document.getElementById(i);if(x)d.lastChild.append(x)});
@@ -7096,7 +7101,7 @@ if(foot){
   if(G)G.onclick=()=>{
     const R=[["Regula","Totul stă pe o dată: găsești evenimentul în Calendar, îl deschizi și ai dosarul lui, de la cerere la recenzie."],
       ["Pașii unui eveniment (contract, transport, print, WhatsApp…)","Calendar → evenimentul → Dosarul"],
-      ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Calendar, sub listă"],
+      ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Calendar, sub evenimentele apropiate"],
       ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Marfă"],
       ["Evenimente din calendarul Google în fișă, săptămâni anterioare","Calendar, butoanele de sus"],
       ["Codul săptămânii pentru barmani","Calendar → evenimentul → Dosarul → Pregătire; îl schimbi sau îl oprești din Restul → Echipa"],

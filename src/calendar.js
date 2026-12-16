@@ -1,7 +1,8 @@
 /* ---------- Calendarul (doar administratorul) ----------
    O singură listă pe date: evenimentele din fișa săptămânii + contractele care nu sunt încă în fișă.
    Rândul din fișă deschide dosarul evenimentului; cel fără fișă deschide contractul (fișa se face de acolo).
-   Restanțele de deasupra și De făcut + chatul de dedesubt sunt în navigatie.js și sapt.js. */
+   Ordinea pe pagină: restanțele · evenimentele apropiate (#evView) · De făcut și chatul · Mai târziu și Trecute (#evTarziu, jos de tot).
+   Restanțele, De făcut și chatul sunt în navigatie.js și sapt.js. */
 const calNume=s=>String(s||"").toLocaleLowerCase("ro-RO").replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase("ro-RO"));
 const calLuni=new Map();   // lunile deschise/închise de mână
 function calRind(x){
@@ -38,14 +39,17 @@ function viewCalendar(){
   h+=bloc("Săptămâna aceasta",acum);
   if(!acum.length&&!(D&&fisaVeche()&&!SHOW_OLD))h+=`<h2 class="ev-h2">Săptămâna aceasta</h2><p class="ev-file">Niciun eveniment.</p>`;
   h+=bloc("Săptămâna viitoare",R.filter(x=>x.k>=s1&&x.k<s2));
-  /* mai departe: pe luni, pliate, ca lista să rămână scurtă în sezon */
-  const luni=[];R.filter(x=>x.k>=s2).forEach(x=>{const k=x.k.slice(0,7);let l=luni.find(y=>y.k===k);if(!l)luni.push(l={k,L:[]});l.L.push({...x,luna:true})});
-  if(luni.length)h+=`<h2 class="ev-h2">Mai târziu</h2>`;
-  luni.forEach(l=>{const d=l.L[0].date;h+=`<details class="cal-l" data-luna="${l.k}"${calLuni.get(l.k)?" open":""}><summary><b>${capL(MONTHS[d.getMonth()])} ${d.getFullYear()}</b><span>${l.L.length} ${l.L.length===1?"eveniment":"evenimente"}</span></summary><div class="ev-timeline">${l.L.map(calRind).join("")}</div></details>`});
-  const tr=CT.filter(c=>c.dataEv&&c.dataEv<ws&&!legate.has(c.id)).sort((a,b)=>b.dataEv.localeCompare(a.dataEv)).slice(0,20);
-  if(tr.length)h+=`<details class="cal-l" data-luna="trecute"${calLuni.get("trecute")?" open":""}><summary><b>Trecute</b><span>ultimele ${tr.length}</span></summary><div class="ev-timeline">${tr.map(c=>calRind({k:c.dataEv,date:zi(c.dataEv),c,luna:true,trecut:true})).join("")}</div></details>`;
   if(CHECKS.length)h+=`<h2 class="ev-h2">De verificat</h2><div class="ev-checks"><ul>${CHECKS.map(c=>`<li>${c}</li>`).join("")}</ul></div>`;
+  /* mai departe: jos de tot, sub De făcut și chat; pe luni, pliate, ca lista să rămână scurtă în sezon */
+  let j="";
+  const luni=[];R.filter(x=>x.k>=s2).forEach(x=>{const k=x.k.slice(0,7);let l=luni.find(y=>y.k===k);if(!l)luni.push(l={k,L:[]});l.L.push({...x,luna:true})});
+  if(luni.length)j+=`<h2 class="ev-h2">Mai târziu</h2>`;
+  luni.forEach(l=>{const d=l.L[0].date;j+=`<details class="cal-l" data-luna="${l.k}"${calLuni.get(l.k)?" open":""}><summary><b>${capL(MONTHS[d.getMonth()])} ${d.getFullYear()}</b><span>${l.L.length} ${l.L.length===1?"eveniment":"evenimente"}</span></summary><div class="ev-timeline">${l.L.map(calRind).join("")}</div></details>`});
+  const tr=CT.filter(c=>c.dataEv&&c.dataEv<ws&&!legate.has(c.id)).sort((a,b)=>b.dataEv.localeCompare(a.dataEv)).slice(0,20);
+  if(tr.length)j+=`<details class="cal-l" data-luna="trecute"${calLuni.get("trecute")?" open":""}><summary><b>Trecute</b><span>ultimele ${tr.length}</span></summary><div class="ev-timeline">${tr.map(c=>calRind({k:c.dataEv,date:zi(c.dataEv),c,luna:true,trecut:true})).join("")}</div></details>`;
+  $("#evTarziu").innerHTML=j;
   return h;
 }
-$("#evView").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details[data-luna]"))calLuni.set(d.dataset.luna,d.open)},true);
-$("#evView").addEventListener("click",e=>{const b=e.target.closest("[data-calct]");if(b&&window.__ctShow)window.__ctShow(b.dataset.calct)});
+$("#evTarziu").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details[data-luna]"))calLuni.set(d.dataset.luna,d.open)},true);
+["#evView","#evTarziu"].forEach(s=>$(s).addEventListener("click",e=>{const b=e.target.closest("[data-calct]");if(b&&window.__ctShow)window.__ctShow(b.dataset.calct)}));
+$("#evTarziu").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(b)go(b.dataset.r)});

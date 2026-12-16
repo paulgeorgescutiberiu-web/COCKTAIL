@@ -186,7 +186,7 @@ if(foot){
   if(G)G.onclick=()=>{
     const R=[["Regula","Totul stă pe o dată: găsești evenimentul în Calendar, îl deschizi și ai dosarul lui, de la cerere la recenzie."],
       ["Pașii unui eveniment (contract, transport, print, WhatsApp…)","Calendar → evenimentul → Dosarul"],
-      ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Calendar, sub listă"],
+      ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Calendar, sub evenimentele apropiate"],
       ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Marfă"],
       ["Evenimente din calendarul Google în fișă, săptămâni anterioare","Calendar, butoanele de sus"],
       ["Codul săptămânii pentru barmani","Calendar → evenimentul → Dosarul → Pregătire; îl schimbi sau îl oprești din Restul → Echipa"],

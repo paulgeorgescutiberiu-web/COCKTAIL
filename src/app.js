@@ -769,7 +769,7 @@ function viewTotal(){
 }/*@include incarcare.js*//*@include cons.js*//*@include evnou.js*//*@include cereri.js*//*@include calendar.js*//*@include meniu-pers.js*/
 function render(){renderEv();if(!incActiv()){ecranAprins(false);INC.undo=INC.fin=INC.ed=null}document.dispatchEvent(new Event("cp-route"))}
 function renderEv(){
-  const v=$("#evView");$(".ev-top").hidden=evAdm()&&route!=="ziua"&&!!D;heading();if(window.__disp)setTimeout(window.__disp.banner);
+  const v=$("#evView");$("#evTarziu").innerHTML="";$(".ev-top").hidden=evAdm()&&route!=="ziua"&&!!D;heading();if(window.__disp)setTimeout(window.__disp.banner);
   if(EN&&route==="nou"){$("#evTabs").innerHTML="";v.innerHTML=viewNou();return}
   if(route==="nec"){if(!NC){ncOpen();return}$("#evTabs").innerHTML="";v.innerHTML=viewNec();return}
   if(route==="cal"){if(!CI)CI={wk:0,list:null,msg:"",busy:false,target:null};$("#evTabs").innerHTML="";v.innerHTML=viewCal();return}

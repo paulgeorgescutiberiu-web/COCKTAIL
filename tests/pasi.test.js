@@ -130,19 +130,36 @@ test("dosarul: cinci etape, cea curentă deschisă; contractul se deschide și t
 
 test("calendarul: contractele care nu sunt în fișă apar la data lor, o singură dată, și deschid contractul", async () => {
   const S = seed(), { p, ctx, errors } = await open(S);
-  const nr = await p.$$eval("#evView [data-calct]", L => L.map(x => x.dataset.calct));
+  const nr = await p.$$eval("#v-evenimente [data-calct]", L => L.map(x => x.dataset.calct));
   assert.ok(nr.includes("c3"), "evenimentul viitor"); assert.ok(nr.includes("c2"), "evenimentul trecut"); assert.ok(!nr.includes("c1"), "c1 e deja în fișă");
   assert.equal(new Set(nr).size, nr.length);
-  await p.$$eval("#evView details", L => L.forEach(d => { d.open = true; }));
+  await p.$$eval("#evTarziu details", L => L.forEach(d => { d.open = true; }));
   await p.click('[data-calct="c3"]');
   await p.waitForFunction(() => /Ion Vasile/i.test(document.querySelector("#v-contracte").innerText) && /1 contract/.test(document.querySelector("#v-contracte").innerText));
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("calendarul: De făcut stă sub evenimentele apropiate, iar Mai târziu jos de tot", async () => {
+  const S = seed(), d = new Date(); d.setDate(d.getDate() + 60);
+  const k = Object.keys(S.docs).find(x => /\/contracte\/c3$/.test(x)); S.docs[k].dataEv = d.toISOString().slice(0, 10);
+  const { p, ctx, errors } = await open(S);
+  await p.waitForSelector("#aziSr #srF");
+  const y = await p.evaluate(() => ["#evView", "#aziSr", "#aziChat", "#evTarziu"].map(s => document.querySelector(s).getBoundingClientRect().top));
+  assert.deepEqual(y, [...y].sort((a, b) => a - b));
+  assert.match(await p.$eval("#evTarziu", e => e.innerText), /Mai târziu/i); assert.doesNotMatch(await p.$eval("#evView", e => e.innerText), /Mai târziu/i);
+  await p.$$eval("#evTarziu details", L => L.forEach(x => { x.open = true; })); await p.waitForTimeout(100);
+  if (process.env.CP_SHOTS) { fs.mkdirSync(process.env.CP_SHOTS, { recursive: true }); await p.screenshot({ path: path.join(process.env.CP_SHOTS, "calendar.png"), fullPage: true }); }
+  await p.click('#evTarziu [data-calct="c3"]');
+  await p.waitForFunction(() => /1 contract/.test(document.querySelector("#v-contracte").innerText));
+  await p.click('.grpnav [data-g="cal"]'); await p.click('#evView [data-r="e1"]');
+  assert.equal(await p.$eval("#evTarziu", e => e.innerHTML), "", "în dosarul unui eveniment nu apare Mai târziu");
   assert.deepEqual(errors, []); await ctx.close();
 });
 
 test("calendarul merge și fără fișă încărcată: contractele apar la data lor", async () => {
   const S = seed(); delete S.docs[S.B + "/config/evenimente"];
   const { p, ctx, errors } = await open(S);
-  await p.waitForSelector('#evView [data-calct="c1"]');
+  await p.waitForSelector('#v-evenimente [data-calct="c1"]', { state: "attached" });
   assert.deepEqual(errors, []); await ctx.close();
 });
 

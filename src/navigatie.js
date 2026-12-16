@@ -60,10 +60,10 @@ const main=document.querySelector("main");if(main)main.prepend(mf);
 const ina=document.createElement("button");ina.type="button";ina.className="ev-link nav-ina";ina.hidden=true;if(main)main.prepend(ina);
 ina.addEventListener("click",()=>{const x=INAP;window.__go(x&&loc()[0]==="contracte"?`ev:${x.id}:pasi`:"cal")});
 window.__inapoi=(id,nume)=>{INAP={id,nume};paint()};
-/* în Calendar: restanțele deasupra listei, De făcut și chatul sub ea (le desenează sapt.js) */
+/* în Calendar: restanțele deasupra listei; De făcut și chatul (le desenează sapt.js) sub evenimentele apropiate, înainte de Mai târziu */
 const VE=document.getElementById("v-evenimente"),calSus=document.createElement("div"),calJos=document.createElement("div");
 if(admin&&VE){calSus.innerHTML=`<details class="cal-l cal-rest" id="calRest"><summary></summary><div id="aziL"></div></details>`;
-  calJos.innerHTML=`<div id="aziSr" class="sp-host"></div><div id="aziChat" class="sp-host"></div>`;VE.prepend(calSus);VE.append(calJos);
+  calJos.innerHTML=`<div id="aziSr" class="sp-host"></div><div id="aziChat" class="sp-host"></div>`;VE.prepend(calSus);document.getElementById("evTarziu").before(calJos);
   /* sus rămân cele două butoane folosite mereu; restul, pliate */
   const B=VE.querySelector(".ev-btns"),d=document.createElement("details");d.className="cal-alte";d.innerHTML=`<summary>Alte acțiuni</summary><div></div>`;
   ["evUpload","evNec","evArh"].forEach(i=>{const x=document.getElementById(i);if(x)d.lastChild.append(x)});
