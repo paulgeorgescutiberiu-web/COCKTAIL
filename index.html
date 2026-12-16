@@ -1715,17 +1715,15 @@ function viewRetur(e){
     if(!ro&&gol.length>1)h+=`<button class="btn rt-rest" data-rrest="${esc(gol.map(p=>p.it.key).join("|"))}">Restul (${gol.length}) s-au consumat în întregime</button>`;
   });
   if(!G.length)h+=`<div class="ev-ok">Fișa nu are încă nicio cantitate. Scrieți totuși ce s-a întors: se păstrează, iar consumul se calculează când trece Paul ce s-a dus (sau scrieți voi la „dus”, lângă denumire).</div>`;
-  h+=(filtru?"":retEchHTML(e,ro))+extraHTML(e,ro);
+  h+=extraHTML(e,ro);
   h+=`<h2 class="ev-h2">Observații</h2><textarea class="ev-rnote" id="evRetNote" rows="3" placeholder="Spargeri, lipsuri, sticle deschise, orice altceva" ${ro?"disabled":""}>${esc(r.note||"")}</textarea>`;
   return h;
 }
-/* Toate pozițiile apar la Retur (16 dec. 2026), cu același rând. Returul stă în items; cât s-a dus fără să fie în fișă, în extra[articol]={luat}.
+/* La Retur apare doar marfa, toată, cu același rând; echipamentul bar, sculele și consumabilele nu (cerut de Paul, 16 dec. 2026). Returul stă în items; cât s-a dus fără să fie în fișă, în extra[articol]={luat}.
    „Retur notat la X din Y” numără doar marfa cu cantitate în fișă. */
 /* retur notat la marfă fără cantitate dusă, nici în fișă, nici aici */
 const retFara=e=>{const X=retExtra(e.id);return D.items.filter(it=>QTY_CATS.includes(it.cat)&&!inFisa(e,it.key)&&retVal(e.id,it.key)!=null&&!(X[it.key]&&X[it.key].luat>0)).map(it=>({l:it.label,r:retVal(e.id,it.key)}))};
 const RET_FARA="retur notat; consumul iese când e trecut și cât s-a dus";
-function retEchHTML(e,ro){return CATS.filter(c=>!QTY_CATS.includes(c.id)).map(c=>{const L=D.items.filter(it=>it.cat===c.id&&(!incNu(e,it)||retVal(e.id,it.key)!=null||isChecked(e.id,it.key)));
-  return L.length?`<h2 class="ev-h2">${c.name}</h2><div class="ev-list">${L.map(it=>{const y=retExtra(e.id)[it.key];return retRand(e,it,!inFisa(e,it.key)&&y&&y.luat>0?{v:y.luat}:e.values[it.key],ro)}).join("")}</div>`:""}).join("")}
 /* Luat în plus: peste cantitatea din fișă (la ce nu are cantitate în fișă se scrie „dus”, pe rând) */
 const XADD={};
 function extraCand(e){return D.items.filter(it=>QTY_CATS.includes(it.cat)&&inFisa(e,it.key))}

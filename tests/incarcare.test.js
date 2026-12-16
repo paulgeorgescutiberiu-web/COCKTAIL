@@ -112,12 +112,13 @@ const consum = q => q.evaluate(() => { const X = window.__cx; return X.loadPrice
 const rind = (q, n) => q.locator(".ev-ret:not(.ev-xrow)", { hasText: n });
 async function scrie(q, loc, v) { await loc.fill(v); await q.keyboard.press("Tab"); await q.waitForTimeout(300); }
 
-test("Retur: toate pozițiile, la fel, cu „Consumat integral”, și echipamentul, și ce nu are cantitate în fișă", async () => {
+test("Retur: toată marfa, la fel, cu „Consumat integral”, și ce nu are cantitate în fișă; fără echipament și scule", async () => {
   const { q, ctx, er } = await cuFisa(); await q.evaluate(() => window.__go("ev:e1:retur")); await q.waitForSelector("#evRetCount");
-  for (const n of ["Bar", "Lingurițe", "Pensetă", "Mentă", "Gin", "Rom 1 L"]) { assert.equal(await rind(q, n).locator(".ev-rin").count(), 1, n); assert.equal(await rind(q, n).getByText("Consumat integral").count(), 1, n); }
-  assert.equal(await rind(q, "Masă").count(), 0, "ce e „nu” în fișă nu apare"); assert.match(await q.innerText("#evView"), /Retur notat la 0 din 1/);
-  await rind(q, "Lingurițe").getByText("Consumat integral").click(); await rind(q, "Rom 1 L").getByText("Consumat integral").click(); await rind(q, "Gin").getByText("Consumat integral").click(); await q.waitForTimeout(300);
-  assert.equal(await rind(q, "Lingurițe").locator(".ev-rin").inputValue(), "0");
+  for (const n of ["Mentă", "Gin", "Rom 1 L"]) { assert.equal(await rind(q, n).locator(".ev-rin").count(), 1, n); assert.equal(await rind(q, n).getByText("Consumat integral").count(), 1, n); }
+  for (const n of ["Masă", "Lingurițe", "Pensetă"]) assert.equal(await rind(q, n).count(), 0, n);
+  assert.doesNotMatch(await q.innerText("#evView"), /Echipament bar|Scule și consumabile/i); assert.match(await q.innerText("#evView"), /Retur notat la 0 din 1/);
+  await rind(q, "Rom 1 L").getByText("Consumat integral").click(); await rind(q, "Gin").getByText("Consumat integral").click(); await q.waitForTimeout(300);
+  assert.equal(await rind(q, "Gin").locator(".ev-rin").inputValue(), "0");
   assert.match(await q.innerText("#evView .cx-warn"), /Rom 1 L \(consumat integral\)/); await poza(q, "retur-la-fel");
   await q.click("[data-retf]").catch(() => {}); assert.deepEqual(er, []); await ctx.close();
 });
@@ -131,7 +132,6 @@ test("Retur fără cantitate în fișă: se păstrează, avertizează, se folose
   const [d, t] = [await rind(q, "Mentă").locator('[data-f="luat"]').boundingBox(), await rind(q, "Mentă").locator(".ev-rin").boundingBox()]; assert.ok(d.y + d.height <= t.y && d.x > t.x + t.width, "„dus” stă sus, departe de retur");
   await q.addStyleTag({ content: "#evView .rt-q button{font-family:Verdana,'DejaVu Sans',sans-serif!important}" });   // și cu un font mai lat, cum au unele telefoane
   await q.setViewportSize({ width: 360, height: 800 }); assert.equal(await q.$$eval("#evView .rt-r", L => L.filter(r => { const R = r.getBoundingClientRect(), c = [...r.querySelectorAll("input,button,.cons,.rt-dus")].map(x => x.getBoundingClientRect()); return c.some(b => b.right > R.right - 8) || r.querySelector(".rt-q button").getBoundingClientRect().right > r.querySelector(".cons").getBoundingClientRect().left; }).length), 0, "rândul încape pe un telefon îngust"); await poza(q, "retur-360"); await q.setViewportSize({ width: 390, height: 844 });
-  await scrie(q, rind(q, "Pensetă").locator('[data-f="luat"]'), "2"); assert.ok(!(await consum(q)).some(c => /Pens/.test(c[0])), "echipamentul scris la „dus” nu ajunge în Excelul clientului");
   assert.deepEqual((await consum(q)).find(c => /Ment/.test(c[0])), ["Mentă", 3, 1, 2]);
   await q.evaluate(() => window.__go("ev:e1:fisa")); await q.click("[data-enedit]"); await q.fill('[data-eq="ROM 1L"]', "2"); await q.click('[data-enact="save"]');
   await q.waitForFunction(k => JSON.parse(window.__STORE.get(k).json).aoa.some(r => r[0] === "ROM 1L" && r[1] === 2), K); await q.waitForTimeout(300);
