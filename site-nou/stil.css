@@ -541,9 +541,9 @@ p{margin:0}
 :root{--cond:"Barlow",system-ui,sans-serif}
 .kicker{letter-spacing:.18em;font-weight:600;font-size:13px}
 .lead,.card p,.arg p,.step p{font-weight:400}
-.sec{padding:120px 0}
+.sec{padding:72px 0}
 .sec-white{border:0}
-.stack{gap:48px}
+.stack{gap:32px}
 .hero-plin{position:relative;min-height:min(88vh,820px);display:flex;align-items:center;color:var(--white);background:var(--ink)}
 .hero-plin .hero-fundal{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 30%;z-index:0}
 .hero-plin::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(26,26,24,.92) 0%,rgba(26,26,24,.7) 38%,rgba(26,26,24,.1) 70%,rgba(26,26,24,0) 100%)}
@@ -562,9 +562,9 @@ p{margin:0}
 .banda-scurta>div{display:flex;flex-direction:column;gap:12px;max-width:640px}
 .banda-scurta .txt{margin:0;font-size:19px;color:var(--green-dark)}
 .banda-scurta .txt b{font-weight:600;color:var(--ink)}
-.sec#meniu,.sec#sticlute{padding:80px 0}
+.sec#meniu,.sec#sticlute{padding:56px 0}
 .gallery{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:700px){.sec{padding:72px 0}.args{grid-template-columns:1fr}.hero-plin{min-height:78vh}.sec#meniu,.sec#sticlute{padding:56px 0}}
+@media (max-width:700px){.sec{padding:44px 0}.stack{gap:24px}.args{grid-template-columns:1fr}.hero-plin{min-height:78vh}.sec#meniu,.sec#sticlute{padding:36px 0}}
 
 /* ===== Efecte noi pentru varianta minimalistă (efecte.js) ===== */
 .cu-hero .top{position:fixed;left:0;right:0;top:0;transition:background-color .35s,border-color .35s}
