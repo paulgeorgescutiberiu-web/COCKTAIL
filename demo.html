@@ -5310,8 +5310,12 @@ const MENIU_PDF="./site-nou/meniu-cocktail-philosophy-2026.pdf?v=20261214";
 const DEF=[
   {id:"meniu-pdf",titlu:"Meniu pliant 2026 (PDF)",desc:"Meniul de print, de trimis clientului. "+ALEGE,fisier:MENIU_PDF,cover:"meniu-2026.jpg",toti:true},
   {id:"calc",titlu:"Calculator preț pe invitat",desc:"Clientul alege câți invitați are și vede prețul pe invitat și totalul (all you can drink)",fisier:SITE+"/oferte/#invitati-150",cover:"calculator-pret.jpg",toti:true,doarLink:true},
-  {id:"allinc",titlu:"Ofertă All you can drink",desc:`Băutură nelimitată, ${AI_TXT}, cu calculator de preț`,fisier:SITE+"/oferte/#all-inclusive",cover:"oferta-all-inclusive.jpg",toti:false},
-  {id:"barmani",titlu:"Ofertă barmani + consumație",desc:`Barmanii la preț fix${BM_TXT?": "+BM_TXT:""}. Băutura se plătește separat, exact cât se consumă.`,fisier:SITE+"/oferte/#pachet-barmani",cover:"oferta-barmani.jpg",toti:true},];
+  /* dec. 2026: câte două PDF-uri pe ofertă: cea completă (designul clasic, cu poze și testimoniale) și cea scurtă (2 pagini, pentru „cât costă?” pe WhatsApp).
+     Toate au la final meniul cu „alegeți 10”. Sursele: oferte/ (refăcute cu scriptul din afara repo-ului; prețurile din site-nou/preturi.js) */
+  {id:"allinc",titlu:"Ofertă All you can drink (completă)",desc:`PDF cu poze și testimoniale: băutură nelimitată, ${AI_TXT}, calculator de preț și meniul (alegeți 10)`,fisier:"oferte/cp-clasic-all-you-can-drink.pdf",cover:"oferte/cp-clasic-all-you-can-drink.jpg",toti:true},
+  {id:"barmani",titlu:"Ofertă barmani + consumație (completă)",desc:`PDF cu poze și testimoniale: barmanii la preț fix${BM_TXT?": "+BM_TXT:""}. Băutura se plătește separat, exact cât se consumă. Cu meniul (alegeți 10).`,fisier:"oferte/cp-clasic-barmani-consumatie.pdf",cover:"oferte/cp-clasic-barmani-consumatie.jpg",toti:true},
+  {id:"allinc-scurt",titlu:"Ofertă All you can drink (scurtă, 2 pagini)",desc:"Pentru cine întreabă doar „cât costă?”: prețuri, ce intră, cum rezervă și meniul",fisier:"oferte/cp-scurt-all-you-can-drink.pdf",cover:"oferte/cp-scurt-all-you-can-drink.jpg",toti:true},
+  {id:"barmani-scurt",titlu:"Ofertă barmani + consumație (scurtă, 2 pagini)",desc:"Pentru cine întreabă doar „cât costă?”: prețul barmanilor, cum se plătește băutura și meniul",fisier:"oferte/cp-scurt-barmani-consumatie.pdf",cover:"oferte/cp-scurt-barmani-consumatie.jpg",toti:true},];
 let docs=null,editing=null,saved=false,removed=[];
 /* linkurile vechi (PDF-uri pe GitHub sau WordPress) trec pe paginile noi ale site-ului, cu textul la zi */
 const OLD=/(meniu-2026|MENIU-2026-GOLD|oferta-all-inclusive|OFERTA-ALL-INCLUSIVE|oferta-barmani|PACHET-BARMANI)[^/]*\.pdf$/i;
@@ -5323,9 +5327,11 @@ const addNew=(L,removed)=>{const rm=Array.isArray(removed)?removed:[],out=L.map(
   DEF.forEach((n,k)=>{if(out.some(d=>d.id===n.id)||rm.includes(n.id))return;const prev=k?out.findIndex(d=>d.id===DEF[k-1].id):-1;out.splice(prev+1,0,{...n})});return out};
 /* 16 dec. 2026: meniul e doar pliantul (fără cardul care ducea la pagina de pe site), iar oferta barmani + consumație o vede toată echipa.
    Se aplică o singură dată listei salvate (v < 2); ce schimbă Paul după aceea rămâne cum a pus el. */
-const V_LISTA=2;
-const laZi=x=>{const n=DEF.find(d=>d.id==="barmani"),vechi=!(x.v>=V_LISTA),rm=(Array.isArray(x.removed)?x.removed:[]).filter(id=>!vechi||!["barmani","meniu-pdf"].includes(id));
-  const L=vechi?x.docs.filter(d=>d.id!=="meniu").map(d=>d.id!=="barmani"?d:(d.fisier||"").startsWith(SITE)||OLD.test(d.fisier||"")?{...d,titlu:n.titlu,desc:n.desc,fisier:n.fisier,cover:d.cover||n.cover,toti:true}:{...d,toti:true}):x.docs;
+/* 17 dec. 2026 (v3): ofertele All you can drink și barmani devin PDF-urile complete (le vede toată echipa), plus variantele scurte. */
+const V_LISTA=3,OFERTE=["allinc","barmani","allinc-scurt","barmani-scurt"];
+const laZi=x=>{const v=x.v||0,rm=(Array.isArray(x.removed)?x.removed:[]).filter(id=>!(v<2&&["barmani","meniu-pdf"].includes(id))&&!(v<3&&OFERTE.includes(id)));
+  let L=v<2?x.docs.filter(d=>d.id!=="meniu"):x.docs;
+  if(v<3)L=L.map(d=>{const n=DEF.find(q=>q.id===d.id&&OFERTE.includes(q.id));return n?{...d,titlu:n.titlu,desc:n.desc,fisier:n.fisier,cover:n.cover,toti:true}:d});
   return {docs:addNew(fixUrls(L),rm),removed:rm}};
 const adm=()=>!!F.isAdmin;
 const url=p=>{try{return new URL(p,location.href.split("#")[0]).href}catch(e){return p}};
