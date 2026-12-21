@@ -101,9 +101,12 @@ async function pers(S) {
 }
 test("Ofertă personalizată: doar Paul o vede; prețurile urmează calculatorul de pe site", async () => {
   const S = seed(); let o = await pers(S);
-  const c = await o.p.evaluate(() => { const P = window.__ofertaPers; return [P.pretAI(25), P.pretAI(120), P.pretAI(500), P.calc({ inv: "120", ce: "ambele", redAI: "10%", redBM: "50" })]; });
+  const c = await o.p.evaluate(() => { const P = window.__ofertaPers; return [P.pretAI(25), P.pretAI(120), P.pretAI(500), P.calc({ inv: "120", ce: "ambele", redAI: "10%", redBM: "50", redBMu: "eur" }), P.calc({ inv: "210", ce: "ambele", redAI: "15", redBM: "5" }), P.calc({ inv: "210", ce: "ai", redAI: "15", redAIu: "eur" })]; });
   assert.equal(c[0], 18.4); assert.equal(c[2], 6.4); assert.ok(c[1] < 15.4 && c[1] > 12.4);
   assert.equal(c[3].bm.k, 2); assert.equal(c[3].bm.p, 470); assert.equal(c[3].ai.p, Math.round(c[1] * 0.9 * 10) / 10);
+  /* 21 dec. 2026: „15” la 210 invitați dădea 0 €. Acum fără unitate e %, iar 15 € la un preț de 9,7 € e eroare, nu ofertă */
+  assert.equal(c[4].ai.r.pct, 15); assert.equal(c[4].ai.p, Math.round(c[4].ai.p0 * 0.85 * 10) / 10); assert.ok(c[4].ai.p > 0); assert.equal(c[4].bm.p, 494);
+  assert.match(c[5].ai.r.err, /prea mare/);
   assert.equal(await o.p.$$eval("#v-oferte [data-opers]", L => L.length), 1); await o.ctx.close();
   const B = seed(); B.user = BARMAN; o = await open(B); await carduri(o.p);
   assert.equal(await o.p.$$eval("#v-oferte [data-opers]", L => L.length), 0, "barmanii nu văd butonul"); await o.ctx.close();
@@ -117,7 +120,7 @@ test("Ofertă personalizată: completez, apăs „Trimite clientului” și plea
     await p.fill('[data-op="nume"]', "Ana & Mihai Ionescu"); await p.fill('[data-op="data"]', "2027-06-12");
     await p.fill('[data-op="loc"]', "Symphony by the Lake"); await p.fill('[data-op="inv"]', "120");
     await p.check(`input[name="opCe"][value="${ce}"]`);
-    if (ce !== "bm") await p.fill('[data-op="redAI"]', "1");
+    if (ce !== "bm") { await p.fill('[data-op="redAI"]', "1"); await p.selectOption('[data-op="redAIu"]', "eur"); }
     if (ce !== "ai") await p.fill('[data-op="redBM"]', "10%");
     await p.fill('[data-op="nota"]', "Includem și un cocktail cu numele vostru.");
     const rez = await p.textContent("#opRez");
@@ -141,4 +144,14 @@ test("Ofertă personalizată: fără nume sau invitați nu pleacă nimic", async
   await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="inv"]', "80"); await p.click("[data-ops]");
   await p.waitForTimeout(300); assert.equal(await p.evaluate(() => window.__SHARED.length), 0);
   assert.match(await p.textContent("#toast"), /numele clientului/); await ctx.close();
+});
+test("Ofertă personalizată: o reducere prea mare (15 € la 9,7 €) oprește trimiterea, nu dă 0 €", async () => {
+  const S = seed(), { p, ctx } = await pers(S);
+  await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="nume"]', "Gabriel"); await p.fill('[data-op="inv"]', "210");
+  await p.check('input[name="opCe"][value="ai"]'); await p.fill('[data-op="redAI"]', "15");
+  assert.match(await p.textContent("#opRez"), /15,0 € \/ invitat|8,2 €/);
+  await p.selectOption('[data-op="redAIu"]', "eur");
+  assert.match(await p.textContent("#opRez"), /prea mare/);
+  await p.click("[data-ops]"); await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => window.__SHARED.length), 0); assert.match(await p.textContent("#toast"), /prea mare/); await ctx.close();
 });

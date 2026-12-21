@@ -622,3 +622,4 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .op-box textarea{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
 .op-box select{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
 .op-rez{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}.op-rez p{margin:4px 0}.op-err{color:#b3261e}
+.op-red{display:flex;gap:6px}.op-red input{flex:1;min-width:0}.op-red select{width:auto!important;flex:none}

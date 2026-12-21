@@ -16,38 +16,43 @@ function pretAI(n){if(!PTS.length||!(n>0))return null;if(n<=PTS[0][0])return PTS
   for(let i=1;i<PTS.length;i++){const a=PTS[i-1],b=PTS[i];if(n<=b[0])return Math.round((a[1]+(b[1]-a[1])*(n-a[0])/(b[0]-a[0]))*10)/10}return L[1]}
 const barmaniPt=n=>n>250?3:n>100?2:1;   // 1 până la 100 de invitați, 2 pentru 100–250, 3 peste 250
 /* reducerea: „10%” sau o sumă în euro („1,5”); întoarce {pct} sau {eur} sau null */
-function red(s){s=String(s||"").trim().replace(",",".");if(!s)return null;const m=s.match(/^(\d+(?:\.\d+)?)\s*(%|€|eur|euro|lei)?$/i);if(!m)return {err:true};
-  const v=+m[1];if(!(v>0))return null;return m[2]==="%"?(v<100?{pct:v}:{err:true}):{eur:v}}
+/* reducerea: numărul din căsuță + unitatea aleasă lângă ea (% sau €); „10%” / „50 €” scrise de mână au prioritate.
+   Greșeli prinse (21 dec. 2026, „15” luat drept 15 € a dat 0 €): peste 50% sau cel puțin cât prețul → eroare, nu ofertă */
+function red(s,u){s=String(s||"").trim().replace(",",".");if(!s)return null;const m=s.match(/^(\d+(?:\.\d+)?)\s*(%|€|eur|euro)?$/i);if(!m)return {err:"nu e scrisă bine (ex. 10)"};
+  const v=+m[1];if(!(v>0))return null;const pct=m[2]?m[2]==="%":u!=="eur";
+  return pct?(v<=50?{pct:v}:{err:"e peste 50%"}):{eur:v}}
 const aplica=(p,r)=>!r||r.err?p:r.pct?Math.round(p*(1-r.pct/100)*10)/10:Math.max(0,Math.round((p-r.eur)*10)/10);
 const nr1=v=>v.toLocaleString("ro-RO",{minimumFractionDigits:1,maximumFractionDigits:1});
 const nr0=v=>Math.round(v).toLocaleString("ro-RO");
+const prea=(r,p0)=>r&&r.eur&&p0!=null&&r.eur>=p0*0.5?{err:`de ${r.eur} € e prea mare (prețul e ${String(p0).replace(".",",")} €); poate voiai %?`}:r;
 function calc(d){const n=Math.max(0,parseInt(d.inv,10)||0),o={n};
-  if(d.ce!=="bm"){const p0=pretAI(n),r=red(d.redAI);o.ai={p0,p:p0==null?null:aplica(p0,r),r};if(o.ai.p!=null)o.ai.tot=o.ai.p*n}
-  if(d.ce!=="ai"){const k=+d.nb||barmaniPt(n),p0=BM[k]||null,r=red(d.redBM);o.bm={k,p0,p:p0==null?null:aplica(p0,r),r}}
+  if(d.ce!=="bm"){const p0=pretAI(n),r=prea(red(d.redAI,d.redAIu),p0);o.ai={p0,p:p0==null?null:aplica(p0,r),r};if(o.ai.p!=null)o.ai.tot=o.ai.p*n}
+  if(d.ce!=="ai"){const k=+d.nb||barmaniPt(n),p0=BM[k]||null,r=prea(red(d.redBM,d.redBMu),p0);o.bm={k,p0,p:p0==null?null:aplica(p0,r),r}}
   return o}
 const ziua=iso=>{try{const[y,m,z]=String(iso).split("-").map(Number);if(!y)return "";return new Date(y,m-1,z).toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){return iso}};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---- formularul ---- */
-let D={nume:"",data:"",loc:"",inv:"",ce:"ambele",redAI:"",nb:"",redBM:"",nota:""},busy=false;
+let D={nume:"",data:"",loc:"",inv:"",ce:"ambele",redAI:"",redAIu:"pct",nb:"",redBM:"",redBMu:"pct",nota:""},busy=false;
 try{const s=JSON.parse(localStorage.getItem("cp-oferta-pers")||"null");if(s)D={...D,...s,nume:"",data:"",loc:"",inv:"",redAI:"",redBM:"",nota:"",nb:""}}catch(e){}
 let O=null;
 function close(){if(O){O.remove();O=null}}
 function rezumat(){const c=calc(D),L=[];
   if(!c.n)return `<p class="ev-file">Scrie câți invitați sunt și îți arăt aici prețurile.</p>`;
-  if(c.ai){if(c.ai.r&&c.ai.r.err)L.push(`<span class="op-err">Reducerea la All you can drink: scrie de ex. „1” (€ pe invitat) sau „10%”.</span>`);
+  if(c.ai){if(c.ai.r&&c.ai.r.err)L.push(`<span class="op-err">Reducerea la All you can drink ${c.ai.r.err}.</span>`);
     else L.push(`<b>All you can drink:</b> ${c.ai.p0!=null&&c.ai.p!==c.ai.p0?`<s>${nr1(c.ai.p0)} €</s> `:""}${nr1(c.ai.p)} € / invitat · total estimat ${nr0(c.ai.tot)} € pentru ${c.n} invitați`)}
-  if(c.bm){if(c.bm.r&&c.bm.r.err)L.push(`<span class="op-err">Reducerea la barmani: scrie de ex. „50” (€) sau „10%”.</span>`);
+  if(c.bm){if(c.bm.r&&c.bm.r.err)L.push(`<span class="op-err">Reducerea la barmani ${c.bm.r.err}.</span>`);
     else if(c.bm.p0==null)L.push(`<span class="op-err">Nu am preț pentru ${c.bm.k} barmani.</span>`);
     else L.push(`<b>Barmani + consumație:</b> ${c.bm.k} ${c.bm.k===1?"barman":"barmani"} · ${c.bm.p!==c.bm.p0?`<s>${nr0(c.bm.p0)} €</s> `:""}${nr0(c.bm.p)} € + băutura cât se consumă`)}
   return `<div class="op-rez">${L.map(x=>`<p>${x}</p>`).join("")}</div>`}
-function form(){const c=calc(D),rec=barmaniPt(c.n||0),row=(k,l,ph,t)=>`<label>${l}<input data-op="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"${t?` type="${t}"`:""}${k==="inv"?' inputmode="numeric"':""}></label>`;
+function form(){const rowR=(k,l,eur)=>`<label>${l}<span class="op-red"><input data-op="${k}" value="${esc(D[k])}" placeholder="ex. 10" inputmode="decimal"><select data-op="${k}u"><option value="pct"${D[k+"u"]!=="eur"?" selected":""}>%</option><option value="eur"${D[k+"u"]==="eur"?" selected":""}>${eur}</option></select></span></label>`;
+  const c=calc(D),rec=barmaniPt(c.n||0),row=(k,l,ph,t)=>`<label>${l}<input data-op="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"${t?` type="${t}"`:""}${k==="inv"?' inputmode="numeric"':""}></label>`;
   return `<div class="op-box" role="dialog" aria-label="Ofertă personalizată"><div class="st-top"><div><p class="ev-sub">Ofertă personalizată</p><p class="ev-file">Completezi, apeși „Trimite clientului” și pleacă un PDF făcut pentru el: prima pagină cu numele lui și prețurile lui, apoi detaliile și meniul.</p></div><div class="st-acts"><button class="btn" data-opx="1">Închide</button></div></div>
   <div class="st-meta">${row("nume","Numele clientului *","ex. Ana & Mihai / Firma X")}${row("data","Data evenimentului","","date")}${row("loc","Locația","ex. Symphony by the Lake")}${row("inv","Câți invitați (adulți, estimat) *","ex. 120")}</div>
   <p class="ev-sub" style="margin:12px 0 6px">Ce îi trimiți</p>
   <div class="op-ce">${[["ambele","Ambele variante"],["ai","Doar All you can drink"],["bm","Doar barmani + consumație"]].map(([v,t])=>`<label class="ct-opt"><input type="radio" name="opCe" value="${v}"${D.ce===v?" checked":""}><span>${t}</span></label>`).join("")}</div>
-  <div class="st-meta">${D.ce!=="bm"?row("redAI","Reducere All you can drink (opțional)","€ pe invitat (ex. 1) sau % (ex. 10%)"):""}
-    ${D.ce!=="ai"?`<label>Câți barmani<select data-op="nb">${[1,2,3,4].map(k=>`<option value="${k}"${(+D.nb||rec)===k?" selected":""}>${k} ${k===1?"barman":"barmani"}${k===rec?" (recomandat)":""}</option>`).join("")}</select></label>${row("redBM","Reducere barmani (opțional)","€ (ex. 50) sau % (ex. 10%)")}`:""}
+  <div class="st-meta">${D.ce!=="bm"?rowR("redAI","Reducere All you can drink (opțional)","€ / invitat"):""}
+    ${D.ce!=="ai"?`<label>Câți barmani<select data-op="nb">${[1,2,3,4].map(k=>`<option value="${k}"${(+D.nb||rec)===k?" selected":""}>${k} ${k===1?"barman":"barmani"}${k===rec?" (recomandat)":""}</option>`).join("")}</select></label>${rowR("redBM","Reducere barmani (opțional)","€")}`:""}
     <label>Notă pentru client (opțional)<textarea data-op="nota" rows="2" maxlength="300" placeholder="ex. Includem și un cocktail cu numele vostru.">${esc(D.nota)}</textarea></label></div>
   <div id="opRez">${rezumat()}</div>
   <div class="st-save"><button class="btn" data-opv="1"${busy?" disabled":""}>Vezi PDF-ul</button> <button class="btn primary" data-ops="1"${busy?" disabled":""}>${busy?"Se pregătește…":"Trimite clientului"}</button></div></div>`}
@@ -56,6 +61,7 @@ function open(){if(!F.isAdmin)return;close();O=document.createElement("div");O.c
   O.addEventListener("input",e=>{const k=e.target.dataset.op;if(!k)return;D[k]=e.target.value;if(k==="inv"&&!D.nbSet){D.nb=""}if(k==="nb")D.nbSet=true;
     const r=O.querySelector("#opRez");if(r)r.innerHTML=rezumat();if(k==="inv"&&D.ce!=="ai"){const s=O.querySelector('[data-op="nb"]');if(s&&!D.nbSet){const rec=barmaniPt(parseInt(D.inv,10)||0);s.innerHTML=[1,2,3,4].map(q=>`<option value="${q}"${q===rec?" selected":""}>${q} ${q===1?"barman":"barmani"}${q===rec?" (recomandat)":""}</option>`).join("")}}});
   O.addEventListener("change",e=>{if(e.target.name==="opCe"){D.ce=e.target.value;try{localStorage.setItem("cp-oferta-pers",JSON.stringify({ce:D.ce}))}catch(x){}paint()}
+    else if(/u$/.test(e.target.dataset.op||"")){D[e.target.dataset.op]=e.target.value;const r=O.querySelector("#opRez");if(r)r.innerHTML=rezumat()}
     else if(e.target.dataset.op==="nb"){D.nb=e.target.value;D.nbSet=true;const r=O.querySelector("#opRez");if(r)r.innerHTML=rezumat()}});
   O.addEventListener("click",async e=>{const t=e.target;
     if(t===O||t.closest("[data-opx]")){close();return}
@@ -68,7 +74,7 @@ function open(){if(!F.isAdmin)return;close();O=document.createElement("div");O.c
     catch(x){console.warn(x);toast("Nu am putut face PDF-ul. Verifică internetul și încearcă din nou.")}
     finally{busy=false;paint()}})}
 function verif(){if(!String(D.nume).trim())return "Scrie numele clientului.";const c=calc(D);if(!c.n)return "Scrie câți invitați sunt.";
-  if(c.ai&&c.ai.r&&c.ai.r.err)return "Reducerea la All you can drink nu e scrisă bine (ex. 1 sau 10%).";if(c.bm&&c.bm.r&&c.bm.r.err)return "Reducerea la barmani nu e scrisă bine (ex. 50 sau 10%).";
+  if(c.ai&&c.ai.r&&c.ai.r.err)return `Reducerea la All you can drink ${c.ai.r.err}.`;if(c.bm&&c.bm.r&&c.bm.r.err)return `Reducerea la barmani ${c.bm.r.err}.`;
   if(c.bm&&c.bm.p0==null)return "Nu am preț pentru atâția barmani.";return ""}
 const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w]+/g," ").trim();
 const numeFisier=d=>`Oferta Cocktail Philosophy - ${fold(d.nume)||"client"}.pdf`;
