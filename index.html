@@ -5136,7 +5136,11 @@ const SITE="https://cocktailphilosophy.ro";
 /* regula meniului (dec. 2026): cu alcool clientul alege oricâte, cel mult 10; cele fără alcool sunt incluse mereu */
 const ALEGE="Din cele 14 cocktailuri cu alcool alegeți oricâte vreți, cel mult 10. Cele 4 Zero-proof signature sunt incluse mereu.";
 const MENIU_PDF="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/meniu-cocktail-philosophy-2026.pdf?v=20261214";
+/* mesajul care pleacă pe WhatsApp odată cu PDF-ul „ambele variante” (21 dec. 2026); se copiază și în clipboard, pentru telefoanele unde WhatsApp îl pierde */
+const MSG_AMBELE="Bună ziua! Vă mulțumim pentru interes 🍸\nVă trimit oferta Cocktail Philosophy, cu cele două variante de colaborare și meniul. Voi știți cel mai bine specificul evenimentului, așa că alegeți varianta care vi se potrivește; dacă aveți dubii, vă recomandăm noi cu drag.\nNe scrieți data și locația și vă confirmăm disponibilitatea.\nO zi frumoasă,\nPaul · Cocktail Philosophy";
 const DEF=[
+  {id:"ambele",titlu:"Ambele variante + meniu (completă)",desc:"Un singur PDF pentru client: cele două feluri de colaborare (All you can drink și barmani + consumație), meniul și testimonialele. Pleacă cu mesajul standard.",fisier:"oferte/cp-ambele-variante-complet.pdf",cover:"oferte/cp-ambele-variante-complet.jpg",toti:true,nume:"Oferta Cocktail Philosophy.pdf",msg:MSG_AMBELE},
+  {id:"ambele-scurt",titlu:"Ambele variante + meniu (scurtă, 4 pagini)",desc:"Același lucru, pe scurt: comparația celor două variante, prețurile și meniul. Pleacă cu mesajul standard.",fisier:"oferte/cp-ambele-variante-scurt.pdf",cover:"oferte/cp-ambele-variante-scurt.jpg",toti:true,nume:"Oferta Cocktail Philosophy (pe scurt).pdf",msg:MSG_AMBELE},
   {id:"meniu-pdf",titlu:"Meniu pliant 2026 (PDF)",desc:"Meniul de print, de trimis clientului. "+ALEGE,fisier:MENIU_PDF,cover:"meniu-2026.jpg",toti:true},
   {id:"calc",titlu:"Calculator preț pe invitat",desc:"Clientul alege câți invitați are și vede prețul pe invitat și totalul (all you can drink)",fisier:SITE+"/oferte/#invitati-150",cover:"calculator-pret.jpg",toti:true,doarLink:true},
   /* dec. 2026: câte două PDF-uri pe ofertă: cea completă (designul clasic, cu poze și testimoniale) și cea scurtă (2 pagini, pentru „cât costă?” pe WhatsApp).
@@ -5205,12 +5209,14 @@ function viewEdit(){
 }
 function render(){V.innerHTML=editing?viewEdit():viewList()}
 async function share(d,btn){
-  const u=url(d.fisier),lbl=btn.textContent,txt=`${d.titlu} · Cocktail Philosophy${/^meniu/.test(d.id||"")?"\n"+ALEGE:""}`,wa=()=>window.open("https://wa.me/?text="+encodeURIComponent(d.doarLink?u:`${txt}\n${u}`),"_blank");
+  const n=DEF.find(x=>x.id===d.id)||{},msg=d.msg||n.msg,nume=d.nume||n.nume;
+  const u=url(d.fisier),lbl=btn.textContent,txt=msg||`${d.titlu} · Cocktail Philosophy${/^meniu/.test(d.id||"")?"\n"+ALEGE:""}`,wa=()=>window.open("https://wa.me/?text="+encodeURIComponent(d.doarLink?u:`${txt}\n${u}`),"_blank");
   btn.disabled=true;btn.textContent="Se pregătește…";
+  if(msg){try{await navigator.clipboard.writeText(msg)}catch(e){}}   // dacă WhatsApp pierde textul, îl lipești
   try{
     if(navigator.canShare&&/\.pdf(\?|$)/i.test(u)){   // PDF-ul se trimite ca fișier; o pagină de pe site, ca link
-      try{const r=await fetch(u);if(r.ok){const b=await r.blob(),file=new File([b],decodeURIComponent(u.split("/").pop().split("?")[0])||"oferta.pdf",{type:b.type||"application/pdf"});
-        if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:d.titlu,text:txt});return}}}catch(x){if(x&&x.name==="AbortError")return}
+      try{const r=await fetch(u);if(r.ok){const b=await r.blob(),file=new File([b],nume||decodeURIComponent(u.split("/").pop().split("?")[0])||"oferta.pdf",{type:b.type||"application/pdf"});
+        if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:d.titlu,text:txt});if(msg)toast("Mesajul e și copiat: dacă nu apare în WhatsApp, lipește-l.");return}}}catch(x){if(x&&x.name==="AbortError")return}
     }
     if(navigator.share){await navigator.share(d.doarLink?{url:u}:{title:d.titlu,text:txt,url:u});return}
     wa();

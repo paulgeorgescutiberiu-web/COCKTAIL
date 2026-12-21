@@ -61,3 +61,26 @@ test("ce schimbă Paul după aceea în listă nu se mai suprascrie", async () =>
   const S = seed(); S.docs[`${S.B}/config/oferte`] = { v: 3, removed: ["calc"], docs: [{ ...VECHE[2], titlu: "Titlul meu", toti: false }] };
   const { p, ctx } = await open(S), L = await carduri(p); assert.ok(L.some(c => c.t === "Titlul meu")); await ctx.close();
 });
+
+test("„Ambele variante + meniu”: primele în listă, pleacă un singur PDF cu nume frumos și mesajul standard (copiat și în clipboard)", async () => {
+  for (const lista of [null, { v: 3, removed: [], docs: VECHE }]) {
+    const S = seed(); if (lista) S.docs[`${S.B}/config/oferte`] = lista;
+    const { p, ctx, errors } = await open(S);
+    await p.evaluate(() => {
+      window.__SHARED = []; window.__CLIP = null;
+      navigator.canShare = () => true;
+      navigator.share = async o => { window.__SHARED.push({ n: o.files && o.files[0] && o.files[0].name, t: o.text }); };
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__CLIP = t; } }, configurable: true });
+    });
+    const L = await carduri(p);
+    assert.match(L[0].t, /^Ambele variante \+ meniu \(completă\)/); assert.match(L[0].u, /oferte\/cp-ambele-variante-complet\.pdf$/);
+    assert.match(L[1].t, /^Ambele variante \+ meniu \(scurtă/);
+    await p.click("#v-oferte [data-share='0']");
+    await p.waitForFunction(() => window.__SHARED.length === 1);
+    const s = await p.evaluate(() => ({ sh: window.__SHARED[0], clip: window.__CLIP }));
+    assert.equal(s.sh.n, "Oferta Cocktail Philosophy.pdf");
+    assert.match(s.sh.t, /^Bună ziua! Vă mulțumim pentru interes/); assert.match(s.sh.t, /cele două variante de colaborare și meniul/);
+    assert.equal(s.clip, s.sh.t);
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
