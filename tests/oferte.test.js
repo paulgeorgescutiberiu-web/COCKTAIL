@@ -164,7 +164,7 @@ test("Ofertă personalizată: deocamdată o singură grafică, cea de bază, la 
   assert.equal(await p.$$eval('[name="opTip"]', L => L.length), 0);
   await p.fill('[data-op="nume"]', "Gabriel"); await p.fill('[data-op="inv"]', "210"); await p.click("[data-ops]");
   await p.waitForFunction(() => window.__SHARED.length === 1, null, { timeout: 20000 });
-  assert.deepEqual(cerute.sort(), ["cp-ambele-variante-scurt.pdf", "sablon-pers.pdf"]);
+  assert.deepEqual([...new Set(cerute)], ["pers-inchis.pdf"]);
   assert.match((await p.evaluate(() => window.__SHARED[0].t)), /pentru evenimentul vostru/);
   assert.deepEqual(errors, []); await ctx.close();
 });

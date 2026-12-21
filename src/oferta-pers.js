@@ -18,11 +18,16 @@ const TIP={
   petrecere:{t:"Petrecere privată",ev:"evenimentul vostru"}};
 const CUL={lum:{INK:"#1A1A18",GOLD:"#A8772F",GREEN:"#76592B",MUT:"#5d5648",SAND:"#F6EEDC",LINE:"#e9dfc8",NUME:"#1A1A18",DET:"#4a443a",KICK:"#8A6528"},
   dvs:{INK:"#1A1A18",GOLD:"#B27A26",GREEN:"#1F2023",MUT:"#5a5a58",SAND:"#ECEBE6",LINE:"#dddcd6",NUME:"#FFFEF1",DET:"#e9e7df",KICK:"#E3B25C"},
+  inchis:{INK:"#F1EEE2",GOLD:"#C9923A",GREEN:"#E3B25C",MUT:"#A8AE9F",SAND:"#222C26",LINE:"#34403A",CARD:"#1D2620",NUME:"#FFFEF1",DET:"#f3efdc",KICK:"#E3B25C"},
   baza:{INK:"#1A1A18",GOLD:"#C2862D",GREEN:"#2F5242",MUT:"#5d5d55",SAND:"#EFE7CF",LINE:"#e3dcc4",NUME:"#FFFEF1",DET:"#f3efdc"}};
-/* 21 dec. 2026: Paul vrea deocamdată o singură grafică la toate ofertele (cea de bază, verde + crem). Celelalte sunt păstrate pentru mai târziu:
+/* 21 dec. 2026: Paul vrea deocamdată o singură grafică la toate ofertele (cea de bază). Celelalte sunt păstrate pentru mai târziu:
    STILURI=true readuce alegerea în formular */
 const STILURI=false;
-const tip=d=>STILURI&&TIP[d.tip]||TIP.petrecere,cul=d=>{const t=tip(d);return t.lum?CUL.lum:t.dvs?CUL.dvs:CUL.baza};
+/* grafica de bază, pe fundal închis: aceleași poze, culori inversate (Paul, 21 dec. 2026). Și cp-scurt-*, cp-ambele-variante-scurt sunt pe închis;
+   pentru varianta crem: INCHIS=false + PDF-urile cp-* scurte din istoricul git, de dinainte de 21 dec. 2026 */
+const INCHIS=true;
+if(INCHIS)Object.assign(TIP.petrecere,{pdf:"oferte/pers-inchis.pdf",kicker:"OFERTĂ PERSONALIZATĂ PENTRU",inchis:true});
+const tip=d=>STILURI&&TIP[d.tip]||TIP.petrecere,cul=d=>{const t=tip(d);return t.inchis?CUL.inchis:t.lum?CUL.lum:t.dvs?CUL.dvs:CUL.baza};
 
 /* ---- prețurile ---- */
 const PTS=AI.map(t=>[t[1]===null?375:(t[0]+t[1])/2,t[2]]);
@@ -145,7 +150,7 @@ function pagina1(pg,d,f,rgb){
   const boxes=[];if(C.ai)boxes.push("ai");if(C.bm)boxes.push("bm");
   const gap=16,bw=(W-2*M-gap*(boxes.length-1))/boxes.length,bh=172;
   boxes.forEach((k,i)=>{const x=M+i*(bw+gap),yt=y,pad=16,iw=bw-2*pad;
-    pg.drawRectangle({x,y:H-yt-bh,width:bw,height:bh,color:WHITE,borderColor:LINE,borderWidth:0.8});
+    pg.drawRectangle({x,y:H-yt-bh,width:bw,height:bh,color:c(Q.CARD||"#ffffff"),borderColor:LINE,borderWidth:0.8});
     T(boxes.length>1?`VARIANTA ${i+1}`:(dvs?"OFERTA DUMNEAVOASTRĂ":"OFERTA VOASTRĂ"),x+pad,yt+pad,f.C6,9,GOLD,{});
     T(k==="ai"?"ALL YOU CAN DRINK":"BARMANI + CONSUMAȚIE",x+pad,yt+pad+14,f.A,18,GREEN);
     {const o=C[k];if(o.p!==o.p0){const s=redTxt(k,o.r),bw2=f.C7.widthOfTextAtSize(s,10)+14;pg.drawRectangle({x:x+bw-pad-bw2,y:H-yt-pad-15,width:bw2,height:17,color:GOLD});T(s,x+bw-pad-bw2+7,yt+pad+3.5,f.C7,10,WHITE)}}
