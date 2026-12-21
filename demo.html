@@ -5304,11 +5304,11 @@ const CPP=window.CP_PRETURI||{},nr=v=>String(v).replace(".",","),AI=CPP.allInclu
 const AI_TXT=AI.length?`de la ${nr(AI[AI.length-1][2])} la ${nr(AI[0][2])} € / invitat`:"preț fix pe invitat";
 const BM_TXT=Object.entries(BM).map(([n,v])=>`${n} ${n==="1"?"barman":"barmani"} ${v} €`).join(", ");
 const SITE="https://cocktailphilosophy.ro";
-/* regula meniului (dec. 2026): cu alcool clientul alege oricâte, cel mult 10; cele fără alcool sunt incluse mereu */
-const ALEGE="Din cele 14 cocktailuri cu alcool alegeți oricâte vreți, cel mult 10. Cele 4 Zero-proof signature sunt incluse mereu.";
+/* regula meniului (21 dec. 2026): cu alcool clientul alege 10 (portalul îl lasă și mai puține); cele fără alcool sunt incluse mereu */
+const ALEGE="Din cele 14 cocktailuri cu alcool alegeți 10. Cele 4 Zero-proof signature sunt incluse mereu.";
 const MENIU_PDF="./site-nou/meniu-cocktail-philosophy-2026.pdf?v=20261214";
 /* mesajul care pleacă pe WhatsApp odată cu PDF-ul „ambele variante” (21 dec. 2026); se copiază și în clipboard, pentru telefoanele unde WhatsApp îl pierde */
-const MSG_AMBELE="Bună ziua! Vă mulțumim pentru interes 🍸\nVă trimit oferta Cocktail Philosophy, cu cele două variante de colaborare și meniul. Voi știți cel mai bine specificul evenimentului, așa că alegeți varianta care vi se potrivește; dacă aveți dubii, vă recomandăm noi cu drag.\nNe scrieți data și locația și vă confirmăm disponibilitatea.\nO zi frumoasă,\nPaul · Cocktail Philosophy";
+const MSG_AMBELE="Bună ziua! Vă mulțumim pentru interes 🍸\nVă trimit oferta Cocktail Philosophy, cu cele două variante de colaborare și meniul. Voi știți cel mai bine specificul evenimentului, așa că alegeți varianta care vi se potrivește; dacă aveți dubii, vă recomandăm noi cu drag.\nNe scrieți data și locația și vă confirmăm disponibilitatea.\nToate detaliile și calculatorul de preț sunt și pe site: https://cocktailphilosophy.ro/oferte/\nO zi frumoasă,\nPaul · Cocktail Philosophy";
 const DEF=[
   {id:"ambele",titlu:"Ambele variante + meniu (completă)",desc:"Un singur PDF pentru client: cele două feluri de colaborare (All you can drink și barmani + consumație), meniul și testimonialele. Pleacă cu mesajul standard.",fisier:"oferte/cp-ambele-variante-complet.pdf",cover:"oferte/cp-ambele-variante-complet.jpg",toti:true,nume:"Oferta Cocktail Philosophy.pdf",msg:MSG_AMBELE},
   {id:"ambele-scurt",titlu:"Ambele variante + meniu (scurtă, 4 pagini)",desc:"Același lucru, pe scurt: comparația celor două variante, prețurile și meniul. Pleacă cu mesajul standard.",fisier:"oferte/cp-ambele-variante-scurt.pdf",cover:"oferte/cp-ambele-variante-scurt.jpg",toti:true,nume:"Oferta Cocktail Philosophy (pe scurt).pdf",msg:MSG_AMBELE},

@@ -80,7 +80,7 @@ test("„Ambele variante + meniu”: primele în listă, pleacă un singur PDF c
     const s = await p.evaluate(() => ({ sh: window.__SHARED[0], clip: window.__CLIP }));
     assert.equal(s.sh.n, "Oferta Cocktail Philosophy.pdf");
     assert.match(s.sh.t, /^Bună ziua! Vă mulțumim pentru interes/); assert.match(s.sh.t, /cele două variante de colaborare și meniul/);
-    assert.equal(s.clip, s.sh.t);
+    assert.equal(s.clip, s.sh.t); assert.match(s.sh.t, /cocktailphilosophy\.ro\/oferte\//);
     assert.deepEqual(errors, []); await ctx.close();
   }
 });
