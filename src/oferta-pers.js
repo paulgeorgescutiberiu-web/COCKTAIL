@@ -19,7 +19,10 @@ const TIP={
 const CUL={lum:{INK:"#1A1A18",GOLD:"#A8772F",GREEN:"#76592B",MUT:"#5d5648",SAND:"#F6EEDC",LINE:"#e9dfc8",NUME:"#1A1A18",DET:"#4a443a",KICK:"#8A6528"},
   dvs:{INK:"#1A1A18",GOLD:"#B27A26",GREEN:"#1F2023",MUT:"#5a5a58",SAND:"#ECEBE6",LINE:"#dddcd6",NUME:"#FFFEF1",DET:"#e9e7df",KICK:"#E3B25C"},
   baza:{INK:"#1A1A18",GOLD:"#C2862D",GREEN:"#2F5242",MUT:"#5d5d55",SAND:"#EFE7CF",LINE:"#e3dcc4",NUME:"#FFFEF1",DET:"#f3efdc"}};
-const tip=d=>TIP[d.tip]||TIP.petrecere,cul=d=>{const t=tip(d);return t.lum?CUL.lum:t.dvs?CUL.dvs:CUL.baza};
+/* 21 dec. 2026: Paul vrea deocamdată o singură grafică la toate ofertele (cea de bază, verde + crem). Celelalte sunt păstrate pentru mai târziu:
+   STILURI=true readuce alegerea în formular */
+const STILURI=false;
+const tip=d=>STILURI&&TIP[d.tip]||TIP.petrecere,cul=d=>{const t=tip(d);return t.lum?CUL.lum:t.dvs?CUL.dvs:CUL.baza};
 
 /* ---- prețurile ---- */
 const PTS=AI.map(t=>[t[1]===null?375:(t[0]+t[1])/2,t[2]]);
@@ -59,8 +62,8 @@ function rezumat(){const c=calc(D),L=[];
 function form(){const rowR=(k,l,eur)=>`<label>${l}<span class="op-red"><input data-op="${k}" value="${esc(D[k])}" placeholder="ex. 10" inputmode="decimal"><select data-op="${k}u"><option value="pct"${D[k+"u"]!=="eur"?" selected":""}>%</option><option value="eur"${D[k+"u"]==="eur"?" selected":""}>${eur}</option></select></span></label>`;
   const c=calc(D),rec=barmaniPt(c.n||0),row=(k,l,ph,t)=>`<label>${l}<input data-op="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"${t?` type="${t}"`:""}${k==="inv"?' inputmode="numeric"':""}></label>`;
   return `<div class="op-box" role="dialog" aria-label="Ofertă personalizată"><div class="st-top"><div><p class="ev-sub">Ofertă personalizată</p><p class="ev-file">Completezi, apeși „Trimite clientului” și pleacă un PDF făcut pentru el: prima pagină cu numele lui și prețurile lui, apoi detaliile și meniul.</p></div><div class="st-acts"><button class="btn" data-opx="1">Închide</button></div></div>
-  <p class="ev-sub" style="margin:12px 0 6px">Ce fel de eveniment e (alege grafica și tonul)</p>
-  <div class="op-ce">${Object.entries(TIP).map(([v,x])=>`<label class="ct-opt"><input type="radio" name="opTip" value="${v}"${D.tip===v?" checked":""}><span>${x.t}</span></label>`).join("")}</div>
+  ${STILURI?`<p class="ev-sub" style="margin:12px 0 6px">Ce fel de eveniment e (alege grafica și tonul)</p>
+  <div class="op-ce">${Object.entries(TIP).map(([v,x])=>`<label class="ct-opt"><input type="radio" name="opTip" value="${v}"${D.tip===v?" checked":""}><span>${x.t}</span></label>`).join("")}</div>`:""}
   <div class="st-meta">${row("nume","Numele clientului *","ex. Ana & Mihai / Firma X")}${row("data","Data evenimentului","","date")}${row("loc","Locația","ex. Symphony by the Lake")}${row("inv","Câți invitați (adulți, estimat) *","ex. 120")}</div>
   <p class="ev-sub" style="margin:12px 0 6px">Ce îi trimiți</p>
   <div class="op-ce">${[["ambele","Ambele variante"],["ai","Doar All you can drink"],["bm","Doar barmani + consumație"]].map(([v,t])=>`<label class="ct-opt"><input type="radio" name="opCe" value="${v}"${D.ce===v?" checked":""}><span>${t}</span></label>`).join("")}</div>

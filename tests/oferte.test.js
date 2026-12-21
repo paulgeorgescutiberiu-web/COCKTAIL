@@ -156,7 +156,19 @@ test("Ofertă personalizată: o reducere prea mare (15 € la 9,7 €) oprește 
   assert.equal(await p.evaluate(() => window.__SHARED.length), 0); assert.match(await p.textContent("#toast"), /prea mare/); await ctx.close();
 });
 
-test("Ofertă personalizată: tipul evenimentului schimbă grafica, tonul și mesajul", async () => {
+const STILURI = /const STILURI=true/.test(fs.readFileSync(path.join(ROOT, "src/oferta-pers.js"), "utf8"));
+test("Ofertă personalizată: deocamdată o singură grafică, cea de bază, la toate ofertele", { skip: STILURI }, async () => {
+  const S = seed(), { p, ctx, errors } = await pers(S), cerute = [];
+  p.on("request", r => { if (/oferte\/.*\.pdf/.test(r.url())) cerute.push(r.url().split("/").pop()); });
+  await p.click("#v-oferte [data-opers]"); await p.waitForSelector("#opOv .op-box");
+  assert.equal(await p.$$eval('[name="opTip"]', L => L.length), 0);
+  await p.fill('[data-op="nume"]', "Gabriel"); await p.fill('[data-op="inv"]', "210"); await p.click("[data-ops]");
+  await p.waitForFunction(() => window.__SHARED.length === 1, null, { timeout: 20000 });
+  assert.deepEqual(cerute.sort(), ["cp-ambele-variante-scurt.pdf", "sablon-pers.pdf"]);
+  assert.match((await p.evaluate(() => window.__SHARED[0].t)), /pentru evenimentul vostru/);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+test("Ofertă personalizată: tipul evenimentului schimbă grafica, tonul și mesajul", { skip: !STILURI }, async () => {
   const { PDFDocument } = require("pdf-lib"), S = seed(), { p, ctx, errors } = await pers(S);
   await p.click("#v-oferte [data-opers]");
   assert.deepEqual(await p.$$eval('[name="opTip"]', L => L.map(x => x.value)), ["nunta", "botez", "corporate", "petrecere"]);
