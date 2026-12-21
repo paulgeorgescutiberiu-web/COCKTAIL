@@ -155,3 +155,23 @@ test("Ofertă personalizată: o reducere prea mare (15 € la 9,7 €) oprește 
   await p.click("[data-ops]"); await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => window.__SHARED.length), 0); assert.match(await p.textContent("#toast"), /prea mare/); await ctx.close();
 });
+
+test("Ofertă personalizată: tipul evenimentului schimbă grafica, tonul și mesajul", async () => {
+  const { PDFDocument } = require("pdf-lib"), S = seed(), { p, ctx, errors } = await pers(S);
+  await p.click("#v-oferte [data-opers]");
+  assert.deepEqual(await p.$$eval('[name="opTip"]', L => L.map(x => x.value)), ["nunta", "botez", "corporate", "petrecere"]);
+  await p.fill('[data-op="data"]', "2027-06-12"); await p.fill('[data-op="loc"]', "Symphony by the Lake"); await p.fill('[data-op="inv"]', "120"); await p.fill('[data-op="redAI"]', "10");
+  let k = 0;
+  for (const [tip, nume, ce, pag, re] of [["nunta", "Ana & Mihai Ionescu", "ambele", 4, /pentru nunta voastră din/], ["botez", "Familia Pop", "ai", 3, /pentru botezul vostru din/],
+    ["corporate", "Firma Exemplu SRL", "ambele", 4, /^Bună ziua! [^]*pentru Firma Exemplu SRL, pentru evenimentul din [^]*Dumneavoastră știți/], ["corporate", "Firma Exemplu SRL", "bm", 3, /împreună cu meniul/], ["petrecere", "Andrei", "ambele", 4, /pentru evenimentul vostru din/]]) {
+    await p.check(`input[name="opTip"][value="${tip}"]`); await p.check(`input[name="opCe"][value="${ce}"]`); await p.fill('[data-op="nume"]', nume);
+    await p.click("[data-ops]"); k++;
+    await p.waitForFunction(k => window.__SHARED.length === k, k, { timeout: 20000 });
+    const s = await p.evaluate(() => window.__SHARED[window.__SHARED.length - 1]);
+    assert.match(s.t, re); if (tip === "corporate") assert.doesNotMatch(s.t, /voastră din|vostru|Voi |🍸/);
+    const buf = Buffer.from(s.b, "base64"); assert.equal((await PDFDocument.load(buf)).getPageCount(), pag);
+    fs.writeFileSync(path.join(require("os").tmpdir(), `pers-${tip}-${ce}.pdf`), buf);
+    await p.waitForSelector("[data-ops]:not([disabled])");
+  }
+  assert.deepEqual(errors, []); await ctx.close();
+});
