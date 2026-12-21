@@ -64,7 +64,7 @@ function viewList(){
   if(!docs)return `<p class="ev-file">Se încarcă…</p>`;
   const L=docs.map((d,i)=>[d,i]).filter(([d])=>adm()||d.toti);
   let h=`<div class="st-top"><div><p class="ev-sub">Oferte și meniu</p><p class="ev-file">Deschide sau trimite clientului ultima variantă, direct de aici.</p></div>
-    ${adm()?`<div class="st-acts"><button class="btn" data-oadd="1">Adaugă document</button></div>`:""}</div>`;
+    ${adm()?`<div class="st-acts"><button class="btn primary" data-opers="1">Ofertă personalizată</button><button class="btn" data-oadd="1">Adaugă document</button></div>`:""}</div>`;
   if(!L.length)return h+`<div class="ev-ok">Nu e niciun document încă.</div>`;
   h+=`<div class="of-grid">${L.map(([d,i])=>card(d,i)).join("")}</div>`;
   if(adm())h+=`<p class="ev-help">Ca să actualizezi o ofertă: în WordPress, la Media, deschide fișierul și folosește „Înlocuiește media”, cu opțiunea de a înlocui doar fișierul. Adresa rămâne aceeași, deci site-ul și aplicația arată imediat noua variantă. Pentru un document nou, apasă „Adaugă document” și alege PDF-ul; îl pun eu în Google Drive. Atenție: oricine are linkul unui PDF îl poate deschide, așa că pune acolo doar ce poți trimite clienților.</p>`;

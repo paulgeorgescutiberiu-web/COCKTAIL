@@ -926,7 +926,7 @@ window.__cp={norm,KNOWN,CATS,QTY_CATS,parseAOA,evd:()=>EVD};
 loadData();render();
 })();
 
-/*@include stoc.js*//*@include contracte.js*//*@include oferte.js*/
+/*@include stoc.js*//*@include contracte.js*//*@include oferte.js*//*@include oferta-pers.js*/
 /*@include qr.js*/
 /*@include raport.js*/
 /*@include disp.js*/

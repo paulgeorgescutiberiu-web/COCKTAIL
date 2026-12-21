@@ -33,6 +33,7 @@ I-am aplicat o singură dată, definitiv; aplicația rezultată a ieșit identic
 | `evnou.js` | „Eveniment nou”, editarea fișei (inclusiv ora la depozit, rândul `PREZENTARE DEPOZIT`; gol = nu ne vedem la depozit), săptămâni anterioare |
 | `contracte.js` | Contracte, portalul clientului, plăți, rentabilitate, notițe, postare Instagram + Facebook (acum sau programată, cu idei de postări; vezi `social/README.md`) |
 | `oferte.js` | Ofertele și meniul pliant (PDF). Lista salvată are versiune (`v`): schimbările de listă se aplică o singură dată |
+| `oferta-pers.js` | „Ofertă personalizată” (doar Paul): formular cu client, dată, locație, invitați, variante și reduceri → PDF făcut în telefon (pdf-lib) peste `oferte/sablon-pers.pdf` + paginile scurte. Nu scrie în baza de date |
 | `raport.js` | Raportul lunar și plata barmanilor |
 | `disp.js` | Echipa: disponibilitatea barmanilor și confirmarea evenimentelor |
 | `acces.js` | Accesul barmanilor: codul săptămânii (unul pentru toți, până luni seara); fără cod văd doar Disponibilitatea. Paul îl face/schimbă/oprește în Restul → Echipa; îl face și copiază mesajul și din dosarul evenimentului, la Pregătire |

@@ -84,3 +84,61 @@ test("„Ambele variante + meniu”: primele în listă, pleacă un singur PDF c
     assert.deepEqual(errors, []); await ctx.close();
   }
 });
+
+/* Ofertă personalizată: formularul face PDF-ul în telefon (pdf-lib), nu scrie nimic în baza de date */
+const LIBS = { "pdf-lib.min.js": "node_modules/pdf-lib/dist/pdf-lib.min.js", "fontkit.umd.min.js": "node_modules/@pdf-lib/fontkit/dist/fontkit.umd.min.js" };
+async function pers(S) {
+  const o = await open(S);
+  await o.ctx.route(/cdn\.jsdelivr\.net/, r => { const k = Object.keys(LIBS).find(k => r.request().url().endsWith(k));
+    return k ? r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(path.join(ROOT, LIBS[k])) }) : r.abort(); });
+  await o.p.evaluate(() => {
+    window.__SHARED = []; window.__CLIP = null; navigator.canShare = () => true;
+    navigator.share = async x => { const f = x.files[0], b = new Uint8Array(await f.arrayBuffer()); let s = ""; b.forEach(c => s += String.fromCharCode(c)); window.__SHARED.push({ n: f.name, t: x.text, b: btoa(s) }); };
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__CLIP = t; } }, configurable: true });
+  });
+  await carduri(o.p);
+  return o;
+}
+test("Ofertă personalizată: doar Paul o vede; prețurile urmează calculatorul de pe site", async () => {
+  const S = seed(); let o = await pers(S);
+  const c = await o.p.evaluate(() => { const P = window.__ofertaPers; return [P.pretAI(25), P.pretAI(120), P.pretAI(500), P.calc({ inv: "120", ce: "ambele", redAI: "10%", redBM: "50" })]; });
+  assert.equal(c[0], 18.4); assert.equal(c[2], 6.4); assert.ok(c[1] < 15.4 && c[1] > 12.4);
+  assert.equal(c[3].bm.k, 2); assert.equal(c[3].bm.p, 470); assert.equal(c[3].ai.p, Math.round(c[1] * 0.9 * 10) / 10);
+  assert.equal(await o.p.$$eval("#v-oferte [data-opers]", L => L.length), 1); await o.ctx.close();
+  const B = seed(); B.user = BARMAN; o = await open(B); await carduri(o.p);
+  assert.equal(await o.p.$$eval("#v-oferte [data-opers]", L => L.length), 0, "barmanii nu văd butonul"); await o.ctx.close();
+});
+test("Ofertă personalizată: completez, apăs „Trimite clientului” și pleacă PDF-ul clientului cu mesajul lui", async () => {
+  const { PDFDocument } = require("pdf-lib");
+  for (const [ce, pag] of [["ambele", 4], ["ai", 3], ["bm", 3]]) {
+    const S = seed(), { p, ctx, errors } = await pers(S);
+    const inainte = await p.evaluate(() => JSON.stringify([...window.__STORE.entries()]));
+    await p.click("#v-oferte [data-opers]"); await p.waitForSelector("#opOv .op-box");
+    await p.fill('[data-op="nume"]', "Ana & Mihai Ionescu"); await p.fill('[data-op="data"]', "2027-06-12");
+    await p.fill('[data-op="loc"]', "Symphony by the Lake"); await p.fill('[data-op="inv"]', "120");
+    await p.check(`input[name="opCe"][value="${ce}"]`);
+    if (ce !== "bm") await p.fill('[data-op="redAI"]', "1");
+    if (ce !== "ai") await p.fill('[data-op="redBM"]', "10%");
+    await p.fill('[data-op="nota"]', "Includem și un cocktail cu numele vostru.");
+    const rez = await p.textContent("#opRez");
+    if (ce !== "bm") assert.match(rez, /All you can drink/); else assert.doesNotMatch(rez, /All you can drink/);
+    if (ce !== "ai") assert.match(rez, /2 barmani · 520 € 468 €/);
+    await p.click("[data-ops]");
+    await p.waitForFunction(() => window.__SHARED.length === 1, null, { timeout: 20000 });
+    const s = await p.evaluate(() => ({ sh: window.__SHARED[0], clip: window.__CLIP }));
+    assert.equal(s.sh.n, "Oferta Cocktail Philosophy - Ana Mihai Ionescu.pdf");
+    assert.match(s.sh.t, /^Bună ziua, Ana & Mihai Ionescu!/); assert.match(s.sh.t, /12 iunie 2027/); assert.match(s.sh.t, /Symphony by the Lake/);
+    assert.match(s.sh.t, /cocktailphilosophy\.ro\/oferte\//); assert.equal(s.clip, s.sh.t);
+    const pdf = await PDFDocument.load(Buffer.from(s.sh.b, "base64"));
+    assert.equal(pdf.getPageCount(), pag); assert.equal(pdf.getTitle(), "Oferta Cocktail Philosophy - Ana & Mihai Ionescu");
+    if (ce === "ambele") fs.writeFileSync(path.join(require("os").tmpdir(), "oferta-pers-test.pdf"), Buffer.from(s.sh.b, "base64"));
+    assert.equal(await p.evaluate(() => JSON.stringify([...window.__STORE.entries()])), inainte, "nu se scrie nimic în baza de date");
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+test("Ofertă personalizată: fără nume sau invitați nu pleacă nimic", async () => {
+  const S = seed(), { p, ctx } = await pers(S);
+  await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="inv"]', "80"); await p.click("[data-ops]");
+  await p.waitForTimeout(300); assert.equal(await p.evaluate(() => window.__SHARED.length), 0);
+  assert.match(await p.textContent("#toast"), /numele clientului/); await ctx.close();
+});
