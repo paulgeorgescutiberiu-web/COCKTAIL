@@ -48,17 +48,17 @@
   function arata(){
     if(!box){
       var st=document.createElement('style');
-      st.textContent='.cp-ck{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:560px;margin:0 auto;background:var(--ink,#1A1A18);color:var(--cream,#FBF8E8);border:2px solid var(--gold,#B8893B);padding:18px 20px;display:flex;flex-direction:column;gap:12px;font-family:var(--cond,sans-serif);font-size:16px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.25)}'
-        +'.cp-ck p{margin:0}.cp-ck a{color:var(--gold-light,#D9B56A)}.cp-ck .b{display:flex;gap:10px;flex-wrap:wrap}'
-        +'.cp-ck button{font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:10px 18px;border:2px solid var(--gold,#B8893B);cursor:pointer}'
+      st.textContent='.cp-ck{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:760px;margin:0 auto;background:var(--ink,#1A1A18);color:var(--cream,#FBF8E8);border:2px solid var(--gold,#B8893B);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;font-family:var(--cond,sans-serif);font-size:15px;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.25)}'
+        +'.cp-ck p{margin:0}.cp-ck a{color:var(--gold-light,#D9B56A)}.cp-ck .b{display:flex;gap:8px;flex:none}'
+        +'.cp-ck button{font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:8px 14px;white-space:nowrap;border:2px solid var(--gold,#B8893B);cursor:pointer}'
         +'.cp-ck .da{background:var(--gold,#B8893B);color:var(--ink,#1A1A18)}.cp-ck .nu{background:transparent;color:var(--cream,#FBF8E8)}'
-        +'@media(max-width:767px){.cp-ck{bottom:84px}}'
+        +'@media(max-width:767px){.cp-ck{left:8px;right:8px;bottom:80px;padding:8px 10px;font-size:13px;gap:8px 10px}.cp-ck button{font-size:13px;padding:10px;letter-spacing:0;min-height:40px}}'
         +'.cp-ck[hidden]{display:none!important}'; /* fără asta, display:flex ținea bannerul pe ecran și după Accept */
       document.head.appendChild(st);
       box=document.createElement('div');box.className='cp-ck';box.setAttribute('role','dialog');box.setAttribute('aria-label','Cookies');
-      box.innerHTML='<p>Folosim cookies ca să vedem ce pagini vă ajută și să măsurăm reclamele. Le pornim doar dacă ești de acord. '
+      box.innerHTML='<p>Cookies pentru statistici și reclame, doar cu acordul tău. '
         +'<a href="https://cocktailphilosophy.ro/cookie-policy/">Detalii</a></p>'
-        +'<div class="b"><button type="button" class="da">Accept</button><button type="button" class="nu">Doar necesare</button></div>';
+        +'<div class="b"><button type="button" class="da">Accept</button><button type="button" class="nu">Refuz</button></div>';
       box.querySelector('.da').addEventListener('click',accepta);
       box.querySelector('.nu').addEventListener('click',refuza);
       document.body.appendChild(box);

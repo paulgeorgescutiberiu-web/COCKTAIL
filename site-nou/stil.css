@@ -659,3 +659,8 @@ p{margin:0}
 .hero-puncte button{width:34px;height:4px;padding:0;border:0;background:rgba(255,255,255,.35);cursor:pointer;transition:background-color .3s;position:relative}
 .hero-puncte button[aria-current="true"]{background:var(--gold-light)}
 .hero-puncte button::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+
+/* rândul mic face parte din titlul paginii (pentru căutări), dar arată ca înainte */
+h1 .kicker{display:block;line-height:1.5;margin-bottom:16px;max-width:none}
+.hero-plin h1 .kicker{white-space:normal}
+@media (max-width:700px){main .n-hero .wrap{padding-top:44px;padding-bottom:64px;gap:18px}main .n-hero .lead{font-size:19px}}
