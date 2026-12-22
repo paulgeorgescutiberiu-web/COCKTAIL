@@ -33,6 +33,7 @@ reg(r'discPct:\d+', 'discPct:5')
 # prețurile reale din lista furnizorului (cons.js) nu au ce căuta în demo
 reg(r'/\* Lista Pernod Ricard.*?\*/\nconst CX_PR27=\[.*?\];\n', 'const CX_PR27=[];\n')
 reg(r'    <p class="ev-file">Absolut, Havana, Jameson și Beefeater au prețurile din lista Pernod.*?</p>\n', '')
+reg(r'\n  /\* 22 dec\. 2026: lista de prețuri a furnizorului.*?\{id:"lista-preturi".*?\},', '')   # lista reală a furnizorului nu intră în demo
 reg(r'(?i)beta ?plus( srl)?', 'FURNIZOR DEMO')
 # migrările rețetarului (meniu.js) conțin rețete reale și aici nu au ce face
 m = citeste("../meniu.js"); unul(m, "")
