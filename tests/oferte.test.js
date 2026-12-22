@@ -36,7 +36,9 @@ async function carduri(p) {
 }
 function verifica(L) {
   assert.ok(!L.some(c => /cocktailphilosophy\.ro\/meniu/.test(c.u)), "meniul nu mai trimite la site");
-  assert.equal(L.filter(c => /Meniu/.test(c.t)).length, 1); assert.match(L.find(c => /Meniu/.test(c.t)).u, /\.pdf/);
+  /* 22 dec. 2026: meniul pliant în două variante, crem și pe negru, una lângă alta */
+  const m = L.map((c, i) => [c, i]).filter(([c]) => /Meniu pliant/.test(c.t)); assert.equal(m.length, 2); assert.equal(m[1][1], m[0][1] + 1);
+  assert.match(m[0][0].u, /meniu-cocktail-philosophy-2026\.pdf/); assert.match(m[1][0].u, /cp-meniu-pliant-negru\.pdf/);
   const b = L.filter(c => /barmani \+ consumație \(completă\)/.test(c.t)); assert.equal(b.length, 1); assert.match(b[0].d, /1 barman 350 €.*separat/);
 }
 const VECHE = [{ id: "meniu", titlu: "Meniu 2026", fisier: "https://cocktailphilosophy.ro/meniu/", toti: true }, { id: "allinc", titlu: "Ofertă All you can drink", fisier: "https://cocktailphilosophy.ro/oferte/#all-inclusive", toti: false },
