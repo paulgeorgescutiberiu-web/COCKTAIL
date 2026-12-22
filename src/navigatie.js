@@ -9,7 +9,7 @@ if(/[?&]sapt\b/.test(location.search))return;            // pașii deschiși sep
 const admin=!!F.isAdmin;
 const G=admin?[
   {k:"cal",t:"Calendar",v:[["cal","Calendar"]]},
-  {k:"cereri",t:"Cereri",v:[["contracte","Cereri și contracte"],["oferte","Oferte"]]},
+  {k:"cereri",t:"Cereri",v:[["contracte","Cereri și contracte"],["oferte","Oferte"],["recomandari","Recomandări"]]},
   {k:"marfa",t:"Marfă",v:[["marfa","Marfă"]]},
   {k:"bani",t:"Bani",v:[["bani","Încasări"],["raport","Raport și barmani"]]},
   {k:"rest",t:"Restul",v:[["echipa","Echipa"],["retete","Rețetar"],["postare","Postări"],["feedback","Feedback"],["date","Date și backup"]]},
@@ -26,7 +26,7 @@ const MARFA=[["total","Total"],["stoc","Stoc și comandă","comanda"],["sapt","M
 const tabs=document.querySelector("nav.tabs");if(!tabs)return;
 const btn=v=>tabs.querySelector(`button[data-view="${v}"]`);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const grpOf=l=>G.find(g=>g.v.some(x=>x[0]===l));
+const grpOf=l=>l==="sezon"?G[0]:G.find(g=>g.v.some(x=>x[0]===l));   // Sezonul se deschide din Calendar și ține de el
 const apasa=v=>{const o=btn(v);if(o)o.click()};
 const E=()=>window.__ev;
 /* unde suntem acum: [locul, partea din Marfă] */
@@ -62,7 +62,7 @@ ina.addEventListener("click",()=>{const x=INAP;window.__go(x&&loc()[0]==="contra
 window.__inapoi=(id,nume)=>{INAP={id,nume};paint()};
 /* în Calendar: restanțele deasupra listei; De făcut și chatul (le desenează sapt.js) sub evenimentele apropiate, înainte de Mai târziu */
 const VE=document.getElementById("v-evenimente"),calSus=document.createElement("div"),calJos=document.createElement("div");
-if(admin&&VE){calSus.innerHTML=`<details class="cal-l cal-rest" id="calRest"><summary></summary><div id="aziL"></div></details>`;
+if(admin&&VE){calSus.innerHTML=`<details class="cal-l cal-rest" id="calRest"><summary></summary><div id="aziL"></div></details><button type="button" class="cal-l sez-b" id="calSezon"></button>`;
   calJos.innerHTML=`<div id="aziSr" class="sp-host"></div><div id="aziChat" class="sp-host"></div>`;VE.prepend(calSus);document.getElementById("evTarziu").before(calJos);
   /* sus rămân cele două butoane folosite mereu; restul, pliate */
   const B=VE.querySelector(".ev-btns"),d=document.createElement("details");d.className="cal-alte";d.innerHTML=`<summary>Alte acțiuni</summary><div></div>`;
@@ -77,7 +77,7 @@ function paint(){
   const [l,p]=loc(),g=grpOf(l);nav.querySelectorAll("[data-g]").forEach(b=>b.setAttribute("aria-current",g&&b.dataset.g===g.k?"page":"false"));
   const cu=nav.querySelector('[aria-current="page"]');if(cu&&ultim!==l)nav.scrollLeft=cu.offsetLeft-nav.clientWidth/2+cu.clientWidth/2;
   if(admin){const on=inCal();calSus.hidden=calJos.hidden=!on;
-    const ev=l==="cal"&&p==="ev"&&!E().ciorna(),ct=l==="contracte"&&INAP;ina.hidden=!ev&&!ct;ina.textContent=ct?"‹ "+INAP.nume:"‹ Calendar";
+    const ev=l==="cal"&&p==="ev"&&!E().ciorna(),ct=l==="contracte"&&INAP;ina.hidden=!ev&&!ct&&l!=="sezon";ina.textContent=ct?"‹ "+INAP.nume:"‹ Calendar";
     paintMarfa(l==="marfa"?p:"");const w=(MARFA.find(x=>x[0]===p)||[])[2]||"";if(l==="marfa"&&ultW!==w&&window.__pasi){ultW=w;window.__pasi.marfa(w)}}
   ultim=l;
   if(!g||g.v.length<2){sub.hidden=true;sub.innerHTML="";return}

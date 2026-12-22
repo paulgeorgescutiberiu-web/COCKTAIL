@@ -58,10 +58,16 @@ window.__SEED=(function(){
    ["p4","ATELIER DEMO SRL","LANSARE ATELIER DEMO",2,4,80,"520",2600,0,2,150,130,true],["p5","CARLA MOSTRA","NUNTA CARLA SI DINU",4,5,120,"12,4",7440,2480,2,200,350,true],["p6","DORIN TEST","BOTEZUL SOFIEI",4,4,70,"15,4",5390,1750,1,150,220,true]]
    .forEach(([id,nume,loc,w,z,inv,pret,v,b,nb,tr,al,platit],i)=>{const d=add(luni,-7*w+z);ct(id,{nume,locatie:loc,dataEv:iso(d),invitati:String(inv),pret,unitate:b?"/ PERSOANĂ":"TOTAL",pachetTip:b?"All you can drink":"Barmani + consumație",tel:tel(30+i),...sgn(iso(add(d,-60))),dataContract:iso(add(d,-65)),avansPlatit:true,avansPlatitLa:iso(add(d,-58)),avansMet:"transfer",restPlatit:platit,dataRest:iso(add(d,4)),rent:{...rent(v,b,nb,tr,al),invitati:String(inv)},...(w>1?{thanksAt:iso(add(d,3))}:{})})});
 
+  /* ---------- cine a recomandat și evenimente din calendar fără contract ---------- */
+  [["c1","Prieten sau coleg","Oana Exemplu",tel(51)],["c2","Client vechi","Elena Model",""],["c4","Locație","Sala Demo",tel(52)],["c6","Locație","Sala Demo",tel(52)],["p1","Locație","Sala Demo",""],["p3","Organizator","Agenția Mostră",tel(53)],["p5","Organizator","Agenția Mostră",""],["p2","Online","",""]]
+    .forEach(([id,sursa,recDe,recTel],i)=>{Object.assign(docs[B+"/contracte/"+id],{sursa,recDe,recTel,...(id[0]==="p"||id==="c1"?{recMultAt:ore(24*20)}:{})})});
+  const s6=iso(add(sam,147)),f1=[{id:"f-demo",t:"contract demo.pdf"}];
+  pune("privat/sezon",{at:ore(20),ign:{},ev:[{id:"g1",n:"Nuntă Sara și Filip 260",d:s6,ora:"18:00",att:[]},{id:"g2",n:"Botez Ema 160",d:s6,ora:"13:00",att:f1},{id:"g3",n:"Aniversare Victor 60",d:iso(add(sam,161)),ora:"20:00",att:f1},{id:"g4",n:"Festival demo 3 barmani",d:iso(add(sam,175)),ora:"",att:[]}]});
+
   /* ---------- cereri de ofertă ---------- */
   const ld=(id,x)=>pune("/barLead/"+id,x);
   ld("l1",{nume:"Irina Test",tel:tel(41),data:iso(add(sam,180)),loc:"Sibiu, 120 de invitați",at:ore(26),ev:"site-nunti",evn:"Site · Nunți"});
-  ld("l2",{nume:"Luca Proba",tel:tel(42),at:ore(3),ev:"sursa-whatsapp",evn:"WhatsApp"});
+  ld("l2",{nume:"Luca Proba",tel:tel(42),at:ore(3),ev:"sursa-whatsapp",evn:"WhatsApp",rec:"Agenția Mostră"});
   ld("l3",{nume:"Maria Mostra",tel:tel(43),data:iso(add(sam,140)),st:"oferta",at:ore(24*9),contactAt:ore(24*8.9),offer:{pachet:"ai",inv:"100",pp:13.9,total:1390,at:ore(24*5),val:zi(10)}});
   ld("l4",{nume:"Horia Exemplu",tel:tel(44),st:"ct",at:ore(24*16)});
   ld("l5",{nume:"Denisa Model",tel:tel(45),at:ore(24*2),contactAt:ore(30),data:iso(add(sam,200))});

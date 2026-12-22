@@ -13,7 +13,7 @@ const up=s=>String(s||"").trim().toLocaleUpperCase("ro-RO");
 function cnpOk(c){c=String(c||"").replace(/\D/g,"");if(c.length!==13||!/[1-9]/.test(c[0]))return false;const w="279146358279";let s=0;for(let i=0;i<12;i++)s+=+c[i]*+w[i];let k=s%11;if(k===10)k=1;return k===+c[12]}
 const BLANK=()=>({id:null,nume:"",strada:"",nr:"",bl:"",sc:"",et:"",ap:"",localitate:"",judet:"",serie:"",nrCI:"",cnp:"",tel:"",
   dataContract:today(),obiect:"COCKTAIL CATERING",dataEv:"",locatie:"",invitati:"",pret:"",moneda:"EURO",unitate:"/ PERSOANĂ",tva:"fără TVA",
-  ore:"10",semn:"Da",c1:true,c2:true,c3:true,c4:true,c5:false,c6:false,supl:"",infl:"10",transport:"se achită separat",vase:"beneficiar",avans:"",monedaAvans:"RON",dataRest:"",plata:"în numerar",avansPlatit:false,restPlatit:false,oraEv:"",driveId:"",calId:"",ocr:{}});
+  ore:"10",semn:"Da",c1:true,c2:true,c3:true,c4:true,c5:false,c6:false,supl:"",infl:"10",transport:"se achită separat",vase:"beneficiar",avans:"",monedaAvans:"RON",dataRest:"",plata:"în numerar",avansPlatit:false,restPlatit:false,oraEv:"",driveId:"",calId:"",sursa:"",recDe:"",recTel:"",ocr:{}});
 let sig=null,list=[],sub=null,mode="list",f=null,cur=null,rentMsg="",noteDel=null,firma=null,q="",confirmDel=null,ocrMsg="",ocrBusy=false,errs=[];
 
 function subscribe(){
@@ -162,6 +162,8 @@ function viewForm(){
     <h2 class="ev-h2">Eveniment</h2><div class="st-meta">
     ${inp("dataContract","Data contractului",{type:"date"})}${inp("dataEv","Data evenimentului",{type:"date"})}<div class="ct-full" id="ctOver">${window.__qr&&window.__qr.sameDayHTML?window.__qr.sameDayHTML(f.dataEv,f.id,true):""}</div>${inp("locatie","Locația",{ph:"SYMPHONY"})}
     ${inp("oraEv","Ora începerii (pentru calendar)",{type:"time"})}${inp("invitati","Nr. minim de invitați",{im:"numeric"})}${inp("obiect","Obiectul contractului")}</div>
+    <h2 class="ev-h2">De unde a venit clientul</h2><p class="ev-file">Doar pentru tine: nu apare în contract și nici în portalul clientului.</p><div class="st-meta">
+    ${sel("sursa","Sursa",["",...((window.CPCore||{}).SURSE||[])])}<label>Cine te-a recomandat<input data-f="recDe" list="recNume" value="${esc(f.recDe||"")}" placeholder="nume, locație sau eveniment" autocomplete="off"></label>${inp("recTel","Telefonul lui (pentru mulțumire)",{type:"tel",im:"tel"})}</div>
     <h2 class="ev-h2">Oferta</h2><div class="st-meta">${sel("pachetTip","Tipul ofertei",[PACH_AI,PACH_BAR,PACH_NEG])}${f.pachetTip===PACH_BAR?sel("barmani","Număr barmani",["1","2","3","4"]):""}${f.pachetTip===PACH_NEG?sel("unitate","Prețul e",["/ PERSOANĂ","TOTAL"]):""}</div>
     <h2 class="ev-h2">Preț și plată</h2><div class="st-meta">
     ${inp("pret",f.pachetTip===PACH_BAR||f.pachetTip===PACH_NEG&&f.unitate==="TOTAL"?"Preț total":"Preț de persoană",{im:"decimal"})}${sel("moneda","Moneda",["EURO","RON"])}${sel("tva","TVA",["fără TVA","cu TVA inclus"])}</div>
@@ -210,7 +212,7 @@ async function saveMeniu(){
 const MORE=new Set();
 /* căutarea: fără diacritice, după mai multe cuvinte (toate trebuie să apară), în nume, locație, telefon, dată, notițe */
 const srcN=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
-const srcCt=c=>srcN([c.nume,c.locatie,c.tel,String(c.tel||"").replace(/\D/g,""),c.email,c.obiect,c.dataEv,shortDate(c.dataEv),c.pachetTip,...(c.notes||[]).map(n=>n.t)].join(" "));
+const srcCt=c=>srcN([c.nume,c.locatie,c.tel,String(c.tel||"").replace(/\D/g,""),c.email,c.obiect,c.dataEv,shortDate(c.dataEv),c.pachetTip,c.recDe,...(c.notes||[]).map(n=>n.t)].join(" "));
 const srcHit=(hay,qq)=>qq.split(" ").every(w=>hay.includes(w)||(/^\d{3,}$/.test(w)&&hay.replace(/\s/g,"").includes(w)));
 function viewList(){
   const qq=srcN(q),now=today();
@@ -316,7 +318,7 @@ function render(){try{if(!G.tc)gPrep()}catch(e){}
 function grab(){if((mode!=="form"&&mode!=="meniu")||!f)return;V.querySelectorAll("[data-f]").forEach(el=>{const k=el.dataset.f,v=el.value;if(f.ocr&&f.ocr[k]&&f[k]!==v)delete f.ocr[k];f[k]=v});
   V.querySelectorAll("[data-cb]").forEach(el=>{f[el.dataset.cb]=el.checked})}
 const clean=x=>{const o={...x};delete o.id;delete o.ocr;delete o.pretAuto;if(o.pachetTip===PACH_AI||o.pachetTip===PACH_BAR)o.unitate=o.pachetTip===PACH_BAR?"TOTAL":"/ PERSOANĂ";if(o.pachetTip===PACH_NEG&&o.unitate!=="TOTAL")o.unitate="/ PERSOANĂ";if(o.pachetTip!==PACH_BAR)delete o.barmani;["nume","strada","localitate","judet","serie","locatie","obiect"].forEach(k=>o[k]=k==="strada"?String(o[k]||"").trim():up(o[k]));o.cnp=String(o.cnp||"").replace(/\D/g,"");o.at=new Date().toISOString();return o};
-const CT_KEEP=["notes","driveId","calId","calHash","signedId","signedName","signedMime","signedAt","portalTok","portalResp","portalSaved","payOrder","thanksAt","thanksSkip","rent","det","avansPlatit","restPlatit","evSkip"];
+const CT_KEEP=["notes","driveId","calId","calHash","signedId","signedName","signedMime","signedAt","portalTok","portalResp","portalSaved","payOrder","thanksAt","thanksSkip","recMultAt","recSkip","rent","det","avansPlatit","restPlatit","evSkip"];
 async function save(){
   const data=clean(f);
   try{if(f.id){
@@ -1455,7 +1457,7 @@ V.addEventListener("click",async e=>{
   const pd=t.closest("[data-pdf]");if(pd){const c=list.find(x=>x.id===pd.dataset.pdf);if(c)downloadPDF(c,pd);return}
   const mo=t.closest("[data-more]");if(mo){const id=mo.dataset.more;MORE.has(id)?MORE.delete(id):MORE.add(id);render();return}
   const ed=t.closest("[data-ed]");if(ed){const c=list.find(x=>x.id===ed.dataset.ed);if(c&&c.doarMeniu){f={...c};mode="meniu";render();window.scrollTo(0,V.offsetTop-10);return}if(c){f={...BLANK(),...c,ocr:{}};errs=[];ocrMsg="";mode="form";render();ciStart();window.scrollTo(0,V.offsetTop-10)}return}
-  const du=t.closest("[data-dup]");if(du){const c=list.find(x=>x.id===du.dataset.dup);if(c){f={...BLANK(),...c,id:null,ocr:{},portalTok:"",portalResp:null,portalSaved:false,payOrder:null,driveId:"",calId:"",signedId:"",signedName:"",signedMime:"",signedAt:"",clientSig:null,dataContract:today(),dataEv:"",dataRest:"",avansPlatit:false,restPlatit:false};errs=[];ocrMsg="Copie după contractul existent: completează data evenimentului și verifică restul.";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
+  const du=t.closest("[data-dup]");if(du){const c=list.find(x=>x.id===du.dataset.dup);if(c){f={...BLANK(),...c,id:null,ocr:{},portalTok:"",portalResp:null,portalSaved:false,payOrder:null,driveId:"",calId:"",signedId:"",signedName:"",signedMime:"",signedAt:"",clientSig:null,recMultAt:"",recSkip:false,dataContract:today(),dataEv:"",dataRest:"",avansPlatit:false,restPlatit:false};errs=[];ocrMsg="Copie după contractul existent: completează data evenimentului și verifică restul.";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
   const de=t.closest("[data-del]");if(de){const id=de.dataset.del;if(confirmDel!==id){confirmDel=id;render();setTimeout(()=>{if(confirmDel===id){confirmDel=null;if(mode==="list")render()}},4000);return}
     confirmDel=null;F.fs.doc(`${F.base}/contracte/${id}`).delete().then(()=>toast("Contractul a fost șters.")).catch(()=>toast("Nu am putut șterge."));return}
   if(!b)return;const a=b.dataset.c;

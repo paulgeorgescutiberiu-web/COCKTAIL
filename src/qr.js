@@ -41,18 +41,20 @@ function buildInfo(){
   const L={};if(FIRMA.leadHook)L.hook=FIRMA.leadHook;if(FIRMA.reviewUrl)L.review=FIRMA.reviewUrl;if(FIRMA.igUrl)L.ig=FIRMA.igUrl;if(FIRMA.fbUrl)L.fb=FIRMA.fbUrl;
   return {menu:menuAll([...extra]),ev,links:L};
 }
+/* contractele, cererile sau datele firmei s-au schimbat: Sezonul și Recomandările se redesenează */
+const anunta=()=>document.dispatchEvent(new Event("cp-ct"));
 async function sync(){
   if(!F.isAdmin)return;
   const x=buildInfo(),sig=JSON.stringify(x);if(sig===lastSig)return;
   try{await F.fs.doc("bar/info").set({...x,at:new Date().toISOString()});lastSig=sig}catch(e){}
 }
 if(F.isAdmin){
-  F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{CT=s.docs.map(d=>({...d.data(),id:d.id}));sync();if(window.__evRefresh)window.__evRefresh()},()=>{});
-  F.fs.doc(`${F.base}/privat/firma`).get().then(d=>{FIRMA=d.exists?d.data():{};sync()}).catch(()=>{});
+  F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{CT=s.docs.map(d=>({...d.data(),id:d.id}));sync();if(window.__evRefresh)window.__evRefresh();anunta()},()=>{});
+  F.fs.doc(`${F.base}/privat/firma`).get().then(d=>{FIRMA=d.exists?d.data():{};sync();anunta()}).catch(()=>{});
   F.fs.collection("barScan").onSnapshot(s=>{SCANS={};s.docs.forEach(d=>SCANS[d.id]=d.data().n||0);refresh()},()=>{});
   F.fs.collection("barLead").onSnapshot(s=>{const first=!LEADS_OK;LEADS=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     if(!first)s.docChanges().forEach(ch=>{if(ch.type==="added"&&!ch.doc.metadata.hasPendingWrites){const x=ch.doc.data()||{};alertMsg(`Cerere nouă de la ${x.nume||"un client"}${x.evn?" ("+x.evn+")":""}`)}});
-    LEADS_OK=true;badge();refresh()},()=>{});
+    LEADS_OK=true;badge();refresh();anunta()},()=>{});
   F.fs.doc(`${F.base}/privat/sabloane`).get().then(d=>{SABL=d.exists&&d.data().t||{};refresh()}).catch(()=>{});
   setInterval(()=>{if(document.visibilityState==="visible")badge()},5*60e3);
   setInterval(()=>{if(document.visibilityState==="visible")sync()},15000);
@@ -135,7 +137,7 @@ const fdate=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m
 /* ---------- Cereri de ofertă: de la prima cerere până la contract ---------- */
 const LST={"":"Nouă",oferta:"Ofertă trimisă",ct:"Câștigată",pierduta:"Pierdută",done:"Închisă"};
 const SRC=[["whatsapp","WhatsApp"],["telefon","Telefon"],["instagram","Instagram"],["facebook","Facebook"],["recomandare","Recomandare"],["site","Site"],["alta","Altă sursă"]];
-const srcOf=x=>String(x.ev||"").startsWith("sursa-")?(x.evn||"Altă sursă"):"QR la bar";
+const srcOf=x=>String(x.ev||"").startsWith("sursa-")?(x.evn||"Altă sursă"):/^site/.test(x.ev||"")?"Site":"QR la bar";
 const LOST=["Prețul","Data e ocupată","Nu a mai răspuns","A ales pe altcineva","Și-a anulat evenimentul","Alt motiv"];
 let LF="open",LOFF=null,LADD=false,LLOST=null,LBUSY="",LDEL=null;
 const CPP=window.CP_PRETURI||{};   // din site-nou/preturi.js, pus în aplicație la construire
@@ -163,13 +165,14 @@ function leadsHTML(){
   h+=`<div class="ld-tabs">${[["open","Noi"],["oferta","Ofertă trimisă"],["ct","Câștigate"],["pierduta","Pierdute"]].map(([k,n])=>`<button class="en-day${LF===k?" on":""}" data-lf="${k}">${n} ${cnt(k)}</button>`).join("")}<button class="btn" data-ladd="1">+ Cerere nouă</button></div>`;
   if(LADD)h+=`<div class="ld-form"><label>Nume<input data-la="nume"></label><label>Telefon<input data-la="tel" inputmode="tel"></label><label>Data evenimentului<input type="date" data-la="data"></label>
     <label>Invitați<input data-la="inv" inputmode="numeric"></label><label>Locație / oraș<input data-la="loc"></label><label>Sursă<select data-la="src">${SRC.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></label>
+    <label>Cine l-a recomandat<input data-la="rec" list="recNume" placeholder="opțional"></label><label>Telefonul lui<input data-la="recTel" inputmode="tel" placeholder="pentru mulțumire"></label>
     <label class="ld-w">Ce a cerut<textarea data-la="msg" rows="2"></textarea></label><div class="qr-la ld-w"><button class="btn primary" data-laddsave="1">Salvează cererea</button><button class="btn" data-ladd="0">Renunță</button></div></div>`;
   if(!L.length)h+=`<p class="ev-file">${LF==="open"?"Nicio cerere nouă. Cele de pe QR apar aici singure; pe cele primite pe WhatsApp sau telefon le adaugi cu „+ Cerere nouă”.":"Nimic aici încă."}</p>`;
   L.slice(0,40).forEach(x=>{
     const wa=waHref(x,"prim"),P=window.CPCore&&window.CPCore.pasCerere(x,Date.now()),am=x.amanat&&Date.parse(x.amanat)>Date.now()&&!["ct","pierduta","done"].includes(x.st);
     h+=`<div class="qr-lead"><div><b>${esc(x.nume)}</b> · <a href="tel:${esc(x.tel)}" data-lu="contact" data-id="${esc(x.id)}">${esc(x.tel)}</a> <span class="ld-st ld-${x.st||"nou"}">${esc(LST[x.st||""]||"Nouă")}</span>${P?` <span class="ld-pas ld-${P.nivel}">${esc(P.eticheta)}</span>`:""}${am?` <span class="ld-pas ld-info">amânată până pe ${esc(fdate(String(x.amanat).slice(0,10)))}</span>`:""}
       <small>${[x.data?"eveniment pe "+fdate(x.data):"",x.loc,x.inv?x.inv+" invitați":"",srcOf(x)==="QR la bar"?(x.evn?"QR la "+x.evn:"QR la bar"):srcOf(x)].filter(Boolean).map(esc).join(" · ")}</small>
-      ${x.msg?`<small>„${esc(x.msg)}”</small>`:""}<small>primită pe ${esc(fdate(x.at))}${x.offer?` · ofertă ${esc(x.offer.pachet==="barmani"?x.offer.n+" barmani":"All Inclusive")}: ${esc(eur(x.offer.total))}${x.offer.link?` · <a href="${esc(x.offer.link)}" target="_blank" rel="noopener">PDF</a>`:""}`:""}${x.lost?` · motiv: ${esc(x.lost)}`:""}</small></div>
+      ${x.msg?`<small>„${esc(x.msg)}”</small>`:""}${x.rec?`<small>recomandat de <b>${esc(x.rec)}</b></small>`:""}<small>primită pe ${esc(fdate(x.at))}${x.offer?` · ofertă ${esc(x.offer.pachet==="barmani"?x.offer.n+" barmani":"All Inclusive")}: ${esc(eur(x.offer.total))}${x.offer.link?` · <a href="${esc(x.offer.link)}" target="_blank" rel="noopener">PDF</a>`:""}`:""}${x.lost?` · motiv: ${esc(x.lost)}`:""}</small></div>
       <div class="qr-la"><a class="btn" href="${esc(wa)}" target="_blank" rel="noopener" data-lu="contact" data-id="${esc(x.id)}">WhatsApp</a>${x.st==="ct"?"":`<button class="btn" data-lo="${esc(x.id)}">${x.offer?"Altă ofertă":"Fă oferta"}</button><button class="btn" data-lead="ct" data-id="${esc(x.id)}">Fă contract</button>`}${x.st==="pierduta"||x.st==="done"||x.st==="ct"?`<button class="btn" data-lead="back" data-id="${esc(x.id)}">Readu</button>`:`<button class="btn" data-llost="${esc(x.id)}">Pierdută</button>`}<button class="btn" data-ldel="${esc(x.id)}">Șterge</button></div></div>`;
     if(LDEL===x.id)h+=`<div class="ld-form"><p class="ld-w">Ștergi cererea de la <b>${esc(x.nume)}</b>? Nu se mai poate recupera.${x.st==="ct"?" Contractul făcut din ea rămâne.":""}</p><div class="qr-la ld-w"><button class="btn primary" data-ldelok="${esc(x.id)}">Da, șterge</button><button class="btn" data-ldel="">Renunță</button></div></div>`;
     if(LLOST===x.id)h+=`<div class="ld-form"><label class="ld-w">De ce s-a pierdut?<select data-ll="m">${LOST.map(m=>`<option>${m}</option>`).join("")}</select></label><div class="qr-la ld-w"><button class="btn primary" data-llsave="${esc(x.id)}">Marchează pierdută</button><button class="btn" data-llost="">Renunță</button></div></div>`;
@@ -326,7 +329,9 @@ function leadClick(t){
   if(t.closest("[data-laddsave]")){const g=k=>{const i=document.querySelector(`[data-la=${k}]`);return i?i.value.trim():""};
     const tel=g("tel").replace(/[^\d+]/g,""),nume=g("nume");if(!nume||tel.replace(/\D/g,"").length<9){alertMsg("Scrie numele și un telefon valid.");return true}
     const sk=g("src"),sn=(SRC.find(x=>x[0]===sk)||["alta","Altă sursă"])[1];
-    F.fs.collection("barLead").add({nume:nume.slice(0,60),tel:tel.slice(0,20),data:g("data").slice(0,10),inv:g("inv").replace(/\D/g,"").slice(0,6),loc:g("loc").slice(0,80),msg:g("msg").slice(0,500),ev:"sursa-"+sk,evn:sn,at:new Date().toISOString()}).then(()=>{LADD=false;LF="open";refresh()}).catch(()=>alertMsg("Nu am putut salva cererea."));return true}
+    F.fs.collection("barLead").add({nume:nume.slice(0,60),tel:tel.slice(0,20),data:g("data").slice(0,10),inv:g("inv").replace(/\D/g,"").slice(0,6),loc:g("loc").slice(0,80),msg:g("msg").slice(0,500),ev:"sursa-"+sk,evn:sn,at:new Date().toISOString()}).then(r=>{const rec=g("rec").slice(0,60),recTel=g("recTel").slice(0,20);
+      /* recomandarea se scrie după creare: regulile Firebase acceptă la creare doar câmpurile formularului public */
+      if(rec&&r&&r.id)F.fs.doc(`barLead/${r.id}`).set({rec,recTel},{merge:true}).catch(()=>alertMsg("Cererea e salvată, dar nu și recomandarea."));LADD=false;LF="open";refresh()}).catch(()=>alertMsg("Nu am putut salva cererea."));return true}
   const lo=t.closest("[data-lo]");if(lo){const id=lo.dataset.lo;if(!id){LOFF=null;refresh();return true}const x=LEADS.find(y=>y.id===id);if(!x)return true;
     LOFF={id,pachet:x.offer&&x.offer.pachet==="barmani"?"barmani":"ai",inv:x.inv||(x.offer&&x.offer.inv)||"",pp:null,n:(x.offer&&x.offer.n)||2,val:addD(14),note:""};LLOST=null;refresh();return true}
   const lof=t.closest("[data-lof]");if(lof&&lof.tagName==="SELECT")return false;
@@ -339,7 +344,7 @@ function leadClick(t){
   const l=t.closest("[data-lead]");
   if(l){const x=LEADS.find(y=>y.id===l.dataset.id);if(!x)return true;const a=l.dataset.lead;
     if(a==="ct"){F.fs.doc(`barLead/${x.id}`).set({st:"ct"},{merge:true}).catch(()=>{});
-      window.__ctNew&&window.__ctNew({nume:String(x.nume||"").toLocaleUpperCase("ro-RO"),tel:x.tel||"",dataEv:x.data||"",locatie:String(x.loc||"").toLocaleUpperCase("ro-RO"),invitati:x.inv||(x.offer&&x.offer.inv)||"",pret:x.offer&&x.offer.pp?String(x.offer.pp).replace(".",","):""});return true}
+      window.__ctNew&&window.__ctNew({nume:String(x.nume||"").toLocaleUpperCase("ro-RO"),tel:x.tel||"",dataEv:x.data||"",locatie:String(x.loc||"").toLocaleUpperCase("ro-RO"),invitati:x.inv||(x.offer&&x.offer.inv)||"",pret:x.offer&&x.offer.pp?String(x.offer.pp).replace(".",","):"",...(window.CPCore?window.CPCore.sursaCerere(x):{})});return true}
     if(a==="back"){F.fs.doc(`barLead/${x.id}`).set({st:x.offer?"oferta":"",lost:""},{merge:true}).catch(()=>{});return true}
   }
   return false}
@@ -355,5 +360,5 @@ function sameDayHTML(d,skipId,adding){const r=sameDay(d,skipId);if(!r||!r.ev.len
   const n=r.ev.length+(adding?1:0),c=r.cap,over=c.bar&&n>c.bar;
   return `<div class="${over?"ev-alert":"ev-ok"} ov-box"><b>${r.ev.length===1?"Mai ai un eveniment":"Mai ai "+r.ev.length+" evenimente"} în ziua asta:</b> ${r.ev.map(x=>esc(x.n)+(x.t?" ("+esc(x.t)+")":"")).join(", ")}.`+
     (c.bar||c.car||c.ppl?` <br>Cu acesta: <b>${n} ${n===1?"eveniment":"evenimente"}</b>${c.bar?` · ai ${c.bar} ${c.bar===1?"bar":"baruri"}`:""}${c.car?` · ${c.car} ${c.car===1?"mașină":"mașini"}`:""}${c.ppl?` · ${c.ppl} oameni (cam ${Math.floor(c.ppl/Math.max(1,n))} pe eveniment)`:""}.${over?" <b>Nu-ți ajung barurile.</b>":c.car&&n>c.car?" <b>Nu-ți ajung mașinile.</b>":""}`:` <small>Pune la Datele firmei câte baruri, mașini și oameni ai, ca să-ți spun dacă îți ajung.</small>`)+`</div>`}
-window.__qr={code,link,leadsHTML,show,sync,pendHTML,sameDayHTML,match:matchContract,data:()=>({CT,LEADS})};window.__qr.logo=LOGO_SVG;
+window.__qr={code,link,leadsHTML,show,sync,pendHTML,sameDayHTML,match:matchContract,data:()=>({CT,LEADS,FIRMA})};window.__qr.logo=LOGO_SVG;
 })();

@@ -140,6 +140,77 @@ function rezumat(inp,now){
   return {generat:new Date(now).toISOString(),azi,sapt:W,urm,trec,evenimente:ev,echipaLipsa,neconfirmati,avans,rest,cereri,stoc,trecute,viitoare,contracteNoi,prioritati,
     sursaVeche:sursaVeche!=null&&sursaVeche>8?Math.floor(sursaVeche):null}}
 
+/* ---------- Sezonul: semaforul evenimentelor viitoare (src/sezon.js) ---------- */
+/* câți barmani cere un eveniment: 1 până la 100 de invitați, 2 pentru 100–250, 3 peste 250 (aceeași regulă ca în ofertă) */
+const barmaniPt=n=>n>250?3:n>100?2:1;
+const cifre=s=>{const m=String(s==null?"":s).match(/\d+/);return m?+m[0]:0};
+function barmaniNec(c){const inv=cifre(c.invitati);
+  if(c.pachetTip==="Barmani + consumație"&&cifre(c.barmani))return {n:cifre(c.barmani),sigur:true};
+  return inv?{n:barmaniPt(inv),sigur:true}:{n:1,sigur:false}}
+/* luminile unui contract: ok = gata, rau = de rezolvat acum, atent = lipsește ceva mărunt, tarziu = încă nu e momentul */
+function lumini(c,azi){const zile=Math.round((parseDay(c.dataEv)-parseDay(azi))/D),L=[],pus=(k,st,t)=>L.push({k,st,t});
+  if(!c.doarMeniu){
+    const s=!!(c.signedId||(c.portalResp&&c.portalResp.signedAt));
+    pus("contract",s?"ok":c.avansPlatit?"atent":"rau",s?"contract semnat":c.avansPlatit?"avans luat, dar fără contract semnat încărcat":"contract nesemnat");
+    pus("avans",c.avansPlatit?"ok":"rau",c.avansPlatit?"avans încasat":"avans neîncasat")}
+  pus("ora",c.oraEv?"ok":"atent",c.oraEv?"ora "+c.oraEv:"fără oră");
+  pus("invitati",cifre(c.invitati)?"ok":"atent",cifre(c.invitati)?cifre(c.invitati)+" invitați":"fără număr de invitați");
+  const m=!!(c.portalResp&&((c.portalResp.menu||[]).length||(c.portalResp.menuIds||[]).length));
+  pus("meniu",m?"ok":zile<=30?"atent":"tarziu",m?"meniu ales":zile<=30?"meniu neales":"meniul se alege mai târziu");
+  return L}
+/* evenimentele din Google Calendar care nu au contract în aplicație. ev: [{id,n,d,ora,att:[{id,t}]}], ign: {id:true} */
+function faraContract(ev,contracte,ign){const luate=new Set(),files={};
+  (ev||[]).forEach(e=>(e.att||[]).forEach(a=>{(files[a.id]=files[a.id]||[]).push(e)}));
+  const ct=(contracte||[]).filter(c=>c.dataEv),lib=[];
+  (ev||[]).forEach(e=>{const c=ct.find(c=>c.calId&&c.calId===e.id);if(c)luate.add(c.id);else lib.push(e)});
+  /* fără legătură directă: aceeași zi și un cuvânt propriu comun (nume sau locație). „Nunta”, „botez”, „sală” nu ajung: ar ascunde o nuntă fără contract. */
+  const cuv=t=>nrm(t).filter(x=>x.length>2&&!/^(\d+$|nunt|botez|cununi|petrecer|major|aniversar|corporate|eveniment|event|cocktail|barman|invitat|persoan|restaurant|pensiun|sibiu|(party|bal|bar|sala|salon|hotel|cort|srl|lui|din|pentru)$)/i.test(x));
+  const per=[];lib.forEach(e=>{const w=cuv(e.n);ct.forEach(c=>{if(luate.has(c.id)||c.dataEv!==e.d)return;const n=cuv((c.locatie||"")+" "+(c.nume||"")).filter(x=>w.includes(x)).length;if(n)per.push({e,c,n})})});
+  const gata=new Set();per.sort((a,b)=>b.n-a.n).forEach(({e,c})=>{if(gata.has(e)||luate.has(c.id))return;gata.add(e);luate.add(c.id)});
+  /* a rămas un contract nepotrivit în aceeași zi: poate fi chiar el, spune Paul */
+  return lib.filter(e=>!gata.has(e)&&!(ign&&ign[e.id])).map(e=>{const c=ct.find(c=>c.dataEv===e.d&&!luate.has(c.id));return {...e,poate:c?numeEv(c):""}})
+    .map(e=>{const b=String(e.n||"").match(/(\d)\s*barman/i),g=String(e.n||"").replace(/\d\s*barman\S*/i,"").match(/\b(\d{2,4})\b/),inv=g&&+g[1]>=20&&+g[1]<=1500?+g[1]:0;
+      const alt=(e.att||[]).flatMap(a=>files[a.id].filter(x=>x.id!==e.id)).map(x=>x.n);
+      return {...e,inv,barmani:b?{n:+b[1],sigur:true}:inv?{n:barmaniPt(inv),sigur:true}:{n:1,sigur:false},acelasiFisier:[...new Set(alt)]}})}
+/* tot sezonul, pe zile. o: {azi, calendar:[...], ign:{}, oameni: câți barmani ai} */
+function sezon(contracte,o){o=o||{};const azi=o.azi||iso(new Date()),zi={},pune=(d,x)=>(zi[d]=zi[d]||[]).push(x);
+  const CT=(contracte||[]).filter(c=>c&&c.dataEv&&c.dataEv>=azi);
+  CT.forEach(c=>{const L=lumini(c,azi);pune(c.dataEv,{c,nume:numeEv(c),client:titlu(c.nume||""),ora:c.oraEv||"",inv:cifre(c.invitati),barmani:barmaniNec(c),L,
+    st:L.some(l=>l.st==="rau")?"rau":L.some(l=>l.st==="atent")?"atent":"ok"})});
+  faraContract((o.calendar||[]).filter(e=>e.d>=azi),CT,o.ign).forEach(e=>{
+    const L=e.poate?[{k:"contract",st:"atent",t:"poate e contractul „"+e.poate+"”, din aceeași zi"}]:e.acelasiFisier.length?[{k:"contract",st:"rau",t:"același fișier e atașat și la "+e.acelasiFisier.join(", ")}]
+      :(e.att||[]).length?[{k:"contract",st:"atent",t:"are fișier în calendar, dar nu e contract în aplicație"}]:[{k:"contract",st:"rau",t:"fără contract"}];
+    pune(e.d,{e,nume:String(e.n||"Fără nume"),client:"",ora:e.ora||"",inv:e.inv,barmani:e.barmani,L,st:L[0].st})});
+  const zile=Object.keys(zi).sort().map(d=>{const ev=zi[d].sort((a,b)=>(a.ora||"99").localeCompare(b.ora||"99")),nec=ev.reduce((a,x)=>a+x.barmani.n,0),lipsa=o.oameni?Math.max(0,nec-o.oameni):0;
+    return {d,ev,nec,sigur:ev.every(x=>x.barmani.sigur),lipsa}});
+  const T=zile.flatMap(z=>z.ev);
+  return {zile,total:T.length,rau:T.filter(x=>x.st==="rau").length,atent:T.filter(x=>x.st==="atent").length,ok:T.filter(x=>x.st==="ok").length,
+    fara:T.filter(x=>x.e).length,zilePline:zile.filter(z=>z.lipsa>0).length}}
+
+/* ---------- Recomandările: cine aduce evenimente (src/recomandari.js) ---------- */
+const SURSE=["Client vechi","Invitat la alt eveniment","Locație","Organizator","Prieten sau coleg","Online","Altceva"];
+const cheieNume=s=>nrm(s).join(" ")||String(s||"").trim().toUpperCase();
+/* sursa unei cereri de ofertă, pentru contract: site și rețelele = Online; QR-ul de la bar = invitat la evenimentul acela.
+   WhatsApp și telefonul spun doar pe unde a scris clientul, nu de unde a aflat: rămâne de completat. */
+function sursaCerere(x){const ev=String(x.ev||"");let s="",de=x.rec||"";
+  if(/^site/.test(ev)||/^sursa-(instagram|facebook|site)$/.test(ev))s="Online";
+  else if(ev&&!/^sursa-/.test(ev)){s="Invitat la alt eveniment";if(!de&&ev!=="general")de=x.evn||""}
+  return {sursa:s,recDe:de,recTel:x.recTel||""}}
+function recomandari(contracte,leads,azi){azi=azi||iso(new Date());
+  const CT=(contracte||[]).filter(c=>c&&!c.doarMeniu),P={},S={};SURSE.forEach(s=>S[s]=0);
+  CT.forEach(c=>{if(c.sursa)S[c.sursa]=(S[c.sursa]||0)+1;if(!String(c.recDe||"").trim())return;
+    const k=cheieNume(c.recDe),p=P[k]=P[k]||{k,nume:c.recDe,tel:"",sursa:"",n:0,viitoare:0,cereri:0,ultim:""};
+    p.n++;if((c.dataEv||"")>=azi)p.viitoare++;if((c.dataEv||"")>=p.ultim){p.ultim=c.dataEv||"";p.nume=c.recDe;p.sursa=c.sursa||p.sursa}if(c.recTel)p.tel=c.recTel});
+  (leads||[]).forEach(x=>{if(!x.rec||["ct","pierduta","done"].includes(x.st))return;const k=cheieNume(x.rec),p=P[k]=P[k]||{k,nume:x.rec,tel:"",sursa:"",n:0,viitoare:0,cereri:0,ultim:""};p.cereri++;if(x.recTel&&!p.tel)p.tel=x.recTel});
+  const oameni=Object.values(P).sort((a,b)=>b.n-a.n||b.cereri-a.cereri||a.nume.localeCompare(b.nume,"ro"));
+  /* mulțumirea: o persoană sau o firmă te-a recomandat, evenimentul e confirmat și contractul e din ultimele 120 de zile */
+  const lim=iso(addDays(parseDay(azi),-120)),telDe=c=>c.recTel||(P[cheieNume(c.recDe)]||{}).tel||"";
+  const multumiri=CT.filter(c=>String(c.recDe||"").trim()&&!["Online","Invitat la alt eveniment"].includes(c.sursa)&&!c.recMultAt&&!c.recSkip&&semnat(c)&&(c.dataContract||"")>=lim)
+    .sort((a,b)=>String(b.dataContract).localeCompare(String(a.dataContract))).map(c=>({c,tel:telDe(c)}));
+  const fara=CT.filter(c=>!c.sursa).sort((a,b)=>String(b.dataEv||"").localeCompare(String(a.dataEv||"")));
+  return {oameni,surse:Object.entries(S).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]),multumiri,fara,total:CT.length}}
+const textMultumire=c=>`Bună${["Prieten sau coleg","Client vechi"].includes(c.sursa)?", "+prenume(c.recDe):""}! Sunt Paul de la Cocktail Philosophy. Tocmai am confirmat un eveniment care a venit datorită recomandării tale. Îți mulțumesc din suflet, contează enorm pentru noi! 🍸`;
+
 /* titlul săptămânii, ex. „3–9 noiembrie” */
 function intervalText(W){const a=parseDay(W.de),b=parseDay(W.pana);return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MON[b.getMonth()]}`:`${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]}`}
 
@@ -194,5 +265,5 @@ function emailText(R){const L=[`SĂPTĂMÂNA TA: ${intervalText(R.sapt)}`,""];
   return L.join("\n")}
 
 return {MON,ZI,iso,parseDay,addDays,saptamana,dataLunga,dataScurta,ziSiData,deCand,prenume,titlu,eur,telWa,nrm,
-  REGULI,SABLOANE,SABLON_NUME,completeaza,contextCerere,pasCerere,deFacut,timpRaspuns,oreText,semnat,rezumat,intervalText,emailHTML,emailText};
+  REGULI,SABLOANE,SABLON_NUME,completeaza,contextCerere,pasCerere,deFacut,timpRaspuns,oreText,semnat,barmaniPt,lumini,faraContract,sezon,SURSE,sursaCerere,recomandari,textMultumire,rezumat,intervalText,emailHTML,emailText};
 });

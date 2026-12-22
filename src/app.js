@@ -671,6 +671,7 @@ function heading(){
   if(tb==="evenimente"&&evAdm()){const e=D&&D.events.find(x=>x.id===route);
     if((e&&!(fisaVeche()&&!SHOW_OLD))||(EN&&EN.col!=null)){h.innerHTML=`Evenimentul<span class="yr">${esc(e&&e.date?dShort(e.date):"")}</span>`;return}
     h.innerHTML=MARFA_R.includes(route)?`Marfă<span class="yr">${route==="consum"||route==="preturi"?"consumul săptămânii":route==="prep"?"premixuri":"total pe săptămână"}</span>`:`Calendar<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"}))}</span>`;return}
+  if(tb==="sezon"){h.innerHTML=`Sezonul<span class="yr">ce lipsește</span>`;return}if(tb==="recomandari"){h.innerHTML=`Recomandări<span class="yr">cine aduce evenimente</span>`;return}
   if(tb==="evenimente"&&!D){h.innerHTML=`Evenimente`;return}
   h.innerHTML=tb==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
 }
@@ -936,6 +937,8 @@ loadData();render();
 /*@include bani.js*/
 /*@include sapt.js*/
 /*@include utilizare.js*/
+/*@include sezon.js*/
+/*@include recomandari.js*/
 /*@include navigatie.js*/
 /*@include rezumat.js*/
 /* After a save reloads the page, reopen what was being edited */
