@@ -651,7 +651,7 @@ test("Legătura fermă fișă ↔ contract: fișa făcută din contract păstrea
 test("Navigarea: Calendar la pornire, Marfă ține minte partea deschisă, rândul unui eveniment deschide dosarul", async () => {
   assert.ok(await page.$("nav.grpnav"));
   assert.equal(await page.$eval("nav.tabs", n => getComputedStyle(n).display), "none");
-  assert.deepEqual(await page.$$eval("nav.grpnav button", b => b.map(x => x.textContent)), ["Calendar", "Cereri", "Marfă", "Bani", "Restul"]);
+  assert.deepEqual(await page.$$eval("nav.grpnav button", b => b.map(x => x.textContent)), ["Calendar", "Cereri", "Marfă", "Bani", "Restul", "Cadou"]);
   await page.click('nav.grpnav [data-g="marfa"]');
   await page.click('[data-mf="stoc"]');
   await page.waitForSelector("#v-stoc:not([hidden])");

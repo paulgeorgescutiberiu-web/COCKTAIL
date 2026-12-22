@@ -796,6 +796,7 @@ body:has(#syncBar.sy-off) .inc-undo,body:has(#syncBar.sy-wait) .inc-undo{bottom:
     <button role="tab" aria-selected="false" aria-controls="v-sapt" data-view="sapt" class="edit-only">Săptămâna</button>
     <button role="tab" aria-selected="false" aria-controls="v-sezon" data-view="sezon" class="edit-only">Sezonul</button>
     <button role="tab" aria-selected="false" aria-controls="v-recomandari" data-view="recomandari" class="edit-only">Recomandări</button>
+    <button role="tab" aria-selected="false" aria-controls="v-cadou" data-view="cadou" class="edit-only">După program</button>
     <button role="tab" aria-selected="false" aria-controls="v-retete" data-view="retete">Rețete</button>
   </nav>
 </header>
@@ -832,6 +833,7 @@ body:has(#syncBar.sy-off) .inc-undo,body:has(#syncBar.sy-wait) .inc-undo{bottom:
   <section class="view" id="v-sapt" role="tabpanel" hidden=""></section>
   <section class="view" id="v-sezon" role="tabpanel" hidden=""></section>
   <section class="view" id="v-recomandari" role="tabpanel" hidden=""></section>
+  <section class="view" id="v-cadou" role="tabpanel" hidden=""></section>
   <datalist id="recNume"></datalist>
   <section class="view" id="v-echipa" role="tabpanel" hidden=""></section>
   <section class="view" id="v-oferte" role="tabpanel" hidden=""></section>
@@ -1888,7 +1890,7 @@ function heading(){
   if(tb==="evenimente"&&evAdm()){const e=D&&D.events.find(x=>x.id===route);
     if((e&&!(fisaVeche()&&!SHOW_OLD))||(EN&&EN.col!=null)){h.innerHTML=`Evenimentul<span class="yr">${esc(e&&e.date?dShort(e.date):"")}</span>`;return}
     h.innerHTML=MARFA_R.includes(route)?`Marfă<span class="yr">${route==="consum"||route==="preturi"?"consumul săptămânii":route==="prep"?"premixuri":"total pe săptămână"}</span>`:`Calendar<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"}))}</span>`;return}
-  if(tb==="sezon"){h.innerHTML=`Sezonul<span class="yr">ce lipsește</span>`;return}if(tb==="recomandari"){h.innerHTML=`Recomandări<span class="yr">cine aduce evenimente</span>`;return}
+  if(tb==="cadou"){h.innerHTML=`După program<span class="yr">doar pentru Paul</span>`;return}if(tb==="sezon"){h.innerHTML=`Sezonul<span class="yr">ce lipsește</span>`;return}if(tb==="recomandari"){h.innerHTML=`Recomandări<span class="yr">cine aduce evenimente</span>`;return}
   if(tb==="evenimente"&&!D){h.innerHTML=`Evenimente`;return}
   h.innerHTML=tb==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
 }
@@ -7332,6 +7334,24 @@ window.__rec={calc};
 if(!V.hidden)start();
 })();
 
+/* ---------- „După program” (cadoul de Crăciun 2026): doar tabul („Cadou”); doar Paul ----------
+   Paginile stau în dosarul cadou/ și se încarcă abia la prima deschidere a tabului: la pornire, aplicația nu primește nimic în plus.
+   Scoaterea completă: dosarul cadou/, fișierul acesta și rândurile cu „cadou” din app.js, navigatie.js, aplicatie.html, demo/demo.py, teste și README.
+   Ascuns pe un dispozitiv: cp-cadou-ascuns în memoria browserului; se întoarce cu ?cadou în adresă. */
+(function(){
+const V=document.getElementById("v-cadou"),F=window.CPFS;if(!V||!F||!F.isAdmin)return;
+const VER="1";   // crește la orice modificare în cadou/, ca telefonul să ia fișierele noi
+try{if(/[?&]cadou\b/.test(location.search))localStorage.removeItem("cp-cadou-ascuns");if(localStorage.getItem("cp-cadou-ascuns"))return}catch(e){}
+window.__cadouTab={k:"cadou",t:"Cadou",v:[["cadou","După program"]]};
+let P=null;
+const js=f=>new Promise((ok,nu)=>{const s=document.createElement("script");s.src=`cadou/${f}?v=${VER}`;s.onload=ok;s.onerror=()=>{s.remove();nu(new Error(f))};document.head.appendChild(s)});
+const css=()=>new Promise((ok,nu)=>{const l=document.createElement("link");l.rel="stylesheet";l.href=`cadou/cadou.css?v=${VER}`;l.onload=ok;l.onerror=()=>{l.remove();nu(new Error("css"))};document.head.appendChild(l)});
+function start(){if(window.__cadou&&window.__cadou.start&&P==="gata"){window.__cadou.start();return}if(P)return;
+  V.innerHTML=`<p class="ev-file cd-astept">Se aprinde lampa…</p>`;
+  P=(async()=>{await css();for(const f of ["calcule.js","cadou.js","camere.js","camere2.js"])await js(f);P="gata";window.__cadou.start()})().catch(()=>{P=null;V.innerHTML=`<p class="ev-file">Tabul acesta are nevoie de internet la prima deschidere. Restul aplicației merge normal.</p>`})}
+document.querySelectorAll('nav.tabs button[data-view="cadou"]').forEach(b=>b.addEventListener("click",start));
+})();
+
 /* ---------- Navigarea (dec. 2026) ----------
    Regula: totul stă pe o dată. Calendar = restanțele, evenimentele pe zile și De făcut; un eveniment deschis = dosarul lui, pe etape.
      Calendar · Cereri (cereri, contracte, oferte) · Marfă · Bani · Restul (echipa, rețetar, postări, feedback, date)
@@ -7347,6 +7367,7 @@ const G=admin?[
   {k:"marfa",t:"Marfă",v:[["marfa","Marfă"]]},
   {k:"bani",t:"Bani",v:[["bani","Încasări"],["raport","Raport și barmani"]]},
   {k:"rest",t:"Restul",v:[["echipa","Echipa"],["retete","Rețetar"],["postare","Postări"],["feedback","Feedback"],["date","Date și backup"]]},
+  ...(window.__cadouTab?[window.__cadouTab]:[]),   // „După program” (src/cadou.js)
 ]:F.acces===false?[
   {k:"echipa",t:"Disponibilitate",v:[["echipa","Disponibilitate"]]},    // fără cod: doar disponibilitatea
 ]:[

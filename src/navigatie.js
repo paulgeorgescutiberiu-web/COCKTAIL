@@ -13,6 +13,7 @@ const G=admin?[
   {k:"marfa",t:"Marfă",v:[["marfa","Marfă"]]},
   {k:"bani",t:"Bani",v:[["bani","Încasări"],["raport","Raport și barmani"]]},
   {k:"rest",t:"Restul",v:[["echipa","Echipa"],["retete","Rețetar"],["postare","Postări"],["feedback","Feedback"],["date","Date și backup"]]},
+  ...(window.__cadouTab?[window.__cadouTab]:[]),   // „După program” (src/cadou.js)
 ]:F.acces===false?[
   {k:"echipa",t:"Disponibilitate",v:[["echipa","Disponibilitate"]]},    // fără cod: doar disponibilitatea
 ]:[

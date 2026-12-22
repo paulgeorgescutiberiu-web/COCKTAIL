@@ -37,6 +37,9 @@ reg(r'\n  /\* 22 dec\. 2026: lista de prețuri a furnizorului.*?\{id:"lista-pret
 reg(r'(?i)beta ?plus( srl)?', 'FURNIZOR DEMO')
 # migrările rețetarului (meniu.js) conțin rețete reale și aici nu au ce face
 m = citeste("../meniu.js"); unul(m, "")
+# „După program” e al lui Paul: nu intră în demo
+unul(citeste("../cadou.js"), "")
+unul('    <button role="tab" aria-selected="false" aria-controls="v-cadou" data-view="cadou" class="edit-only">După program</button>\n', '')
 reg(r'(<script id="recipes-data" type="application/json">).*?(</script>)', lambda m: m.group(1) + json.dumps(json.loads(citeste("retete.json")), ensure_ascii=False).replace("</", "<\\/") + m.group(2))
 NUME = {"Erasmus": "Zefir", "Harmony": "Briza", "Platon": "Aurora", "Pasiflora": "Caraibe", "Passiflora": "Caraibe", "Villalobos": "Mirador", "Socrate": "Luna", "Symphony": "Castelul", "Montana": "Castelul", "Andra": "Mara"}
 for a, b in NUME.items():

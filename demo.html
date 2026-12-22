@@ -1014,6 +1014,7 @@ body:has(#syncBar.sy-off) .inc-undo,body:has(#syncBar.sy-wait) .inc-undo{bottom:
   <section class="view" id="v-sapt" role="tabpanel" hidden=""></section>
   <section class="view" id="v-sezon" role="tabpanel" hidden=""></section>
   <section class="view" id="v-recomandari" role="tabpanel" hidden=""></section>
+  <section class="view" id="v-cadou" role="tabpanel" hidden=""></section>
   <datalist id="recNume"></datalist>
   <section class="view" id="v-echipa" role="tabpanel" hidden=""></section>
   <section class="view" id="v-oferte" role="tabpanel" hidden=""></section>
@@ -2070,7 +2071,7 @@ function heading(){
   if(tb==="evenimente"&&evAdm()){const e=D&&D.events.find(x=>x.id===route);
     if((e&&!(fisaVeche()&&!SHOW_OLD))||(EN&&EN.col!=null)){h.innerHTML=`Evenimentul<span class="yr">${esc(e&&e.date?dShort(e.date):"")}</span>`;return}
     h.innerHTML=MARFA_R.includes(route)?`Marfă<span class="yr">${route==="consum"||route==="preturi"?"consumul săptămânii":route==="prep"?"premixuri":"total pe săptămână"}</span>`:`Calendar<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"}))}</span>`;return}
-  if(tb==="sezon"){h.innerHTML=`Sezonul<span class="yr">ce lipsește</span>`;return}if(tb==="recomandari"){h.innerHTML=`Recomandări<span class="yr">cine aduce evenimente</span>`;return}
+  if(tb==="cadou"){h.innerHTML=`După program<span class="yr">doar pentru Paul</span>`;return}if(tb==="sezon"){h.innerHTML=`Sezonul<span class="yr">ce lipsește</span>`;return}if(tb==="recomandari"){h.innerHTML=`Recomandări<span class="yr">cine aduce evenimente</span>`;return}
   if(tb==="evenimente"&&!D){h.innerHTML=`Evenimente`;return}
   h.innerHTML=tb==="evenimente"&&D?`Evenimente<span class="yr">${esc(D.title.big)}</span>`:`Rețetar<span class="yr">2026</span>`;
 }
@@ -7414,6 +7415,7 @@ window.__rec={calc};
 if(!V.hidden)start();
 })();
 
+
 /* ---------- Navigarea (dec. 2026) ----------
    Regula: totul stă pe o dată. Calendar = restanțele, evenimentele pe zile și De făcut; un eveniment deschis = dosarul lui, pe etape.
      Calendar · Cereri (cereri, contracte, oferte) · Marfă · Bani · Restul (echipa, rețetar, postări, feedback, date)
@@ -7429,6 +7431,7 @@ const G=admin?[
   {k:"marfa",t:"Marfă",v:[["marfa","Marfă"]]},
   {k:"bani",t:"Bani",v:[["bani","Încasări"],["raport","Raport și barmani"]]},
   {k:"rest",t:"Restul",v:[["echipa","Echipa"],["retete","Rețetar"],["postare","Postări"],["feedback","Feedback"],["date","Date și backup"]]},
+  ...(window.__cadouTab?[window.__cadouTab]:[]),   // „După program” (src/cadou.js)
 ]:F.acces===false?[
   {k:"echipa",t:"Disponibilitate",v:[["echipa","Disponibilitate"]]},    // fără cod: doar disponibilitatea
 ]:[
