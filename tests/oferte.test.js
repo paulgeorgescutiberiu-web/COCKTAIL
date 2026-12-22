@@ -54,9 +54,9 @@ for (const [nume, lista] of [["implicită", null], ["salvată mai demult", { doc
         const c = L.find(x => x.t.endsWith(t)); assert.ok(c, "lipsește oferta " + t); assert.match(c.u, /\/oferte\/cp-.*\.pdf$/);
       }
       assert.equal(L.some(c => /Symphony/.test(c.t)), !user && !!lista, "documentele „doar eu” nu ajung la barmani");
-      const lp = L.filter(c => /Lista de prețuri băuturi 2027/.test(c.t));
+      const lp = L.filter(c => /Lista de prețuri Pernod Ricard 2027/.test(c.t));
       assert.equal(lp.length, user ? 0 : 1, "lista de prețuri a furnizorului o vede doar Paul");
-      if (!user) assert.match(lp[0].u, /\/oferte\/cp-lista-preturi-bauturi\.pdf$/);
+      if (!user) assert.match(lp[0].u, /\/oferte\/pernod-lista-preturi-2027\.pdf$/);
       if (process.env.CP_SHOTS) await p.screenshot({ path: path.join(process.env.CP_SHOTS, `oferte-${user ? "barman" : "paul"}.png`), fullPage: true });
       assert.deepEqual(errors, []); await ctx.close();
     }
