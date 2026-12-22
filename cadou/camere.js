@@ -12,8 +12,13 @@ async function fise(){if(FISE)return FISE;const cp=window.__cp,out=[],vaz=new Se
   (await Promise.all(L.map(x=>window.__arh.get(x.k).catch(()=>{lipsa++;return null})))).forEach(v=>{try{pune(v)}catch(e){}});
   out.lipsa=lipsa;if(!lipsa)FISE=out;return out}
 const PERS=/^\s*(🏋|🏃|🧘|✅|💰|🔔|orchestra\b)/iu;
-K.anul=async an=>X.anul({C,an,contracte:K.contracte(),fise:await fise(),calendar:((K.st.stele||{})["a"+an]||{}).ev||[]});
-K.camere.stele=el=>{let an=new Date().getFullYear(),L=[],P=[],sel=-1,viu=true,opr=null,cauta="",gasite=null,tot=1,lipsa=0;
+/* ce ai bifat aici; dacă nu ai bifat încă, ce a adus Sezonul din calendar și pare eveniment */
+let SEZ=null;
+K.dinCalendar=an=>{const a=(K.st.stele||{})["a"+an];return a?a.ev||[]:((SEZ||{}).ev||[]).filter(e=>!((SEZ.ign||{})[e.id])&&X.pareEveniment(e))};
+K.areCalendar=an=>!!(K.st.stele||{})["a"+an]||!!(SEZ&&SEZ.at&&an>+SEZ.at.slice(0,4));
+const sez=async()=>{if(!SEZ)try{const d=await K.F.fs.doc(`${F.base}/privat/sezon`).get();SEZ=d.exists?d.data()||{}:{}}catch(e){SEZ={}}};
+K.anul=async an=>X.anul({C,an,contracte:K.contracte(),fise:(await sez(),await fise()),calendar:K.dinCalendar(an)});
+K.camere.stele=el=>{let an=K.anCerut||new Date().getFullYear(),L=[];K.anCerut=0;let P=[],sel=-1,viu=true,opr=null,cauta="",gasite=null,tot=1,lipsa=0;
   el.innerHTML=`<p class="cd-int">Fiecare stea e un eveniment. Anul merge în cerc, cu ianuarie sus; cu cât au fost mai mulți invitați, cu atât steaua e mai mare. Atinge una ca să vezi ce seară a fost.</p>
     <div class="cd-seg" data-ani></div><div class="cd-cer"><canvas role="img"></canvas><p class="cd-stea" aria-live="polite"></p></div><div data-jos></div>`;
   const cv=el.querySelector("canvas"),jos=el.querySelector("[data-jos]"),st=el.querySelector(".cd-stea");let W=0;
@@ -28,7 +33,7 @@ K.camere.stele=el=>{let an=new Date().getFullYear(),L=[],P=[],sel=-1,viu=true,op
     g.fillStyle="#FFFEF1";g.textAlign="center";g.textBaseline="alphabetic";g.font=`400 ${R*.27}px Anton,sans-serif`;g.fillText(String(Math.floor(n+1e-6)),0,R*.07);g.font=`600 ${Math.max(12,R*.075)}px Barlow,sans-serif`;g.fillStyle="rgba(255,254,241,.75)";g.fillText(`evenimente în ${an}`,0,R*.19);g.restore();return Q}
   function des(){W=Math.min(620,cv.parentNode.clientWidth-8);if(W<80)return;const g=K.panza(cv,W,W);g.clearRect(0,0,W,W);P=cer(g,W/2,W/2,W/2/1.16,tot,true)}
   function anima(){if(opr)opr();if(LIN.matches||!L.length){tot=1;des();return}tot=0;opr=K.bucla(cv,dt=>{tot=Math.min(1,tot+dt/2.6);des();return tot<1})}
-  function text(){const N=X.cifreleAnului(L,K.azi()),cal=((K.st.stele||{})["a"+an]||{}).ev||[],din=s=>L.filter(e=>e.s===s).length;
+  function text(){const N=X.cifreleAnului(L,K.azi()),cal=K.dinCalendar(an),din=s=>L.filter(e=>e.s===s).length;
     cv.setAttribute("aria-label",`${N.n} evenimente în ${an}`);st.textContent=L.length?"":`Nu am găsit niciun eveniment în ${an}.`;let h="",q="";
     if(N.n){const f=[];f.push(`<li><b>${esc(LUNI[N.varf][0].toUpperCase()+LUNI[N.varf].slice(1))}</b> e luna cea mai plină: ${pl(N.luni[N.varf],"eveniment","evenimente")}.</li>`);
       if(N.ziPlina[1]>1)f.push(`<li><b>${esc(data(N.ziPlina[0]))}</b>: ${N.ziPlina[1]} evenimente în aceeași zi.</li>`);
@@ -44,7 +49,7 @@ K.camere.stele=el=>{let an=new Date().getFullYear(),L=[],P=[],sel=-1,viu=true,op
     el.querySelector("[data-ani]").innerHTML=ani.map(y=>`<button type="button" data-an="${y}" aria-pressed="${y===an}">${y}</button>`).join("");
     const f=await fise();lipsa=f.lipsa;const l=await K.anul(a);if(!viu||a!==an)return;L=l;text();m===false?(tot=1,des()):anima()}
   async function calendar(){const a=an,out=[];try{const cit=async(x,y)=>{const R=await window.__gcal.range(X.iso(x),X.iso(y));if(R.length<240||X.iso(x)>=X.iso(y))return R;const m=C.addDays(x,Math.floor((y-x)/1728e5));return [...await cit(x,m),...await cit(C.addDays(m,1),y)]};
-      for(let m=0;m<12;m++){if(!viu||a!==an)return;cauta=`Citesc ${LUNI[m]}…`;text();(await cit(new Date(a,m,1),new Date(a,m+1,0))).forEach(e=>{const s=e.start||{},d=String(s.dateTime||s.date||"");if(!d||!e.summary||PERS.test(e.summary)||out.some(x=>x.id===e.id))return;out.push({id:e.id,n:e.summary.replace(/^[✔✓️\s]+/u,"").slice(0,90),d:d.slice(0,10),ora:s.dateTime?d.slice(11,16):"",att:(e.attachments||[]).map(f=>({id:String(f.fileId||f.fileUrl||""),t:""})).filter(f=>f.id)})})}
+      for(let m=0;m<12;m++){if(!viu||a!==an)return;cauta=`Citesc ${LUNI[m]}…`;text();(await cit(new Date(a,m,1),new Date(a,m+1,0))).forEach(e=>{const s=e.start||{},d=String(s.dateTime||s.date||"");if(!d||!e.summary||PERS.test(e.summary)||out.some(x=>x.id===e.id))return;out.push({id:e.id,n:X.eon(e.summary.replace(/^[✔✓️\s]+/u,"").slice(0,90)),d:d.slice(0,10),ora:s.dateTime?d.slice(11,16):"",att:(e.attachments||[]).map(f=>({id:String(f.fileId||f.fileUrl||""),t:""})).filter(f=>f.id)})})}
       const ale=new Set((((K.st.stele||{})["a"+a]||{}).ev||[]).map(e=>e.id)),baza=X.anul({C,an:a,contracte:K.contracte(),fise:await fise(),calendar:[]}).map((e,i)=>({id:"b"+i,dataEv:e.d,locatie:e.n}));
       cauta="";if(!viu||a!==an)return;gasite=C.faraContract(out.filter(e=>e.d.slice(0,4)===String(a)),baza,{}).map(e=>({...e,ok:ale.has(e.id)||X.pareEveniment(e)}))}
     catch(e){cauta="";spune(e&&e.msg||"Nu am putut citi calendarul. Verifică internetul și conectarea la Google.")}if(viu&&a===an)text()}

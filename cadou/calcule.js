@@ -9,13 +9,23 @@ function zar(s){let a=s>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15
 /* ---------- Anul în stele: evenimentele unui an, din contracte + fișe + ce ai ales din Google Calendar, fără dubluri ---------- */
 function anul(o){const {C,an}=o,din=d=>String(d||"").slice(0,4)===String(an),out=[];
   const toate=(o.contracte||[]).filter(c=>c&&c.dataEv),ct=toate.filter(c=>din(c.dataEv)),idCt=new Set(toate.map(c=>c.id));
-  const F=[],vaz=new Set();(o.fise||[]).forEach(f=>{const k=f.d+"|"+String(f.n).toUpperCase();if(!din(f.d)||vaz.has(k))return;vaz.add(k);F.push(f)});
+  const F=[],vaz=new Set();(o.fise||[]).forEach(f0=>{const f={...f0,n:eon(f0.n)};const k=f.d+"|"+String(f.n).toUpperCase();if(!din(f.d)||vaz.has(k))return;vaz.add(k);F.push(f)});
   ct.forEach(c=>{const f=F.find(f=>f.ct===c.id);out.push({d:c.dataEv,ora:c.oraEv||(f&&f.ora)||"",n:C.titlu(c.locatie||c.nume||"Fără nume"),inv:cifre(c.invitati)||cifre(f&&f.inv),s:"contract"})});
-  const libF=C.faraContract(F.filter(f=>!(f.ct&&idCt.has(f.ct))).map((f,i)=>({...f,id:"f"+i,inv0:cifre(f.inv)})),ct.filter(c=>!F.some(f=>f.ct===c.id)),{}).filter(f=>!f.poate);
-  libF.forEach(f=>out.push({d:f.d,ora:f.ora||"",n:f.n,inv:f.inv0||f.inv||0,s:"fișă"}));
+  /* fișa fără cod de contract: întâi după nume (o versiune mai veche a fișei unui contract), apoi, dacă în ziua aceea e un contract fără fișă, poate e chiar el: nu o număr */
+  const rest=F.filter(f=>!(f.ct&&idCt.has(f.ct))).map((f,i)=>({...f,id:"f"+i,inv0:cifre(f.inv)}));
+  const libF=strange(C.faraContract(C.faraContract(rest,ct,{}),ct.filter(c=>!F.some(f=>f.ct===c.id)),{}).filter(f=>!f.poate));
+  libF.forEach(f=>out.push({d:f.d,ora:f.ora||"",n:f.n,inv:f.inv0||f.inv||0,s:"fișă",nb:f.nb}));
   const pseudo=ct.concat(libF.map(f=>({id:"p"+f.id,dataEv:f.d,locatie:f.n})));
-  C.faraContract((o.calendar||[]).filter(e=>din(e.d)),pseudo,{}).forEach(e=>out.push({d:e.d,ora:e.ora||"",n:e.n,inv:e.inv||0,s:"calendar"}));
+  C.faraContract((o.calendar||[]).filter(e=>din(e.d)).map(e=>({...e,n:eon(e.n)})),pseudo,{}).forEach(e=>out.push({d:e.d,ora:e.ora||"",n:e.n,inv:e.inv||0,s:"calendar"}));
   return out.sort((a,b)=>(a.d+(a.ora||"99")).localeCompare(b.d+(b.ora||"99")))}
+/* un eveniment împărțit pe mai multe baruri are câte o fișă pe bar: îl număr o dată.
+   „X · BAR 1, BAR 2” (împărțit din aplicație): invitații sunt deja împărțiți, îi adun. Fișe din aceeași zi, cu același număr de invitați și un nume propriu comun: același eveniment, scris de mână. */
+const eon=s=>String(s||"").replace(/\bE[.\s]*ON\b/gi,"Eon"),COMUN=/^(nunt|botez|cununi|petrecer|major|anivers|corporate|even|dreapta|stanga|scena|brad|centru|intrare|teras|sala|salon|hotel|restaurant|pensiun|sibiu|bar$|baruri$|party$|gala$|barman|cocktail)/;
+const proprii=s=>curat(s).split(" ").filter(x=>x.length>2&&!/^\d+$/.test(x)&&!COMUN.test(x));
+function strange(L){const G=[];L.forEach(f=>{const b=String(f.n).match(/^(.*?)\s*·?\s*BAR\s*\d+\s*$/i),baza=b&&b[1].toUpperCase(),w=proprii(f.n);
+    const g=G.find(g=>g.d===f.d&&(baza?g.baza===baza:!g.baza&&f.inv0>0&&g.inv0===f.inv0&&g.w.some(x=>w.includes(x))));
+    if(!g){G.push({...f,baza,w,nb:1,n:baza?b[1]:f.n});return}g.nb++;if(baza)g.inv0+=f.inv0;else g.w=g.w.filter(x=>w.includes(x))});
+  return G.map(g=>g.nb<2?g:{...g,n:`${g.baza?g.n:g.w.map(x=>x[0].toUpperCase()+x.slice(1)).join(" ")} (${g.nb} baruri)`})}
 const EVENIMENT=/nunt|botez|cununi|major|anivers|corporate|petrecer|party|banchet|gal[aă]\b|bar mobil|cocktail|barman/i;
 const pareEveniment=e=>EVENIMENT.test(e.n)||(e.att||[]).length>0||e.inv>=20;
 function cifreleAnului(L,azi){const luni=Array(12).fill(0),zile={},sapt={};let inv=0,cuInv=0;
@@ -94,6 +104,6 @@ function plan(o){const venit=(+o.venit||0),prof=(+o.profit||0)+venit*(+o.scump||
 /* mediile din evenimentele cu rentabilitatea calculată (Contracte → Rentabilitate) */
 function medii(CT){const R=(CT||[]).filter(c=>c.rent&&c.rent.calc&&Number(c.rent.calc.venit)>0);if(!R.length)return null;const m=k=>Math.round(R.reduce((a,c)=>a+Number(c.rent.calc[k]||0),0)/R.length);return {n:R.length,venit:m("venit"),profit:m("profit")}}
 
-const X={iso,zi,cifre,zar,anul,pareEveniment,cifreleAnului,seara,compara,ING,ing,pahar,cost,culoare,inventeaza,seConfunda,reteteJoc,tava,corect,calibrare,sambete,plan,medii};
+const X={eon,iso,zi,cifre,zar,anul,pareEveniment,cifreleAnului,seara,compara,ING,ing,pahar,cost,culoare,inventeaza,seConfunda,reteteJoc,tava,corect,calibrare,sambete,plan,medii};
 if(typeof module!=="undefined"&&module.exports)module.exports=X;else rad.CadouCalc=X;
 })(typeof window!=="undefined"?window:globalThis);

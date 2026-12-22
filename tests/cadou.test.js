@@ -39,6 +39,15 @@ test("anul: contractul, fișa și calendarul aceluiași eveniment se numără o 
   const N = X.cifreleAnului(L, "2027-07-20"); assert.deepEqual([N.n, N.trecute, N.inv, N.varf, N.ziPlina[1], N.pauza.z], [3, 2, 400, 6, 2, 15]);
 });
 
+test("anul: evenimentul împărțit pe baruri și fișa veche a unui contract nu se numără în plus", () => {
+  const f = (n, inv, ct) => ({ n, d: "2026-12-04", inv, ct }), A = (fise, contracte = []) => X.anul({ C, an: 2026, contracte, fise }).map(e => [e.n, e.inv]);
+  assert.deepEqual(A([f("Brad Dreapta Demo", 600), f("Scena Stanga Demo", 600), f("Scena Dreapta Demo", 600), f("Altceva", 600)]), [["Demo (3 baruri)", 600], ["Altceva", 600]]);
+  assert.deepEqual(A([f("Scena E On", 600), f("Brad Eon", 600)]), [["Eon (2 baruri)", 600]]);
+  assert.deepEqual(A([f("NUNTA X · BAR 1", 100), f("NUNTA X · BAR 2", 100)]), [["NUNTA X (2 baruri)", 200]]);
+  assert.deepEqual(A([f("Nunta Pop", 200), f("Nunta Dan", 200)]).length, 2, "două nunți diferite rămân două");
+  assert.deepEqual(A([f("Firma", 150, "c"), f("Firma Hotel", "")], [{ id: "c", nume: "FIRMA", dataEv: "2026-12-04", invitati: "150" }]), [["Firma", 150]]);
+});
+
 test("seara: aceeași seară iese la fel; mai mulți barmani, mai puțină așteptare; se potrivește cu regula 1/2/3", () => {
   const o = { invitati: 150, barmani: 2, pahare: 4, ore: 10, sec: 45, ritm: "nunta" };
   assert.deepEqual(X.seara(o).p90, X.seara(o).p90); assert.equal(X.seara(o).N, 600);

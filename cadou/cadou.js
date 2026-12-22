@@ -18,6 +18,7 @@ const K={esc,pl,nr,X,C,F,LIN,spune,camere:{},get st(){return ST},
   cereri:()=>window.__qr&&window.__qr.data?window.__qr.data().LEADS:[],
   retete(){try{return JSON.parse(document.getElementById("recipes-data").textContent)||[]}catch(e){return []}},
   azi:()=>X.iso(new Date()),
+  deschide:k=>deschide(k),
   /* bucla de desen: se oprește singură când pleci din cameră sau din tab */
   bucla(el,f){let id=0,viu=true,t0=0;const pas=t=>{if(!viu)return;if(!el.isConnected){viu=false;return}const dt=t0?Math.min(.1,(t-t0)/1000):0;t0=t;if(!V.hidden&&f(dt)===false){viu=false;return}id=requestAnimationFrame(pas)};id=requestAnimationFrame(pas);return()=>{viu=false;cancelAnimationFrame(id)}},
   panza(cv,w,h){const r=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*r);cv.height=Math.round(h*r);cv.style.width=w+"px";cv.style.height=h+"px";const g=cv.getContext("2d");g.setTransform(r,0,0,r,0,0);return g}};

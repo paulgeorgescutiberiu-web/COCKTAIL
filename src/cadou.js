@@ -4,7 +4,7 @@
    Ascuns pe un dispozitiv: cp-cadou-ascuns în memoria browserului; se întoarce cu ?cadou în adresă. */
 (function(){
 const V=document.getElementById("v-cadou"),F=window.CPFS;if(!V||!F||!F.isAdmin)return;
-const VER="1";   // crește la orice modificare în cadou/, ca telefonul să ia fișierele noi
+const VER="2";   // crește la orice modificare în cadou/, ca telefonul să ia fișierele noi
 try{if(/[?&]cadou\b/.test(location.search))localStorage.removeItem("cp-cadou-ascuns");if(localStorage.getItem("cp-cadou-ascuns"))return}catch(e){}
 window.__cadouTab={k:"cadou",t:"Cadou",v:[["cadou","După program"]]};
 let P=null;
