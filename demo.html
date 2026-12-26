@@ -947,9 +947,8 @@ html.cu-bara body{padding-bottom:var(--bara)}
 .hm-r small{display:block;color:var(--muted);font-size:.82rem}.hm-r b{display:block;font-size:1.05rem}.hm-r span{color:var(--muted);font-size:.92rem}
 .hm-r.urg{border-color:#A3321F}.hm-r.urg b{color:var(--danger)}
 .hm-h{font:700 1rem/1.3 Barlow,system-ui,sans-serif;margin:22px 2px 8px}.hm-h small{color:var(--muted);font-weight:500;margin-left:8px}
-.hm-g{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:700px){.hm-g{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-top{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hm-g{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:700px){.hm-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .hm-i{font:inherit;font-weight:600;line-height:1.2;color:inherit;text-align:left;cursor:pointer;min-height:50px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);overflow-wrap:break-word}
-.hm-top .hm-i{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf);min-height:60px}
 #hmRez{display:grid;gap:8px}.hm-rz{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}.hm-rz>button{flex:1 1 200px}.hm-rz b,.hm-rz small{display:block}.hm-rz small{color:var(--muted)}.hm-rz .btn{display:flex;align-items:center}
 .hm-bar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (min-width:700px){.hm-bar{padding-left:calc(50vw - 300px);padding-right:calc(50vw - 300px)}}
@@ -963,6 +962,14 @@ html.cu-bara .en-save,html.cu-bara .st-save{bottom:var(--bara)}html.cu-bara{scro
 @media print{.hm-bar{display:none}}
 html.la-acasa .hm-rz:has(.btn)>button{flex-basis:100%}
 html.la-acasa h1{font-size:clamp(1.5rem,7.2vw,3rem);margin:6px auto 10px}html.la-acasa h1 .yr{display:inline;margin-left:.3em}
+.hm-mom{display:grid;gap:8px}.hm-mo{border:1.5px solid var(--leaf);border-radius:14px;background:var(--card);overflow:hidden;scroll-margin:12px 0 calc(var(--bara,0px) + 12px)}
+.hm-mb{font:inherit;color:inherit;background:none;border:0;cursor:pointer;width:100%;min-height:66px;padding:10px 14px;display:flex;align-items:center;gap:12px;text-align:left}
+.hm-mb i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--leaf);color:var(--on-leaf);font-style:normal;font-weight:700}
+.hm-mb span{flex:1;min-width:0}.hm-mb b{display:block;font-size:1.12rem;line-height:1.25}.hm-mb small{display:block;color:var(--muted);font-size:.9rem;line-height:1.3}.hm-mb::after{content:"▾";color:var(--muted)}
+.hm-mo.on .hm-mb{background:var(--leaf);color:var(--on-leaf)}.hm-mo.on .hm-mb small,.hm-mo.on .hm-mb::after{color:inherit}.hm-mo.on .hm-mb::after{content:"▴"}.hm-mo.on .hm-mb i{background:var(--gold);color:#1A1A18}
+.hm-ml{display:grid}.hm-ml .hm-i{border:0;border-top:1.5px solid var(--line);border-radius:0;background:none;padding:12px 14px 12px 60px;min-height:54px}.hm-ml .hm-i:first-child{border-top:0}.hm-ml small{display:block;color:var(--muted);font-weight:500}
+@media (min-width:700px){.hm-ml{grid-template-columns:1fr 1fr}.hm-ml .hm-i:nth-child(2){border-top:0}}
+.hm-toate{margin-top:22px}.hm-toate>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;color:var(--muted);text-decoration:underline;padding:0 2px}
 </style>
 <style>#demoBar{display:flex;gap:6px 14px;align-items:center;justify-content:center;flex-wrap:wrap;background:#1A1A18;color:#FFFEF1;font:600 14px/1.35 Barlow,sans-serif;padding:9px 14px;text-align:center}
 #demoBar b{color:#E3B25C}#demoBar button{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
@@ -7614,10 +7621,10 @@ window.__aziRender=renderAzi;
 })();
 
 /* ---------- Acasă (26 dec. 2026, cerut de Paul) ----------
-   Primul ecran al administratorului: căutarea, ce urmează, cele mai folosite butoane și TOATE funcțiile într-o singură listă, pe subiecte.
+   Primul ecran al administratorului: căutarea, ce urmează, restanțele și 5 momente ale lucrului (MOM: „M-a contactat un client”…);
+   apeși pe moment și vezi doar ce îți trebuie atunci. TOATE funcțiile (S), pe subiecte, stau jos, închise. Prima variantă, cu toate la vedere, nu i s-a părut intuitivă.
    Jos, bara fixă (Acasă · Calendar · Caută · Adaugă) înlocuiește taburile de sus. Ecranele din spate rămân cele vechi: aici doar se deschid.
-   Funcție nouă în aplicație = un rând nou în S (nume, cuvinte de căutat, ce deschide). Barmanii nu au Acasă.
-   Cele mai folosite: numărate pe dispozitiv (cp-acasa), schimbate cel mult o dată pe săptămână, ca butoanele să nu se mute sub deget. */
+   Funcție nouă în aplicație = un rând nou în S (nume, cuvinte de căutat, ce deschide). Barmanii nu au Acasă. */
 (function(){
 const F=window.CPFS,H=document.documentElement,main=document.querySelector("main"),tabs=document.querySelector("nav.tabs");
 if(!F||!F.isAdmin||!H.classList.contains("grp")||!main||!window.__go)return;
@@ -7635,6 +7642,9 @@ function dupa(sel,ce,apoi){const n=++tura,cauta=typeof sel==="function"?sel:()=>
     x.scrollIntoView({block:"start",behavior:"auto"});window.scrollBy(0,x.closest("#v-contracte")&&document.querySelector(".ct-sbar")?-76:-12);x.classList.add("hm-arata");setTimeout(()=>x.classList.remove("hm-arata"),1800)})()}
 const urm=()=>{const L=(E().lista?E().lista():[]).filter(e=>e.zi&&e.zi>=azi()).sort((a,b)=>(a.zi+(a.ora||"99")).localeCompare(b.zi+(b.ora||"99")));return L[0]||null};
 const azi=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+/* returul se scrie în noaptea evenimentului sau a doua zi: cel de azi, altfel ultimul trecut, altfel următorul */
+const deRetur=()=>{const L=(E().lista?E().lista():[]).filter(e=>e.zi&&e.zi<=azi()).sort((a,b)=>(b.zi+(a.ora||"99")).localeCompare(a.zi+(b.ora||"99")));return L[0]||urm()};
+const laRetur=()=>{const e=deRetur();if(e)go(`ev:${e.id}:retur`);else{go("cal");spune("Nu ai niciun eveniment în fișă.")}};
 const laUrm=(m,sel)=>()=>{const e=urm();if(!e){go("cal");spune("Nu ai niciun eveniment viitor în fișă. Alege-l din Calendar.");return}go(`ev:${e.id}:${m}`);if(sel)dupa(sel)};
 /* „ev:ziua” = lista din Calendar, chiar dacă ai o fișă începută (ea rămâne păstrată) */
 const inCal=(sel,ce)=>()=>{go("ev:ziua");dupa(sel,ce||"tacut")};
@@ -7648,7 +7658,7 @@ const S=[
   ["dosar","Dosarul, pas cu pas","pasi etape contract transport print recenzie",laUrm("pasi")],
   ["fisa","Fișa evenimentului","marfa ora locatie echipa modifica",laUrm("fisa")],
   ["incarcare","Încărcare","bifat depozit masina plecare lista",laUrm("incarcare")],
-  ["retur","Retur","intors ramas consumat inapoi",laUrm("retur")],
+  ["retur","Retur","intors ramas consumat inapoi",laRetur],
   ["meniupers","Meniul personalizat","tema invitatie claude tiparit print",laUrm("fisa",".mp")]]],
  ["Evenimente",[
   ["cal","Calendar","evenimente program zile saptamana luna",()=>go("cal")],
@@ -7710,15 +7720,15 @@ const ASC=[
 const faraCadou=x=>x[0]!=="cadou"||!!document.querySelector('.grpnav [data-g="cadou"]');
 const TOT=()=>S.flatMap(([g,L])=>L.filter(faraCadou).map(x=>({id:x[0],t:x[1],k:x[2],f:x[3],s:g}))).concat(ASC.map(x=>({id:x[0],t:x[1],k:x[2],f:x[3],s:x[4]})));
 
-/* ---- cele mai folosite ---- */
-const DEF=["nou","ofpers","contracte","incas","chelt","stoc"];
-let UZ={n:{},w:"",L:DEF};try{UZ={...UZ,...JSON.parse(localStorage.getItem("cp-acasa")||"{}")}}catch(e){}
-const tine=()=>{try{localStorage.setItem("cp-acasa",JSON.stringify(UZ))}catch(e){}};
-function top6(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);const w=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-  if(UZ.w!==w){const ok=new Set(TOT().map(x=>x.id)),F6=Object.entries(UZ.n).filter(([k,v])=>v>=3&&ok.has(k)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-    const ales=[...new Set([...F6,...DEF])].slice(0,6);UZ.L=[...(UZ.L||[]).filter(k=>ales.includes(k)),...ales.filter(k=>!(UZ.L||[]).includes(k))];UZ.w=w;tine()}   // cine rămâne își păstrează locul
-  return UZ.L}
-function porneste(id){const x=TOT().find(y=>y.id===id);if(!x)return;UZ.n[id]=(UZ.n[id]||0)+1;tine();inchideMeniu();x.f()}
+/* ---- momentele, în ordinea în care lucrează Paul: [cheie, titlu, ce cuprinde, [[funcția, cum îi spunem aici]]] ---- */
+const MOM=[
+ ["client","M-a contactat un client","cerere, ofertă, meniu, contract",[["cernou","Notez cererea"],["cereri","Cererile fără răspuns"],["ofpers","Fac o ofertă personalizată"],["oferte","Trimit meniul sau oferta PDF"],["ctnou","Fac contractul"]]],
+ ["preg","Pregătesc evenimentul","fișa, comanda, cumpărăturile, echipa",[["nou","Eveniment nou"],["fisa","Fișa evenimentului"],["stoc","Comanda la furnizor"],["metro","Lista pentru Metro"],["premix","Premixurile"],["echipa","Cine poate lucra"]]],
+ ["la","Sunt la eveniment","încărcare, retur, QR, rețete",[["incarcare","Încărcarea"],["retur","Returul"],["qr","QR-urile pentru bar"],["retete","Rețetarul"]]],
+ ["gata","S-a terminat evenimentul","consum, rest de încasat, barmani, mulțumiri",[["consum","Consumul"],["rest","Ce am de încasat"],["plata","Plata barmanilor"],["a-multumiri","Mulțumirea către client"]]],
+ ["bani","Bani","încasare, cheltuială, cum stă luna",[["incas","Am încasat"],["chelt","Am cheltuit"],["luna","Cum stă luna"],["an","Raportul pe an"]]]];
+let DESCHIS="",TOATE=false;   // ce e deschis acum, ca să găsești la fel când te întorci pe Acasă
+function porneste(id){const x=TOT().find(y=>y.id===id);if(!x)return;inchideMeniu();x.f()}
 
 /* ---- ecranul ---- */
 const V=document.createElement("section");V.id="v-acasa";V.setAttribute("aria-label","Acasă");
@@ -7726,11 +7736,11 @@ V.innerHTML=`<label class="hm-l" for="hmQ">Caută în toată aplicația</label><
 main.prepend(V);
 const q=V.querySelector("#hmQ"),MSG=V.querySelector("#hmMsg"),REZ=V.querySelector("#hmRez"),CORP=V.querySelector("#hmCorp");
 const but=x=>`<button type="button" class="hm-i" data-hm="${x.id}">${esc(x.t)}</button>`;
-function corp(){const T=TOT(),u=urm(),L=top6().map(id=>T.find(x=>x.id===id)).filter(Boolean),r=document.querySelector("#calRest>summary"),rb=r&&r.querySelector("b"),rs=r&&r.querySelector("span"),urg=document.getElementById("calRest");
+function corp(){const u=urm(),ur=deRetur(),r=document.querySelector("#calRest>summary"),rb=r&&r.querySelector("b"),rs=r&&r.querySelector("span"),urg=document.getElementById("calRest");
   const h=`<div class="hm-azi">${u?`<button type="button" class="hm-r" data-hmev="${esc(u.id)}"><small>Urmează${u.zi===azi()?" azi":""}</small><b>${esc(u.nume)}</b><span>${esc([C.ziSiData?C.ziSiData(u.zi):u.zi,u.ora,u.pers?u.pers+" persoane":""].filter(Boolean).join(" · "))}</span></button>`:`<button type="button" class="hm-r" data-hm="cal"><small>Urmează</small><b>Niciun eveniment în fișă</b><span>vezi Calendarul</span></button>`}
     <button type="button" class="hm-r${urg&&urg.classList.contains("urg")?" urg":""}" data-hm="rest"><small>De rezolvat</small><b>${esc(rb?rb.textContent:"Restanțe")}</b><span>${esc(rs?rs.textContent:"")}</span></button></div>
-  <h2 class="hm-h">Cele mai folosite</h2><div class="hm-g hm-top">${L.map(but).join("")}</div>
-  ${S.map(([g,X])=>`<h2 class="hm-h">${g}${g==="Evenimentul următor"&&u?`<small>${esc(u.nume)}</small>`:""}</h2><div class="hm-g">${X.filter(faraCadou).map(x=>but({id:x[0],t:x[1]})).join("")}</div>`).join("")}`;
+  <h2 class="hm-h">Ce faci acum?</h2><div class="hm-mom">${MOM.map(([k,t,d,L],n)=>{const o=DESCHIS===k;return `<div class="hm-mo${o?" on":""}"><button type="button" class="hm-mb" data-mom="${k}" aria-expanded="${o}"><i>${n+1}</i><span><b>${t}</b><small>${d}</small></span></button>${o?`<div class="hm-ml">${L.map(([id,n])=>{const e=id==="retur"?ur:id==="fisa"||id==="incarcare"?u:null;return `<button type="button" class="hm-i" data-hm="${id}">${esc(n)}${e?`<small>${esc(e.nume)}</small>`:""}</button>`}).join("")}</div>`:""}</div>`}).join("")}</div>
+  <details class="hm-toate"${TOATE?" open":""}><summary>Toate funcțiile</summary>${S.map(([g,X])=>`<h2 class="hm-h">${g}${g==="Evenimentul următor"&&u?`<small>${esc(u.nume)}</small>`:""}</h2><div class="hm-g">${X.filter(faraCadou).map(x=>but({id:x[0],t:x[1]})).join("")}</div>`).join("")}</details>`;
   if(CORP.dataset.h!==h){CORP.dataset.h=h;CORP.innerHTML=h}}
 
 /* ---- căutarea ---- */
@@ -7763,7 +7773,9 @@ function cauta(){barmani();const txt=nrm(q.value),cif=q.value.replace(/\D/g,"");
 function deschide(i){const x=AFIS[i];if(!x)return;q.blur();if(x.id)porneste(x.id);else x.f()}
 q.addEventListener("input",cauta);
 q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();deschide(0)}else if(e.key==="Escape"){q.value="";cauta()}});
-V.addEventListener("click",e=>{const r=e.target.closest("[data-rz]"),b=e.target.closest("[data-hm]"),v=e.target.closest("[data-hmev]");
+V.addEventListener("toggle",e=>{if(e.target.matches(".hm-toate"))TOATE=e.target.open},true);
+V.addEventListener("click",e=>{const m=e.target.closest("[data-mom]");if(m){DESCHIS=DESCHIS===m.dataset.mom?"":m.dataset.mom;corp();const x=V.querySelector(`[data-mom="${m.dataset.mom}"]`);x.focus({preventScroll:true});x.parentNode.scrollIntoView({block:"nearest"});return}
+  const r=e.target.closest("[data-rz]"),b=e.target.closest("[data-hm]"),v=e.target.closest("[data-hmev]");
   if(r)deschide(+r.dataset.rz);else if(b)porneste(b.dataset.hm);else if(v)go("ev:"+v.dataset.hmev)});
 
 /* ---- bara de jos ---- */

@@ -32,9 +32,20 @@ test("Acasă: căutarea găsește butoane, clienți, telefoane, produse și reț
   await p.click("#panel .close"); await p.fill("#hmQ", "cheltuiala"); await p.press("#hmQ", "Enter"); await p.waitForSelector(".bn-form.out");
   assert.deepEqual(errors, []); await ctx.close();
 });
+test("Acasă: cinci momente, unul deschis o dată; lista completă e închisă; ce e deschis rămâne la întoarcere", async () => {
+  const { p, ctx, errors } = await open();
+  assert.deepEqual(await p.$$eval("[data-mom] b", L => L.map(x => x.textContent)), ["M-a contactat un client", "Pregătesc evenimentul", "Sunt la eveniment", "S-a terminat evenimentul", "Bani"]);
+  assert.equal(await p.$$eval("#hmCorp .hm-i", L => L.filter(x => x.checkVisibility()).length), 0, "nimic de citit până nu alegi");
+  for (const [m, n] of [["client", 5], ["preg", 6], ["la", 4], ["gata", 4], ["bani", 4]]) { await p.click(`[data-mom="${m}"]`); assert.equal(await p.$$eval(".hm-ml", L => L.length), 1);
+    assert.equal(await p.$$eval(".hm-ml [data-hm]", L => L.length), n); }
+  await p.click('.hm-ml [data-hm="chelt"]'); await p.waitForSelector(".bn-form.out"); await p.click('[data-bar="acasa"]'); assert.ok(await p.isVisible('.hm-ml [data-hm="incas"]'));
+  await p.click('[data-mom="bani"]'); assert.equal(await p.$(".hm-ml"), null);
+  await p.click('[data-mom="gata"]'); await p.click('.hm-ml [data-hm="a-multumiri"]'); assert.ok(await p.isVisible("#v-contracte"));
+  assert.deepEqual(errors, []); await ctx.close();
+});
 test("Acasă: fiecare buton din listă deschide ce spune", async () => {
   const { p, ctx, errors } = await open();
-  const ID = await p.$$eval("#hmCorp .hm-g:not(.hm-top) [data-hm]", L => L.map(x => x.dataset.hm));
+  const ID = await p.$$eval(".hm-toate [data-hm]", L => L.map(x => x.dataset.hm));
   const VAZ = { dosar: "#evPasi", fisa: '[data-mode="fisa"][aria-selected="true"]', incarcare: '[data-mode="incarcare"][aria-selected="true"]', retur: '[data-mode="retur"][aria-selected="true"]', meniupers: ".mp", cal: "#calRest", rest: "#calRest[open]",
     nou: '[data-en="nume"]', defacut: "#aziSr", sezon: "#v-sezon", preia: "[data-calgo], #evView", excel: "#calRest", arhiva: '#evView :text("De fiecare dată când")', chat: ".sp-chat-d[open]", cereri: ".qr-leads", cernou: ".qr-leads input", contracte: "#v-contracte", ctnou: "text=Câmpurile cu", ofpers: ".op-ov",
     oferte: ".of-card", domeniu: "text=Doar alegerea meniului", necesar: "text=Necesar pentru client", recom: "#v-recomandari", total: '[data-mf="total"][aria-selected="true"]', stoc: "#v-stoc", metro: "#v-sapt", premix: '[data-mf="prep"][aria-selected="true"]', consum: '[data-mf="consum"][aria-selected="true"]',
@@ -42,7 +53,7 @@ test("Acasă: fiecare buton din listă deschide ce spune", async () => {
     retete: "#v-retete", retnoua: "#panel .editor", qr: "#v-evenimente", postari: "#v-postare", feedback: "#v-echipa", firma: "#v-contracte", backup: "#v-contracte [data-bk]", uz: "#uzBox" };
   assert.ok(ID.length >= 42, String(ID.length)); assert.equal(new Set(ID).size, ID.length);
   for (const id of ID) { assert.ok(VAZ[id], "fără verificare: " + id);
-    await p.click(`#hmCorp .hm-g:not(.hm-top) [data-hm="${id}"]`);
+    await p.click(".hm-toate > summary"); await p.click(`.hm-toate [data-hm="${id}"]`);
     await p.waitForSelector(VAZ[id], { timeout: 6000 }).catch(() => assert.fail(id + " nu deschide " + VAZ[id]));
     await p.goto(DEMO); await p.waitForFunction(() => window.__acasa && window.__acasa.on() && window.__qr.data().CT.length); }
   assert.deepEqual(errors, []); await ctx.close();
