@@ -667,6 +667,7 @@ function parseRet(s){s=String(s).trim().replace(",",".");if(s==="")return null;c
 const MARFA_R=["total","consum","prep","preturi"];
 function heading(){
   const h=document.querySelector("h1");if(!h||document.documentElement.classList.contains("only-sapt")&&store.get("tab","evenimente")!=="sapt")return;
+  if(window.__acasa&&window.__acasa.on()){h.innerHTML=`Acasă<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"short"}).replace(".",""))}</span>`;return}
   const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=evAdm()?`Marfă<span class="yr">stoc și comandă</span>`:`Stoc<span class="yr">depozit</span>`;return}if(tb==="contracte"&&window.__ctMode&&window.__ctMode()==="firma"){h.innerHTML=`Date<span class="yr">firma și backup</span>`;return}if(tb==="echipa"&&evAdm()&&window.__dispMode&&window.__dispMode()==="fb"){h.innerHTML=`Feedback<span class="yr">de la invitați</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=/[?&]sapt\b/.test(location.search)?`Săptămâna<span class="yr">pașii până la eveniment</span>`:`Marfă<span class="yr">lista pentru Metro</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=window.CPFS&&window.CPFS.acces===false?`Disponibilitate<span class="yr">când poți lucra</span>`:`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
   if(tb==="evenimente"&&evAdm()){const e=D&&D.events.find(x=>x.id===route);
     if((e&&!(fisaVeche()&&!SHOW_OLD))||(EN&&EN.col!=null)){h.innerHTML=`Evenimentul<span class="yr">${esc(e&&e.date?dShort(e.date):"")}</span>`;return}
@@ -910,6 +911,10 @@ window.__ev={
   go:(r,m)=>{if(EN&&route==="nou")enGrab();if(m)evMode=m,store.set("evmode",m),GO_M=true;go(r)},
   ciorna:()=>EN?(EN.col!=null?"ev":"evl"):null,   // fișa începută și nesalvată: o găsești unde ai lăsat-o
   apropiat(){if(!D)return null;const t=dKey(new Date()),S=[...D.events].sort((a,b)=>(dKey(a.date)+(a.time||"99")).localeCompare(dKey(b.date)+(b.time||"99")));return (S.find(e=>evDay(e)>=t)||S[S.length-1]||{}).id||null},
+  /* pentru căutarea de pe Acasă: evenimentele din fișă, marfa cu totaluri, rețetele */
+  lista:()=>D?D.events.map(e=>({id:e.id,nume:e.name,zi:dKey(e.date)||"",ora:e.time||"",pers:typeof e.persons==="number"?e.persons:"",extra:[...(e.team||[]),...(e.notesRaw||[]),e.transport,e.dateRaw].map(x=>typeof x==="string"?x:"").join(" ")})):[],
+  produse:()=>D?D.items.filter(it=>QTY_CATS.includes(it.cat)).map(it=>{const N=D.events.map(e=>e.values[it.key]).filter(x=>x&&typeof x.v==="number");return {t:it.label,n:N.length?Math.round(N.reduce((s,x)=>s+x.v,0)*100)/100:null}}):[],
+  retete:()=>R,reteta:id=>openRecipe(id),
   deschis:()=>D&&D.events.some(e=>e.id===route)?route:null,
   marfa:id=>{const e=D&&D.events.find(x=>x.id===id);return e?loadStats(e):{n:0,ok:0}},
   retur:id=>{const e=D&&D.events.find(x=>x.id===id);if(!e)return {n:0,ok:0};const s=retStats(e);return {n:s.all.length,ok:s.filled,fara:retFara(e).length}},
@@ -941,6 +946,7 @@ loadData();render();
 /*@include recomandari.js*/
 /*@include cadou.js*/
 /*@include navigatie.js*/
+/*@include acasa.js*/
 /*@include rezumat.js*/
 /* After a save reloads the page, reopen what was being edited */
 {const id=sess.get("open"),msg=sess.get("okmsg");sess.set("open",null);sess.set("okmsg",null);

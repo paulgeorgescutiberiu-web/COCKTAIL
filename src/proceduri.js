@@ -5,7 +5,7 @@
       Nu contează cum și-a scris numele: apar toate evenimentele zilei, iar dacă sunt mai multe și-l alege pe al lui.
    Se ține în documentul fiecărui om, unde are deja voie să scrie (fără reguli noi):
    oameni/{uid}.proc = {ok:{cod,v,at}, ev:{"<fișă>|<coloană>":{i:{<id>:at}, s:{<id>:at}}}}; debifat = "".
-   Paul vede totul în Restul → Echipa. */
+   Paul vede totul în Acasă → Echipa. */
 (function(){
 const F=window.CPFS;if(!F||!F.fs)return;
 const VER=1;

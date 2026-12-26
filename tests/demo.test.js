@@ -28,10 +28,12 @@ after(async () => { if (browser) await browser.close(); });
 test("demo: pornește ca administrator, cu o săptămână plină, pe toate ecranele", async () => {
   assert.equal(await page.evaluate(() => CPFS.isAdmin && CPFS.base), "echipe/DEMODEMODEMODEMODEMO");
   assert.match(await page.$eval("#demoBar", e => e.innerText), /Demo cu date inventate/);
+  assert.ok(await page.isVisible("#hmQ"), "pornește de pe Acasă"); await page.evaluate(() => window.__go("cal"));
   await page.waitForFunction(() => /NUNTA IOANA SI VLAD/i.test(document.querySelector("main").innerText));
   const grupe = await page.$$eval(".grpnav [data-g]", b => b.map(x => x.dataset.g));
   assert.ok(grupe.length >= 5, grupe.join());
-  for (const g of grupe) { await page.click(`.grpnav [data-g="${g}"]`);
+  for (const v of ["echipa", "retete", "postare", "feedback", "date"]) { await page.evaluate(v => window.__go(v), v); await page.waitForTimeout(250); assert.ok((await page.$eval("main", e => e.innerText)).trim().length > 200, v); }
+  for (const g of grupe) { await page.$eval(`.grpnav [data-g="${g}"]`, b => b.click());
     for (const v of await page.$$eval(".subtabs:not([hidden]) [data-sv]", b => b.map(x => x.dataset.sv))) {
       await page.click(`.subtabs [data-sv="${v}"]`); await page.waitForTimeout(250);
       assert.ok((await page.$eval("main", e => e.innerText)).trim().length > 200, `${g}/${v} e gol`); } }

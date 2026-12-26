@@ -184,26 +184,26 @@ if(foot){
   /* Ghidul „Unde găsesc…?”: unde sunt funcțiile mai ascunse (doar pentru administrator) */
   const G=w.querySelector("#fbGhid");
   if(G)G.onclick=()=>{
-    const R=[["Regula","Totul stă pe o dată: găsești evenimentul în Calendar, îl deschizi și ai dosarul lui, de la cerere la recenzie."],
+    const R=[["Cel mai repede","Acasă → scrii în căutare: găsește butoane, clienți, telefoane, evenimente, produse și rețete"],["Regula","Totul stă pe o dată: găsești evenimentul în Calendar, îl deschizi și ai dosarul lui, de la cerere la recenzie."],
       ["Pașii unui eveniment (contract, transport, print, WhatsApp…)","Calendar → evenimentul → Dosarul"],
       ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Calendar, sub evenimentele apropiate"],
-      ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Marfă"],
+      ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Acasă, la Marfă"],
       ["Evenimente din calendarul Google în fișă, săptămâni anterioare","Calendar, butoanele de sus"],
-      ["Codul săptămânii pentru barmani","Calendar → evenimentul → Dosarul → Pregătire; îl schimbi sau îl oprești din Restul → Echipa"],
-      ["Cine poate lucra","Restul → Echipa"],
+      ["Codul săptămânii pentru barmani","Calendar → evenimentul → Dosarul → Pregătire; îl schimbi sau îl oprești din Acasă → Echipa"],
+      ["Cine poate lucra","Acasă → Echipa"],
       ["Meniul serii pentru un eveniment (îl văd barmanii și apare pe QR)","Calendar → evenimentul → Fișa → Modifică fișa → Meniul serii"],
       ["Meniul tipărit personalizat pe tema evenimentului (cu Claude)","Calendar → evenimentul → Fișa → Meniul personalizat"],
       ["Un eveniment cu mai multe baruri","Calendar → evenimentul → Fișa → Împarte în baruri"],
       ["Copiezi marfa de la un eveniment la altul","Calendar → evenimentul → Fișa → Copiază fișa la…"],
       ["QR-ul unui bar și toate QR-urile","Calendar → evenimentul → Fișa → QR pentru bar; PDF cu toate: Calendar → Alte acțiuni"],
-      ["Cereri de ofertă de pe site și de la QR","Cereri → Cereri și contracte → caseta „Cereri de ofertă”"],
-      ["Înregistrarea unei întâlniri cu clientul (transcriere + rezumat)","Cereri → pe cardul contractului: 🎙️ Înregistrare"],
-      ["Notițele de la discuțiile cu clientul","Cereri → pe cardul contractului: Mai mult → Notițe"],
-      ["Contract cu preț negociat","Cereri → Contract nou → Tipul ofertei: Tarif negociat"],
-      ["Postări Instagram + Facebook programate","Restul → Postări → Programează"],
-      ["Cine a citit procedurile și ce a bifat la eveniment","Restul → Echipa"],
-      ["Feedbackul de la invitați","Restul → Feedback"],
-      ["Datele firmei, semnătura, linkul de recenzie, backup-ul","Restul → Date și backup"]];
+      ["Cereri de ofertă de pe site și de la QR","Acasă → Cereri de ofertă"],
+      ["Înregistrarea unei întâlniri cu clientul (transcriere + rezumat)","Acasă → Contracte → pe cardul contractului: 🎙️ Înregistrare"],
+      ["Notițele de la discuțiile cu clientul","Acasă → Contracte → pe cardul contractului: Mai mult → Notițe"],
+      ["Contract cu preț negociat","Acasă → Contract nou → Tipul ofertei: Tarif negociat"],
+      ["Postări Instagram + Facebook programate","Acasă → Postări → Programează"],
+      ["Cine a citit procedurile și ce a bifat la eveniment","Acasă → Echipa"],
+      ["Feedbackul de la invitați","Acasă → Feedback"],
+      ["Datele firmei, semnătura, linkul de recenzie, backup-ul","Acasă → Date și backup"]];
     let o=document.getElementById("ghidBox");if(o){o.remove();return}
     o=document.createElement("div");o.id="ghidBox";o.setAttribute("role","dialog");o.setAttribute("aria-label","Unde găsesc");
     o.style.cssText="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";

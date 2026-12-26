@@ -2,6 +2,7 @@
    Regula: totul stă pe o dată. Calendar = restanțele, evenimentele pe zile și De făcut; un eveniment deschis = dosarul lui, pe etape.
      Calendar · Cereri (cereri, contracte, oferte) · Marfă · Bani · Restul (echipa, rețetar, postări, feedback, date)
    Barmanii: Evenimentul · Rețetar · Disponibilitate · Mai mult (stoc, oferte). Fără cod pe săptămână: doar Disponibilitate.
+   26 dec. 2026: administratorul pornește de pe Acasă (acasa.js: căutare, toate funcțiile, bara de jos); rândul de taburi de sus îi e ascuns.
    Taburile vechi rămân în pagină, ascunse. Un „loc” = un tab vechi + partea lui deschisă (ruta); loc() îl află, ACT îl deschide. */
 (function(){
 const F=window.CPFS||{};
@@ -31,7 +32,7 @@ const grpOf=l=>l==="sezon"?G[0]:G.find(g=>g.v.some(x=>x[0]===l));   // Sezonul s
 const apasa=v=>{const o=btn(v);if(o)o.click()};
 const E=()=>window.__ev;
 /* unde suntem acum: [locul, partea din Marfă] */
-function loc(){const v=((tabs.querySelector('button[aria-selected="true"]')||{}).dataset||{}).view||"";
+function loc(){if(window.__acasa&&window.__acasa.on())return ["acasa"];const v=((tabs.querySelector('button[aria-selected="true"]')||{}).dataset||{}).view||"";
   if(!admin)return [v];
   if(v==="evenimente"){const r=E()?E().ruta():"ziua";return r==="ev"?["cal","ev"]:["total","consum","prep"].includes(r)?["marfa",r]:r==="preturi"?["marfa","consum"]:["cal"]}
   if(v==="stoc"||v==="sapt")return ["marfa",v];
@@ -43,7 +44,7 @@ let INAP=null;   // evenimentul din care s-a deschis contractul
 const ACT={
   cal(){apasa("evenimente");E().go(E().ciorna()?"nou":"ziua")},   // o fișă începută și nesalvată te așteaptă aici
   ev(id,m){apasa("evenimente");E().go(id||E().apropiat()||"ziua",m)},
-  marfa(){const p=ls.get("cp-marfa");marfa(MARFA.some(x=>x[0]===p)?p:"total")},
+  marfa(x){if(x==="preturi"||MARFA.some(y=>y[0]===x)){x==="preturi"?(apasa("evenimente"),E().go(x)):marfa(x);return}const p=ls.get("cp-marfa");marfa(MARFA.some(x=>x[0]===p)?p:"total")},
   contracte(){window.__ctData(false)},date(){window.__ctData(true)},
   echipa(){admin?window.__dispFb(false):apasa("echipa")},feedback(){window.__dispFb(true)}};
 /* l = locul; „ev:e2:pasi” = evenimentul e2, la Pașii */
@@ -81,12 +82,14 @@ function paint(){
     const ev=l==="cal"&&p==="ev"&&!E().ciorna(),ct=l==="contracte"&&INAP;ina.hidden=!ev&&!ct&&l!=="sezon";ina.textContent=ct?"‹ "+INAP.nume:"‹ Calendar";
     paintMarfa(l==="marfa"?p:"");const w=(MARFA.find(x=>x[0]===p)||[])[2]||"";if(l==="marfa"&&ultW!==w&&window.__pasi){ultW=w;window.__pasi.marfa(w)}}
   ultim=l;
-  if(!g||g.v.length<2){sub.hidden=true;sub.innerHTML="";return}
+  document.dispatchEvent(new Event("cp-loc"));
+  if(!g||g.v.length<2||g.k==="rest"){   // „Restul”: ecranele lui n-au legătură între ele, se deschid de pe Acasă
+    if(g)ls.set("cp-grp-"+g.k,l);sub.hidden=true;sub.innerHTML="";return}
   sub.hidden=false;sub.innerHTML=g.v.map(([k,t])=>`<button type="button" data-sv="${k}"${k===l?' aria-current="page"':""}>${t}</button>`).join("");
   ls.set("cp-grp-"+g.k,l);
 }
 tabs.querySelectorAll("button[data-view]").forEach(b=>b.addEventListener("click",()=>{paint();if(b.dataset.view==="evenimente"){renderAzi();setTimeout(renderAzi,1500)}}));
-["cp-route","cp-ct-mod","cp-disp-render","cp-marfa"].forEach(n=>document.addEventListener(n,()=>{paint();if(n==="cp-route")renderAzi();if(n!=="cp-route"&&window.__evTitlu)window.__evTitlu()}));
+["cp-route","cp-ct-mod","cp-disp-render","cp-marfa","cp-acasa"].forEach(n=>document.addEventListener(n,()=>{paint();if(n==="cp-route"||n==="cp-acasa")renderAzi();if(n!=="cp-route"&&window.__evTitlu)window.__evTitlu()}));
 nav.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=G.find(x=>x.k===b.dataset.g);
   const last=ls.get("cp-grp-"+g.k);mergi(g.v.some(x=>x[0]===last)?last:g.v[0][0]);window.scrollTo({top:0})});
 sub.addEventListener("click",e=>{const b=e.target.closest("[data-sv]");if(b)mergi(b.dataset.sv)});
@@ -104,7 +107,7 @@ const hidden=k=>!arata&&!!HID[k];
 const item=(o)=>`<div class="az-i${o.cls?" "+o.cls:""}"><div><b>${esc(o.t)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:""}</div><div class="az-b">
   ${o.act?`<button class="btn primary" data-act="${o.act}" data-id="${esc(o.id)}">${esc(o.actLab)}</button>`:""}${o.wa?`<a class="btn" href="${esc(o.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${o.go?`<button class="btn" data-go="${esc(o.go)}">${esc(o.lab||"Deschide")}</button>`:""}${o.k?`<button class="btn az-x" data-hide="${esc(o.k)}" title="Nu mai arăta">${HID[o.k]?"Arată":"Ascunde"}</button>`:""}</div></div>`;
 function renderAzi(){
-  if(!V||!inCal())return;
+  if(!V||!inCal()&&loc()[0]!=="acasa")return;
   const C=window.CPCore;let R=null;try{R=window.__rez&&window.__rez.calc()}catch(e){}
   let T=null;try{T=window.__saptTodo&&window.__saptTodo()}catch(e){}
   const azi=C?C.iso(new Date()):"",wa=t=>t&&C?"https://wa.me/"+C.telWa(t):"";
@@ -130,6 +133,7 @@ function renderAzi(){
   if(!R&&!T)h=`<p class="ev-file">Se încarcă…</p>`;
   const box=document.getElementById("calRest");box.classList.toggle("urg",urg);
   box.firstElementChild.innerHTML=!R&&!T?`<b>Se încarcă…</b>`:n?`<b>${n} ${n===1?"restanță":"restanțe"}</b><span>${esc(rez.join(" · "))}</span>`:`<b>Nicio restanță</b><span>totul e la zi</span>`;
+  document.dispatchEvent(new Event("cp-restante"));
   V.innerHTML=`<p class="ev-file az-top">Ce te așteaptă acum. Ce lipsește la un eveniment se vede pe rândul lui. „Ascunde” scoate rândul de aici, pe toate dispozitivele.</p>`+h+
     (ascunse||arata?`<p class="ev-file az-f"><button class="btn" data-arata="1">${arata?"Ascunde din nou rândurile ascunse":`Arată și rândurile ascunse (${ascunse})`}</button></p>`:"");
 }

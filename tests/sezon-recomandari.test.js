@@ -78,7 +78,7 @@ test("recomandările: același om scris diferit se adună; mulțumirea doar pent
 
 test("Recomandări: cerere nouă → contract → mulțumire → clasament", async () => {
   const S = seed(), { p, ctx, errors } = await open(S);
-  await p.click('.grpnav [data-g="cereri"]');
+  await p.$eval('.grpnav [data-g="cereri"]', b => b.click());
   await p.click("[data-ladd]"); await p.fill('[data-la="nume"]', "Test Nou"); await p.fill('[data-la="tel"]', "0744999888");
   await p.fill('[data-la="rec"]', "Maria Pop"); await p.fill('[data-la="recTel"]', "0722333444"); await p.click("[data-laddsave]");
   await p.waitForFunction(() => [...window.__STORE.values()].some(d => d.nume === "Test Nou" && d.rec === "Maria Pop"));
@@ -89,7 +89,7 @@ test("Recomandări: cerere nouă → contract → mulțumire → clasament", asy
   await p.evaluate(() => { const x = window.__qr.data().LEADS.find(x => x.rec === "Maria Pop"); window.__ctNew({ nume: x.nume, tel: x.tel, ...window.CPCore.sursaCerere(x) }); });
   assert.equal(await p.$eval('[data-f="recDe"]', e => e.value), "Maria Pop");
   await p.evaluate(k => firebase.firestore().doc(k).set({ sursa: "Prieten sau coleg", recDe: "Maria Pop", recTel: "0722333444" }, { merge: true }), S.B + "/contracte/c1");
-  await p.click('.grpnav [data-g="cereri"]'); await p.evaluate(() => window.__go("recomandari"));
+  await p.$eval('.grpnav [data-g="cereri"]', b => b.click()); await p.evaluate(() => window.__go("recomandari"));
   await p.waitForSelector("[data-rmu]");
   const href = await p.$eval("[data-rmu]", a => a.href);
   assert.match(href, /wa\.me\/40722333444/); assert.match(decodeURIComponent(href), /Maria/); assert.doesNotMatch(decodeURIComponent(href), /Popescu/i);
@@ -108,7 +108,7 @@ test("Recomandări: cerere nouă → contract → mulțumire → clasament", asy
 test("Sezonul: se deschide din Calendar, compară cu Google Calendar, ține minte ce ascunzi și face contractul", async () => {
   const S = seed(); S.docs[S.B + "/privat/firma"].capPpl = "2";
   const { p, ctx, errors } = await open(S), zi = C.iso(C.addDays(new Date(), 60));
-  await p.click('.grpnav [data-g="cal"]'); await p.waitForSelector("#calSezon:not([hidden])");
+  await p.$eval('.grpnav [data-g="cal"]', b => b.click()); await p.waitForSelector("#calSezon:not([hidden])");
   assert.match(await p.$eval("#calSezon", e => e.textContent), /de rezolvat/);
   await p.click("#calSezon"); await p.waitForSelector("#v-sezon:not([hidden]) .sez-n");
   assert.match(await p.$eval("#v-sezon", e => e.textContent), /avans neîncasat/); assert.match(await p.$eval("h1", e => e.textContent), /^Sezonul/);

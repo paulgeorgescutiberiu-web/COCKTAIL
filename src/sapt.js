@@ -304,7 +304,7 @@ function stare(){
 }
 function lockedWhy(id){
   const x=/^[wts]:/.test(id)?null:evKey(id);if(!x)return null;const a=stat(x.k,x.e,matchC(x.e));
-  return a.tick?null:{ok:a.ok,why:(a.why?a.why+"; ":"")+({contract:"se bifează singur când contractul e încărcat semnat",echipa:"se bifează singur din echipa trecută în fișă",meniu:"se bifează singur din meniul ales",transport:"se scrie cu completeaza",marfa:"se bifează singur din lista de la dosarul evenimentului → Încărcare",cod:"codul săptămânii nu e făcut; se face din Pregătire sau din Restul → Echipa",retur:"se bifează singur din returul notat la dosarul evenimentului → Retur"}[x.k]||"se bifează singur din aplicație")};
+  return a.tick?null:{ok:a.ok,why:(a.why?a.why+"; ":"")+({contract:"se bifează singur când contractul e încărcat semnat",echipa:"se bifează singur din echipa trecută în fișă",meniu:"se bifează singur din meniul ales",transport:"se scrie cu completeaza",marfa:"se bifează singur din lista de la dosarul evenimentului → Încărcare",cod:"codul săptămânii nu e făcut; se face din Pregătire sau din Acasă → Echipa",retur:"se bifează singur din returul notat la dosarul evenimentului → Retur"}[x.k]||"se bifează singur din aplicație")};
 }
 const okId=id=>/^s:/.test(id)?SR.items.some(x=>"s:"+x.id===id):/^t:/.test(id)?(ST.todo||[]).some(x=>"t:"+x.id===id):/^w:/.test(id)?WEEK.some(s=>"w:"+s.k===id):(()=>{const m=/^(.+):([a-z]+)$/.exec(id);return !!(m&&evById(m[1])&&EV.some(s=>s.k===m[2]))})();
 const TOOLS={

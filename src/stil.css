@@ -640,3 +640,31 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .rec-f{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.rec-f small{display:block;color:var(--muted);font-size:.84rem}
 .rec-f select,.rec-f input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 @media (max-width:640px){.sez-n{grid-template-columns:repeat(2,minmax(0,1fr))}.rec-f{grid-template-columns:1fr 1fr}.rec-f>div,.rec-f>input{grid-column:1/-1}}
+/* ---------- Acasă și bara de jos (acasa.js) ---------- */
+html.cu-bara nav.grpnav{display:none}html.cu-bara{--bara:calc(60px + env(safe-area-inset-bottom,0px))}
+html.cu-bara body{padding-bottom:var(--bara)}
+#v-acasa{display:none}html.la-acasa #v-acasa{display:block}html.la-acasa main>*:not(#v-acasa){display:none!important}
+.hm-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#hmQ{width:100%;min-height:52px;font-size:1.08rem;padding:10px 16px;border:2px solid var(--leaf);border-radius:14px;background:var(--card);color:inherit;scroll-margin-top:12px}
+#hmMsg{margin:8px 2px;color:var(--muted);font-size:.92rem}#hmMsg:empty{display:none}#v-acasa.cauta #hmCorp{display:none}
+.hm-azi{display:grid;gap:8px;margin:12px 0 0;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.hm-r,.hm-rz>button{font:inherit;color:inherit;text-align:left;cursor:pointer;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px;min-width:0}
+.hm-r small{display:block;color:var(--muted);font-size:.82rem}.hm-r b{display:block;font-size:1.05rem}.hm-r span{color:var(--muted);font-size:.92rem}
+.hm-r.urg{border-color:#A3321F}.hm-r.urg b{color:var(--danger)}
+.hm-h{font:700 1rem/1.3 Barlow,system-ui,sans-serif;margin:22px 2px 8px}.hm-h small{color:var(--muted);font-weight:500;margin-left:8px}
+.hm-g{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:700px){.hm-g{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-top{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hm-i{font:inherit;font-weight:600;line-height:1.2;color:inherit;text-align:left;cursor:pointer;min-height:50px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);overflow-wrap:break-word}
+.hm-top .hm-i{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf);min-height:60px}
+#hmRez{display:grid;gap:8px}.hm-rz{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}.hm-rz>button{flex:1 1 200px}.hm-rz b,.hm-rz small{display:block}.hm-rz small{color:var(--muted)}.hm-rz .btn{display:flex;align-items:center}
+.hm-bar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (min-width:700px){.hm-bar{padding-left:calc(50vw - 300px);padding-right:calc(50vw - 300px)}}
+.hm-bar button{font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);background:none;border:0;cursor:pointer;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.hm-bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hm-bar button[aria-current="page"]{color:var(--ink);box-shadow:inset 0 3px 0 var(--gold)}
+.hm-ov{position:fixed;inset:0;z-index:14;background:rgba(8,20,14,.55);display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--bara)}
+.hm-m{background:var(--paper);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px}.hm-m b{display:block;margin:0 2px 10px;font-size:1.1rem}
+.hm-arata{outline:3px solid var(--gold);outline-offset:4px;border-radius:12px}
+html.cu-bara .toast{bottom:calc(var(--bara) + 12px)}html.cu-bara .inc-undo{bottom:calc(var(--bara) + 10px)}html.cu-bara #syncBar{bottom:calc(var(--bara) + 8px)}
+html.cu-bara .en-save,html.cu-bara .st-save{bottom:var(--bara)}html.cu-bara{scroll-padding-bottom:var(--bara)}html.la-acasa header{padding-bottom:6px}html.cu-bara header{padding-bottom:4px}
+@media print{.hm-bar{display:none}}
+html.la-acasa .hm-rz:has(.btn)>button{flex-basis:100%}
+html.la-acasa h1{font-size:clamp(1.5rem,7.2vw,3rem);margin:6px auto 10px}html.la-acasa h1 .yr{display:inline;margin-left:.3em}

@@ -85,7 +85,7 @@ test("cu un cod valabil, barmanul vede aplicația întreagă până luni", async
   const g = await grupuri(page);
   assert.ok(g.includes("Evenimentul") && g.includes("Disponibilitate"), g.join(","));
   assert.notEqual(await page.evaluate(() => document.getElementById("events-data").textContent), "null");
-  await page.click('.grpnav [data-g="echipa"]');
+  await page.$eval('.grpnav [data-g="echipa"]', b => b.click());
   await page.waitForSelector(".ac-ok");
   assert.match(await page.textContent(".ac-ok"), /Ai acces la aplicație până/);
   assert.deepEqual(errors, []);

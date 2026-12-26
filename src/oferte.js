@@ -46,6 +46,7 @@ const laZi=x=>{const v=x.v||0,rm=(Array.isArray(x.removed)?x.removed:[]).filter(
   if(v<3)L=L.map(d=>{const n=DEF.find(q=>q.id===d.id&&OFERTE.includes(q.id));return n?{...d,titlu:n.titlu,desc:n.desc,fisier:n.fisier,cover:n.cover,toti:true}:d});
   return {docs:addNew(fixUrls(L),rm),removed:rm}};
 const adm=()=>!!F.isAdmin;
+window.__ofDocs=()=>docs||DEF;   // pentru căutarea de pe Acasă
 const url=p=>{try{return new URL(p,location.href.split("#")[0]).href}catch(e){return p}};
 async function load(){
   try{const d=await F.fs.doc(`${F.base}/config/oferte`).get();if(d.exists&&Array.isArray(d.data().docs))({docs,removed}=laZi(d.data()));else docs=DEF.map(x=>({...x}));saved=d.exists}

@@ -17,7 +17,7 @@ async function trimite(){
 document.addEventListener("click",e=>{
   const t=e.target.closest('nav.tabs [data-view]');if(t){numara("Tab · "+cheie(t.textContent));return}
   // doar butoanele „de acțiune” (clasa btn): rândurile cu evenimente/clienți și etichetele cu nume nu se numără
-  const b=e.target.closest(".btn");if(!b||b.closest("#uzBox,#ghidBox"))return;
+  const b=e.target.closest(".btn,.hm-i");if(!b||b.closest("#uzBox,#ghidBox"))return;
   const k=cheie(b.getAttribute("aria-label")||b.textContent);if(k&&k.length>1)numara(k);
 },true);
 setInterval(trimite,60e3);

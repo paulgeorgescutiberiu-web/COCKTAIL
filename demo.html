@@ -935,6 +935,34 @@ body:has(#syncBar.sy-off) .inc-undo,body:has(#syncBar.sy-wait) .inc-undo{bottom:
 .rec-f{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.rec-f small{display:block;color:var(--muted);font-size:.84rem}
 .rec-f select,.rec-f input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 @media (max-width:640px){.sez-n{grid-template-columns:repeat(2,minmax(0,1fr))}.rec-f{grid-template-columns:1fr 1fr}.rec-f>div,.rec-f>input{grid-column:1/-1}}
+/* ---------- Acasă și bara de jos (acasa.js) ---------- */
+html.cu-bara nav.grpnav{display:none}html.cu-bara{--bara:calc(60px + env(safe-area-inset-bottom,0px))}
+html.cu-bara body{padding-bottom:var(--bara)}
+#v-acasa{display:none}html.la-acasa #v-acasa{display:block}html.la-acasa main>*:not(#v-acasa){display:none!important}
+.hm-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#hmQ{width:100%;min-height:52px;font-size:1.08rem;padding:10px 16px;border:2px solid var(--leaf);border-radius:14px;background:var(--card);color:inherit;scroll-margin-top:12px}
+#hmMsg{margin:8px 2px;color:var(--muted);font-size:.92rem}#hmMsg:empty{display:none}#v-acasa.cauta #hmCorp{display:none}
+.hm-azi{display:grid;gap:8px;margin:12px 0 0;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.hm-r,.hm-rz>button{font:inherit;color:inherit;text-align:left;cursor:pointer;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px;min-width:0}
+.hm-r small{display:block;color:var(--muted);font-size:.82rem}.hm-r b{display:block;font-size:1.05rem}.hm-r span{color:var(--muted);font-size:.92rem}
+.hm-r.urg{border-color:#A3321F}.hm-r.urg b{color:var(--danger)}
+.hm-h{font:700 1rem/1.3 Barlow,system-ui,sans-serif;margin:22px 2px 8px}.hm-h small{color:var(--muted);font-weight:500;margin-left:8px}
+.hm-g{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:700px){.hm-g{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-top{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hm-i{font:inherit;font-weight:600;line-height:1.2;color:inherit;text-align:left;cursor:pointer;min-height:50px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);overflow-wrap:break-word}
+.hm-top .hm-i{background:var(--leaf);border-color:var(--leaf);color:var(--on-leaf);min-height:60px}
+#hmRez{display:grid;gap:8px}.hm-rz{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}.hm-rz>button{flex:1 1 200px}.hm-rz b,.hm-rz small{display:block}.hm-rz small{color:var(--muted)}.hm-rz .btn{display:flex;align-items:center}
+.hm-bar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (min-width:700px){.hm-bar{padding-left:calc(50vw - 300px);padding-right:calc(50vw - 300px)}}
+.hm-bar button{font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);background:none;border:0;cursor:pointer;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.hm-bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hm-bar button[aria-current="page"]{color:var(--ink);box-shadow:inset 0 3px 0 var(--gold)}
+.hm-ov{position:fixed;inset:0;z-index:14;background:rgba(8,20,14,.55);display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--bara)}
+.hm-m{background:var(--paper);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px}.hm-m b{display:block;margin:0 2px 10px;font-size:1.1rem}
+.hm-arata{outline:3px solid var(--gold);outline-offset:4px;border-radius:12px}
+html.cu-bara .toast{bottom:calc(var(--bara) + 12px)}html.cu-bara .inc-undo{bottom:calc(var(--bara) + 10px)}html.cu-bara #syncBar{bottom:calc(var(--bara) + 8px)}
+html.cu-bara .en-save,html.cu-bara .st-save{bottom:var(--bara)}html.cu-bara{scroll-padding-bottom:var(--bara)}html.la-acasa header{padding-bottom:6px}html.cu-bara header{padding-bottom:4px}
+@media print{.hm-bar{display:none}}
+html.la-acasa .hm-rz:has(.btn)>button{flex-basis:100%}
+html.la-acasa h1{font-size:clamp(1.5rem,7.2vw,3rem);margin:6px auto 10px}html.la-acasa h1 .yr{display:inline;margin-left:.3em}
 </style>
 <style>#demoBar{display:flex;gap:6px 14px;align-items:center;justify-content:center;flex-wrap:wrap;background:#1A1A18;color:#FFFEF1;font:600 14px/1.35 Barlow,sans-serif;padding:9px 14px;text-align:center}
 #demoBar b{color:#E3B25C}#demoBar button{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
@@ -2067,6 +2095,7 @@ function parseRet(s){s=String(s).trim().replace(",",".");if(s==="")return null;c
 const MARFA_R=["total","consum","prep","preturi"];
 function heading(){
   const h=document.querySelector("h1");if(!h||document.documentElement.classList.contains("only-sapt")&&store.get("tab","evenimente")!=="sapt")return;
+  if(window.__acasa&&window.__acasa.on()){h.innerHTML=`Acasă<span class="yr">${esc(new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"short"}).replace(".",""))}</span>`;return}
   const tb=store.get("tab","evenimente");if(tb==="stoc"){h.innerHTML=evAdm()?`Marfă<span class="yr">stoc și comandă</span>`:`Stoc<span class="yr">depozit</span>`;return}if(tb==="contracte"&&window.__ctMode&&window.__ctMode()==="firma"){h.innerHTML=`Date<span class="yr">firma și backup</span>`;return}if(tb==="echipa"&&evAdm()&&window.__dispMode&&window.__dispMode()==="fb"){h.innerHTML=`Feedback<span class="yr">de la invitați</span>`;return}if(tb==="oferte"){h.innerHTML=`Oferte<span class="yr">și meniu</span>`;return}if(tb==="contracte"){h.innerHTML=`Contracte<span class="yr">clienți</span>`;return}if(tb==="sapt"){h.innerHTML=/[?&]sapt\b/.test(location.search)?`Săptămâna<span class="yr">pașii până la eveniment</span>`:`Marfă<span class="yr">lista pentru Metro</span>`;return}if(tb==="bani"){h.innerHTML=`Bani<span class="yr">încasări și cheltuieli</span>`;return}if(tb==="raport"){h.innerHTML=`Raport<span class="yr">lunar</span>`;return}if(tb==="echipa"){h.innerHTML=window.CPFS&&window.CPFS.acces===false?`Disponibilitate<span class="yr">când poți lucra</span>`:`Echipa<span class="yr">și feedback</span>`;return}if(tb==="postare"){h.innerHTML=`Postează<span class="yr">Instagram · Facebook · TikTok</span>`;return}
   if(tb==="evenimente"&&evAdm()){const e=D&&D.events.find(x=>x.id===route);
     if((e&&!(fisaVeche()&&!SHOW_OLD))||(EN&&EN.col!=null)){h.innerHTML=`Evenimentul<span class="yr">${esc(e&&e.date?dShort(e.date):"")}</span>`;return}
@@ -3512,6 +3541,10 @@ window.__ev={
   go:(r,m)=>{if(EN&&route==="nou")enGrab();if(m)evMode=m,store.set("evmode",m),GO_M=true;go(r)},
   ciorna:()=>EN?(EN.col!=null?"ev":"evl"):null,   // fișa începută și nesalvată: o găsești unde ai lăsat-o
   apropiat(){if(!D)return null;const t=dKey(new Date()),S=[...D.events].sort((a,b)=>(dKey(a.date)+(a.time||"99")).localeCompare(dKey(b.date)+(b.time||"99")));return (S.find(e=>evDay(e)>=t)||S[S.length-1]||{}).id||null},
+  /* pentru căutarea de pe Acasă: evenimentele din fișă, marfa cu totaluri, rețetele */
+  lista:()=>D?D.events.map(e=>({id:e.id,nume:e.name,zi:dKey(e.date)||"",ora:e.time||"",pers:typeof e.persons==="number"?e.persons:"",extra:[...(e.team||[]),...(e.notesRaw||[]),e.transport,e.dateRaw].map(x=>typeof x==="string"?x:"").join(" ")})):[],
+  produse:()=>D?D.items.filter(it=>QTY_CATS.includes(it.cat)).map(it=>{const N=D.events.map(e=>e.values[it.key]).filter(x=>x&&typeof x.v==="number");return {t:it.label,n:N.length?Math.round(N.reduce((s,x)=>s+x.v,0)*100)/100:null}}):[],
+  retete:()=>R,reteta:id=>openRecipe(id),
   deschis:()=>D&&D.events.some(e=>e.id===route)?route:null,
   marfa:id=>{const e=D&&D.events.find(x=>x.id===id);return e?loadStats(e):{n:0,ok:0}},
   retur:id=>{const e=D&&D.events.find(x=>x.id===id);if(!e)return {n:0,ok:0};const s=retStats(e);return {n:s.all.length,ok:s.filled,fara:retFara(e).length}},
@@ -4042,7 +4075,7 @@ function viewList(){
   h+=gPick();
   if(window.__qr)h+=window.__qr.leadsHTML();
   h+=thanksHTML();
-  bkHTML();   /* doar pornește copia automată când Google e conectat; cardul stă la Restul → Date și backup, amintirea la Calendar, în restanțe */
+  bkHTML();   /* doar pornește copia automată când Google e conectat; cardul stă la Acasă → Date și backup, amintirea la Calendar, în restanțe */
   if(!list.length)return h+`<div class="ev-ok">Niciun contract încă. Apasă „Contract nou”.</div>`;
   const R=list.filter(c=>c.rent&&c.rent.calc&&(c.dataEv||"")<now);
   if(R.length){const v=R.reduce((a,c)=>a+c.rent.calc.venit,0),pr=R.reduce((a,c)=>a+c.rent.calc.profit,0);
@@ -5320,7 +5353,7 @@ function thanksTxt(c){const fn=firstName(c.nume);
   return `Bună${fn?", "+fn:""}! Mulțumim mult că ne-ați ales pentru evenimentul de la ${tcase(c.locatie||"")} 🍸 Sperăm că invitații s-au distrat la bar cât ne-am distrat și noi.\n\nDacă v-a plăcut, ne-ar ajuta enorm o recenzie scurtă, durează un minut: ${reviewLink()}\n\nȘi dacă aveți poze de la bar, ni le puteți trimite aici, ne bucurăm de fiecare. 😊\nPaul, Cocktail Philosophy`}
 function thanksHTML(){const L=thanksDue();if(!L.length)return "";
   return `<div class="ct-card"><div class="ct-h"><b>Mulțumiri de trimis după eveniment</b><span>${L.length} ${L.length===1?"client":"clienți"}</span></div>
-    <p class="ev-file">Mesajul se deschide gata scris în WhatsApp, cu linkul de recenzie${firma&&firma.reviewUrl?"":" (acum cel de Facebook; pune linkul Google la Restul → Date și backup → Pagina de la bar)"}. Tu doar apeși Trimite.</p>`+
+    <p class="ev-file">Mesajul se deschide gata scris în WhatsApp, cu linkul de recenzie${firma&&firma.reviewUrl?"":" (acum cel de Facebook; pune linkul Google la Acasă → Date și backup → Pagina de la bar)"}. Tu doar apeși Trimite.</p>`+
     L.map(c=>`<div class="qr-lead"><div><b>${esc(tcase(c.nume))}</b> · ${esc(tcase(c.locatie||""))}<small>eveniment pe ${esc(shortDate(c.dataEv))}${c.tel?" · "+esc(c.tel):" · fără telefon în contract"}</small></div>
       <div class="qr-la">${c.tel?`<a class="btn primary" data-thx="${c.id}" href="https://wa.me/${telWa(c.tel)}?text=${encodeURIComponent(thanksTxt(c))}" target="_blank" rel="noopener">WhatsApp</a>`:""}<button class="btn" data-thxskip="${c.id}">Nu trimit</button></div></div>`).join("")+`</div>`}
 window.__ctNew=pre=>{const b=document.querySelector('nav.tabs button[data-view="contracte"]');if(b)b.click();f={...BLANK(),...pre};errs=[];ocrMsg="";mode="form";render();ciStart();window.scrollTo(0,V.offsetTop-10)};
@@ -5450,6 +5483,7 @@ const laZi=x=>{const v=x.v||0,rm=(Array.isArray(x.removed)?x.removed:[]).filter(
   if(v<3)L=L.map(d=>{const n=DEF.find(q=>q.id===d.id&&OFERTE.includes(q.id));return n?{...d,titlu:n.titlu,desc:n.desc,fisier:n.fisier,cover:n.cover,toti:true}:d});
   return {docs:addNew(fixUrls(L),rm),removed:rm}};
 const adm=()=>!!F.isAdmin;
+window.__ofDocs=()=>docs||DEF;   // pentru căutarea de pe Acasă
 const url=p=>{try{return new URL(p,location.href.split("#")[0]).href}catch(e){return p}};
 async function load(){
   try{const d=await F.fs.doc(`${F.base}/config/oferte`).get();if(d.exists&&Array.isArray(d.data().docs))({docs,removed}=laZi(d.data()));else docs=DEF.map(x=>({...x}));saved=d.exists}
@@ -6371,7 +6405,7 @@ V.addEventListener("change",e=>{const s=e.target.closest("[data-fbev]");if(s){fb
 /* Pentru asistentul vocal: cine e disponibil într-o zi (AAAA-LL-ZZ) */
 window.__dispFor=async d=>{let got=false;const h=()=>got=true;document.addEventListener("cp-disp",h,{once:true});subscribe();
   for(let i=0;i<40&&!got&&!Object.keys(ALL).length;i++)await new Promise(r=>setTimeout(r,100));return availFor(d)};
-/* Feedbackul are intrarea lui la administrator: Restul → Feedback */
+/* Feedbackul are intrarea lui la administrator: Acasă → Feedback */
 window.__dispMode=()=>view;
 window.__dispFb=on=>{const b=document.querySelector('nav.tabs button[data-view="echipa"]');if(b)b.click();if(on){view="fb";fbSubscribe()}else if(view==="fb")view=F.isAdmin?"team":"mine";render()};
 function start(){if(!started){started=true;V.innerHTML=`<p class="ev-file">Se încarcă…</p>`;view=F.isAdmin?"team":"mine"}subscribe();if(!LIM)fbSubscribe();
@@ -6386,7 +6420,7 @@ document.addEventListener("cp-evd",banner);
 })();
 
 /* ---------- Accesul barmanilor: codul săptămânii, până luni seara ----------
-   Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul face un singur cod pe săptămână, din Restul → Echipa,
+   Fără cod, barmanul vede doar Disponibilitatea (își marchează zilele). Paul face un singur cod pe săptămână, din Acasă → Echipa,
    și îl dă celor care lucrează. Codul se scrie o singură dată pe telefon și merge până lunea de după ultimul eveniment din fișă, la 23:59.
    Date: echipe/{T}/coduri/{COD} = {pana, at}; echipe/{T}/acces/{uid} = {cod, nume, at}.
    Verificarea adevărată o fac regulile Firestore (funcția areAcces din src/reguli-firestore.txt). */
@@ -6490,7 +6524,7 @@ document.addEventListener("cp-evd",()=>{if(F.isAdmin)admin()});
       Nu contează cum și-a scris numele: apar toate evenimentele zilei, iar dacă sunt mai multe și-l alege pe al lui.
    Se ține în documentul fiecărui om, unde are deja voie să scrie (fără reguli noi):
    oameni/{uid}.proc = {ok:{cod,v,at}, ev:{"<fișă>|<coloană>":{i:{<id>:at}, s:{<id>:at}}}}; debifat = "".
-   Paul vede totul în Restul → Echipa. */
+   Paul vede totul în Acasă → Echipa. */
 (function(){
 const F=window.CPFS;if(!F||!F.fs)return;
 const VER=1;
@@ -7096,7 +7130,7 @@ function stare(){
 }
 function lockedWhy(id){
   const x=/^[wts]:/.test(id)?null:evKey(id);if(!x)return null;const a=stat(x.k,x.e,matchC(x.e));
-  return a.tick?null:{ok:a.ok,why:(a.why?a.why+"; ":"")+({contract:"se bifează singur când contractul e încărcat semnat",echipa:"se bifează singur din echipa trecută în fișă",meniu:"se bifează singur din meniul ales",transport:"se scrie cu completeaza",marfa:"se bifează singur din lista de la dosarul evenimentului → Încărcare",cod:"codul săptămânii nu e făcut; se face din Pregătire sau din Restul → Echipa",retur:"se bifează singur din returul notat la dosarul evenimentului → Retur"}[x.k]||"se bifează singur din aplicație")};
+  return a.tick?null:{ok:a.ok,why:(a.why?a.why+"; ":"")+({contract:"se bifează singur când contractul e încărcat semnat",echipa:"se bifează singur din echipa trecută în fișă",meniu:"se bifează singur din meniul ales",transport:"se scrie cu completeaza",marfa:"se bifează singur din lista de la dosarul evenimentului → Încărcare",cod:"codul săptămânii nu e făcut; se face din Pregătire sau din Acasă → Echipa",retur:"se bifează singur din returul notat la dosarul evenimentului → Retur"}[x.k]||"se bifează singur din aplicație")};
 }
 const okId=id=>/^s:/.test(id)?SR.items.some(x=>"s:"+x.id===id):/^t:/.test(id)?(ST.todo||[]).some(x=>"t:"+x.id===id):/^w:/.test(id)?WEEK.some(s=>"w:"+s.k===id):(()=>{const m=/^(.+):([a-z]+)$/.exec(id);return !!(m&&evById(m[1])&&EV.some(s=>s.k===m[2]))})();
 const TOOLS={
@@ -7258,7 +7292,7 @@ async function trimite(){
 document.addEventListener("click",e=>{
   const t=e.target.closest('nav.tabs [data-view]');if(t){numara("Tab · "+cheie(t.textContent));return}
   // doar butoanele „de acțiune” (clasa btn): rândurile cu evenimente/clienți și etichetele cu nume nu se numără
-  const b=e.target.closest(".btn");if(!b||b.closest("#uzBox,#ghidBox"))return;
+  const b=e.target.closest(".btn,.hm-i");if(!b||b.closest("#uzBox,#ghidBox"))return;
   const k=cheie(b.getAttribute("aria-label")||b.textContent);if(k&&k.length>1)numara(k);
 },true);
 setInterval(trimite,60e3);
@@ -7325,7 +7359,7 @@ function ziHTML(z,toate){const ev=toate?z.ev:z.ev.filter(x=>x.st!=="ok"),n=z.ev.
 function render(){strip();if(!started||V.hidden)return;const S=calc(),o=oameni();
   let h=`<div class="st-top"><div><p class="ev-file">Ce lipsește la fiecare eveniment viitor și în ce zile nu-ți ajung oamenii.</p></div></div>
     <div class="sez-n"><div class="rau"><b>${S.rau}</b><span>de rezolvat</span></div><div class="atent"><b>${S.atent}</b><span>cu detalii lipsă</span></div><div class="ok"><b>${S.ok}</b><span>în regulă</span></div><div class="${S.zilePline?"rau":""}"><b>${o?S.zilePline:"?"}</b><span>zile fără destui barmani</span></div></div>`;
-  if(!o)h+=`<p class="ev-file">Ca să văd dacă îți ajung oamenii, scrie câți barmani ai la <button class="ev-link" type="button" data-szfirma="1">Restul → Date și backup</button>.</p>`;
+  if(!o)h+=`<p class="ev-file">Ca să văd dacă îți ajung oamenii, scrie câți barmani ai la <button class="ev-link" type="button" data-szfirma="1">Acasă → Date și backup</button>.</p>`;
   h+=`<div class="ct-card"><div class="ct-h"><b>Evenimente fără contract în aplicație</b><span>${AT?"verificat pe "+esc(C.dataScurta(AT)):"neverificat încă"}</span></div>
     <p class="ev-file">Compar Google Calendar cu contractele de aici, pe următoarele 18 luni. Nu modific nimic în calendar.</p>${msg?`<p class="ev-file sez-m" role="status">${esc(msg)}</p>`:""}
     <div class="ct-b"><button class="btn${AT?"":" primary"}" data-szcal="1"${busy?" disabled":""}>${busy?esc(busy):AT?"Verifică din nou":"Verifică în Google Calendar"}</button>${Object.keys(IGN).length?`<button class="btn" data-szign0="1">Arată din nou ce ai ascuns (${Object.keys(IGN).length})</button>`:""}</div></div>
@@ -7420,6 +7454,7 @@ if(!V.hidden)start();
    Regula: totul stă pe o dată. Calendar = restanțele, evenimentele pe zile și De făcut; un eveniment deschis = dosarul lui, pe etape.
      Calendar · Cereri (cereri, contracte, oferte) · Marfă · Bani · Restul (echipa, rețetar, postări, feedback, date)
    Barmanii: Evenimentul · Rețetar · Disponibilitate · Mai mult (stoc, oferte). Fără cod pe săptămână: doar Disponibilitate.
+   26 dec. 2026: administratorul pornește de pe Acasă (acasa.js: căutare, toate funcțiile, bara de jos); rândul de taburi de sus îi e ascuns.
    Taburile vechi rămân în pagină, ascunse. Un „loc” = un tab vechi + partea lui deschisă (ruta); loc() îl află, ACT îl deschide. */
 (function(){
 const F=window.CPFS||{};
@@ -7449,7 +7484,7 @@ const grpOf=l=>l==="sezon"?G[0]:G.find(g=>g.v.some(x=>x[0]===l));   // Sezonul s
 const apasa=v=>{const o=btn(v);if(o)o.click()};
 const E=()=>window.__ev;
 /* unde suntem acum: [locul, partea din Marfă] */
-function loc(){const v=((tabs.querySelector('button[aria-selected="true"]')||{}).dataset||{}).view||"";
+function loc(){if(window.__acasa&&window.__acasa.on())return ["acasa"];const v=((tabs.querySelector('button[aria-selected="true"]')||{}).dataset||{}).view||"";
   if(!admin)return [v];
   if(v==="evenimente"){const r=E()?E().ruta():"ziua";return r==="ev"?["cal","ev"]:["total","consum","prep"].includes(r)?["marfa",r]:r==="preturi"?["marfa","consum"]:["cal"]}
   if(v==="stoc"||v==="sapt")return ["marfa",v];
@@ -7461,7 +7496,7 @@ let INAP=null;   // evenimentul din care s-a deschis contractul
 const ACT={
   cal(){apasa("evenimente");E().go(E().ciorna()?"nou":"ziua")},   // o fișă începută și nesalvată te așteaptă aici
   ev(id,m){apasa("evenimente");E().go(id||E().apropiat()||"ziua",m)},
-  marfa(){const p=ls.get("cp-marfa");marfa(MARFA.some(x=>x[0]===p)?p:"total")},
+  marfa(x){if(x==="preturi"||MARFA.some(y=>y[0]===x)){x==="preturi"?(apasa("evenimente"),E().go(x)):marfa(x);return}const p=ls.get("cp-marfa");marfa(MARFA.some(x=>x[0]===p)?p:"total")},
   contracte(){window.__ctData(false)},date(){window.__ctData(true)},
   echipa(){admin?window.__dispFb(false):apasa("echipa")},feedback(){window.__dispFb(true)}};
 /* l = locul; „ev:e2:pasi” = evenimentul e2, la Pașii */
@@ -7499,12 +7534,14 @@ function paint(){
     const ev=l==="cal"&&p==="ev"&&!E().ciorna(),ct=l==="contracte"&&INAP;ina.hidden=!ev&&!ct&&l!=="sezon";ina.textContent=ct?"‹ "+INAP.nume:"‹ Calendar";
     paintMarfa(l==="marfa"?p:"");const w=(MARFA.find(x=>x[0]===p)||[])[2]||"";if(l==="marfa"&&ultW!==w&&window.__pasi){ultW=w;window.__pasi.marfa(w)}}
   ultim=l;
-  if(!g||g.v.length<2){sub.hidden=true;sub.innerHTML="";return}
+  document.dispatchEvent(new Event("cp-loc"));
+  if(!g||g.v.length<2||g.k==="rest"){   // „Restul”: ecranele lui n-au legătură între ele, se deschid de pe Acasă
+    if(g)ls.set("cp-grp-"+g.k,l);sub.hidden=true;sub.innerHTML="";return}
   sub.hidden=false;sub.innerHTML=g.v.map(([k,t])=>`<button type="button" data-sv="${k}"${k===l?' aria-current="page"':""}>${t}</button>`).join("");
   ls.set("cp-grp-"+g.k,l);
 }
 tabs.querySelectorAll("button[data-view]").forEach(b=>b.addEventListener("click",()=>{paint();if(b.dataset.view==="evenimente"){renderAzi();setTimeout(renderAzi,1500)}}));
-["cp-route","cp-ct-mod","cp-disp-render","cp-marfa"].forEach(n=>document.addEventListener(n,()=>{paint();if(n==="cp-route")renderAzi();if(n!=="cp-route"&&window.__evTitlu)window.__evTitlu()}));
+["cp-route","cp-ct-mod","cp-disp-render","cp-marfa","cp-acasa"].forEach(n=>document.addEventListener(n,()=>{paint();if(n==="cp-route"||n==="cp-acasa")renderAzi();if(n!=="cp-route"&&window.__evTitlu)window.__evTitlu()}));
 nav.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=G.find(x=>x.k===b.dataset.g);
   const last=ls.get("cp-grp-"+g.k);mergi(g.v.some(x=>x[0]===last)?last:g.v[0][0]);window.scrollTo({top:0})});
 sub.addEventListener("click",e=>{const b=e.target.closest("[data-sv]");if(b)mergi(b.dataset.sv)});
@@ -7522,7 +7559,7 @@ const hidden=k=>!arata&&!!HID[k];
 const item=(o)=>`<div class="az-i${o.cls?" "+o.cls:""}"><div><b>${esc(o.t)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:""}</div><div class="az-b">
   ${o.act?`<button class="btn primary" data-act="${o.act}" data-id="${esc(o.id)}">${esc(o.actLab)}</button>`:""}${o.wa?`<a class="btn" href="${esc(o.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${o.go?`<button class="btn" data-go="${esc(o.go)}">${esc(o.lab||"Deschide")}</button>`:""}${o.k?`<button class="btn az-x" data-hide="${esc(o.k)}" title="Nu mai arăta">${HID[o.k]?"Arată":"Ascunde"}</button>`:""}</div></div>`;
 function renderAzi(){
-  if(!V||!inCal())return;
+  if(!V||!inCal()&&loc()[0]!=="acasa")return;
   const C=window.CPCore;let R=null;try{R=window.__rez&&window.__rez.calc()}catch(e){}
   let T=null;try{T=window.__saptTodo&&window.__saptTodo()}catch(e){}
   const azi=C?C.iso(new Date()):"",wa=t=>t&&C?"https://wa.me/"+C.telWa(t):"";
@@ -7548,6 +7585,7 @@ function renderAzi(){
   if(!R&&!T)h=`<p class="ev-file">Se încarcă…</p>`;
   const box=document.getElementById("calRest");box.classList.toggle("urg",urg);
   box.firstElementChild.innerHTML=!R&&!T?`<b>Se încarcă…</b>`:n?`<b>${n} ${n===1?"restanță":"restanțe"}</b><span>${esc(rez.join(" · "))}</span>`:`<b>Nicio restanță</b><span>totul e la zi</span>`;
+  document.dispatchEvent(new Event("cp-restante"));
   V.innerHTML=`<p class="ev-file az-top">Ce te așteaptă acum. Ce lipsește la un eveniment se vede pe rândul lui. „Ascunde” scoate rândul de aici, pe toate dispozitivele.</p>`+h+
     (ascunse||arata?`<p class="ev-file az-f"><button class="btn" data-arata="1">${arata?"Ascunde din nou rândurile ascunse":`Arată și rândurile ascunse (${ascunse})`}</button></p>`:"");
 }
@@ -7573,6 +7611,188 @@ if(V){V.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(a
 if(admin){mergi("cal");setTimeout(renderAzi,2500)}
 else if(grpOf(loc()[0]))paint();else mergi(G[0].v[0][0]);
 window.__aziRender=renderAzi;
+})();
+
+/* ---------- Acasă (26 dec. 2026, cerut de Paul) ----------
+   Primul ecran al administratorului: căutarea, ce urmează, cele mai folosite butoane și TOATE funcțiile într-o singură listă, pe subiecte.
+   Jos, bara fixă (Acasă · Calendar · Caută · Adaugă) înlocuiește taburile de sus. Ecranele din spate rămân cele vechi: aici doar se deschid.
+   Funcție nouă în aplicație = un rând nou în S (nume, cuvinte de căutat, ce deschide). Barmanii nu au Acasă.
+   Cele mai folosite: numărate pe dispozitiv (cp-acasa), schimbate cel mult o dată pe săptămână, ca butoanele să nu se mute sub deget. */
+(function(){
+const F=window.CPFS,H=document.documentElement,main=document.querySelector("main"),tabs=document.querySelector("nav.tabs");
+if(!F||!F.isAdmin||!H.classList.contains("grp")||!main||!window.__go)return;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nrm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9%&]+/g," ").trim();
+const E=()=>window.__ev,go=l=>window.__go(l),C=window.CPCore||{};
+const spune=t=>{if(typeof toast==="function")toast(t)};
+/* după ce s-a deschis ecranul, așteaptă elementul (unele se încarcă de pe server) și îl apasă sau îl arată */
+let tura=0;
+function dupa(sel,ce,apoi){const n=++tura,cauta=typeof sel==="function"?sel:()=>[...document.querySelectorAll(sel)].find(x=>ce==="tacut"||x.offsetParent);let i=0;
+  (function f(){if(n!==tura)return;const x=cauta();if(!x){if(++i<60)setTimeout(f,100);return}
+    if(ce==="click"||ce==="tacut"){x.click();if(apoi)dupa(apoi);return}
+    for(let d=x.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))d.open=true;
+    if(x.tagName==="DETAILS")x.open=true;
+    x.scrollIntoView({block:"start",behavior:"auto"});window.scrollBy(0,x.closest("#v-contracte")&&document.querySelector(".ct-sbar")?-76:-12);x.classList.add("hm-arata");setTimeout(()=>x.classList.remove("hm-arata"),1800)})()}
+const urm=()=>{const L=(E().lista?E().lista():[]).filter(e=>e.zi&&e.zi>=azi()).sort((a,b)=>(a.zi+(a.ora||"99")).localeCompare(b.zi+(b.ora||"99")));return L[0]||null};
+const azi=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const laUrm=(m,sel)=>()=>{const e=urm();if(!e){go("cal");spune("Nu ai niciun eveniment viitor în fișă. Alege-l din Calendar.");return}go(`ev:${e.id}:${m}`);if(sel)dupa(sel)};
+/* „ev:ziua” = lista din Calendar, chiar dacă ai o fișă începută (ea rămâne păstrată) */
+const inCal=(sel,ce)=>()=>{go("ev:ziua");dupa(sel,ce||"tacut")};
+const nou=()=>{go("cal");if(!E().ciorna())dupa("#evNou","tacut");else spune("Ai o fișă începută și nesalvată: o continui.")};
+const bani=(sel,ce)=>()=>{go("bani");dupa(sel,ce||"click")};
+const of=()=>go("oferte");
+
+/* [id, nume, cuvinte de căutat, ce face] */
+const S=[
+ ["Evenimentul următor",[
+  ["dosar","Dosarul, pas cu pas","pasi etape contract transport print recenzie",laUrm("pasi")],
+  ["fisa","Fișa evenimentului","marfa ora locatie echipa modifica",laUrm("fisa")],
+  ["incarcare","Încărcare","bifat depozit masina plecare lista",laUrm("incarcare")],
+  ["retur","Retur","intors ramas consumat inapoi",laUrm("retur")],
+  ["meniupers","Meniul personalizat","tema invitatie claude tiparit print",laUrm("fisa",".mp")]]],
+ ["Evenimente",[
+  ["cal","Calendar","evenimente program zile saptamana luna",()=>go("cal")],
+  ["rest","Restanțe","intarziat azi urgent de facut",()=>{go("ev:ziua");dupa("#calRest")}],
+  ["nou","Eveniment nou","adauga fisa nunta botez petrecere",nou],
+  ["defacut","De făcut","task sarcini pregatire depozit lista",()=>{go("ev:ziua");dupa("#aziSr")}],
+  ["sezon","Sezonul","semafor viitor lipsa detalii sambete",()=>go("sezon")],
+  ["preia","Preia din Google Calendar","import sincronizare",inCal("#evCal")],
+  ["excel","Încarcă Excel","centralizator import fisier",()=>{go("ev:ziua");const b=document.getElementById("evUpload");if(b)b.click()}],
+  ["arhiva","Săptămâni anterioare","arhiva trecute vechi istoric",inCal("#evArh")],
+  ["chat","Spune-mi ce ai făcut","chat asistent dicteaza voce",()=>{go("ev:ziua");dupa(".sp-chat-d")}]]],
+ ["Clienți",[
+  ["cereri","Cereri de ofertă","lead whatsapp raspuns client nou",()=>{go("contracte");dupa(".qr-leads")}],
+  ["cernou","Cerere nouă","adauga lead telefon",()=>{go("contracte");dupa("#v-contracte [data-ladd]","click")}],
+  ["contracte","Contracte","client semnat avans diferenta",()=>go("contracte")],
+  ["ctnou","Contract nou","adauga client semnatura",()=>{go("contracte");dupa('#v-contracte [data-c="new"]',"click")}],
+  ["ofpers","Ofertă personalizată","pret discount reducere pdf client",()=>{of();dupa("[data-opers]","click")}],
+  ["oferte","Oferte și meniuri (PDF)","pliant negru crem trimite all you can drink barmani lista preturi furnizor",of],
+  ["domeniu","Doar meniu, fără contract","link alegere cocktailuri",()=>{go("contracte");dupa('#v-contracte [data-c="meniu"]',"click")}],
+  ["necesar","Necesar client","lista cumparaturi bauturi",inCal("#evNec")],
+  ["recom","Recomandări","multumiri cine aduce clasament",()=>go("recomandari")]]],
+ ["Marfă",[
+  ["total","Total săptămână","gheata lime menta fructe cantitati marfa",()=>go("marfa:total")],
+  ["stoc","Stoc și comandă","furnizor alcool inventar lipsa depozit numar",()=>go("marfa:stoc")],
+  ["metro","Lista Metro","cumparaturi fructe magazin",()=>go("marfa:sapt")],
+  ["premix","Premixuri","sirop pregatire preparare",()=>go("marfa:prep")],
+  ["consum","Consum","excel raport sticle client factura",()=>go("marfa:consum")],
+  ["preturi","Prețuri băuturi","cost sticla achizitie",()=>go("marfa:preturi")]]],
+ ["Bani",[
+  ["incas","Adaugă încasare","bani primit avans factura plata",bani('[data-bn="new"][data-t="in"]')],
+  ["chelt","Adaugă cheltuială","plata factura bon chirie cost",bani('[data-bn="new"][data-t="out"]')],
+  ["luna","Luna asta","incasat cheltuit ramas profit",bani('[data-bn="v"][data-v="luna"]')],
+  ["an","Raport și analiză","profit an grafic excel",bani('[data-bn="v"][data-v="an"]')],
+  ["plata","Plata barmanilor","decont salarii profit eveniment raport",()=>go("raport")],
+  ["tarife","Tarife și telefoane","barmani numere echipa",()=>{go("raport");dupa('[data-rp="tarife"]',"click","[data-rt]")}]]],
+ ["Echipă și bar",[
+  ["echipa","Cine poate lucra","disponibilitate barmani zile echipa confirmat",()=>go("echipa")],
+  ["cod","Codul săptămânii","acces parola barmani intrare",()=>{go("echipa");dupa("[data-accopy],[data-acnou]")}],
+  ["proc","Procedurile barmanilor","reguli bife citit",()=>{go("echipa");dupa("#v-echipa [data-prv]")}],
+  ["retete","Rețetar","reteta cocktail ingrediente",()=>go("retete")],
+  ["retnoua","Rețetă nouă","adauga cocktail",()=>{go("retete");dupa("#newBtn","click")}],
+  ["qr","QR-uri pentru bar","cod scanare meniu pdf",inCal(".cal-alte [data-qrall]")]]],
+ ["Firmă și promovare",[
+  ["postari","Postări","instagram facebook poze programeaza",()=>go("postare")],
+  ["feedback","Feedback de la invitați","recenzii pareri note",()=>go("feedback")],
+  ["firma","Datele firmei","semnatura cui iban recenzie google",()=>go("date")],
+  ["backup","Backup","copie siguranta drive",()=>{go("date");dupa("#v-contracte [data-bk]")}],
+  ["uz","Ce se folosește","statistica butoane",()=>window.__uzRaport&&window.__uzRaport()],
+  ["cadou","După program","cadou joc laborator cer",()=>go("cadou")]]]];
+/* ce stă înăuntrul altor ecrane: nu are buton în listă, dar se găsește la căutare */
+const ASC=[
+  ["a-serii","Meniul serii pentru un eveniment","cocktailuri qr barmani",laUrm("fisa"),"în Fișa evenimentului → Modifică fișa"],
+  ["a-baruri","Împarte evenimentul în mai multe baruri","doua baruri",laUrm("fisa"),"în Fișa evenimentului"],
+  ["a-copiaza","Copiază marfa la alt eveniment","fisa duplica",laUrm("fisa"),"în Fișa evenimentului"],
+  ["a-inreg","Înregistrarea întâlnirii cu clientul","transcriere rezumat audio",()=>go("contracte"),"pe cardul contractului"],
+  ["a-notite","Notițe despre client","discutii",()=>go("contracte"),"pe cardul contractului → Mai mult"],
+  ["a-multumiri","Mulțumiri după eveniment","recenzie google mesaj",()=>go("contracte"),"la Contracte, sus"],
+  ["a-tema","Schimbă tema (luminoasă / întunecată)","negru alb culoare",()=>document.getElementById("themeBtn").click(),"butonul din dreapta sus"]];
+const faraCadou=x=>x[0]!=="cadou"||!!document.querySelector('.grpnav [data-g="cadou"]');
+const TOT=()=>S.flatMap(([g,L])=>L.filter(faraCadou).map(x=>({id:x[0],t:x[1],k:x[2],f:x[3],s:g}))).concat(ASC.map(x=>({id:x[0],t:x[1],k:x[2],f:x[3],s:x[4]})));
+
+/* ---- cele mai folosite ---- */
+const DEF=["nou","ofpers","contracte","incas","chelt","stoc"];
+let UZ={n:{},w:"",L:DEF};try{UZ={...UZ,...JSON.parse(localStorage.getItem("cp-acasa")||"{}")}}catch(e){}
+const tine=()=>{try{localStorage.setItem("cp-acasa",JSON.stringify(UZ))}catch(e){}};
+function top6(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);const w=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  if(UZ.w!==w){const ok=new Set(TOT().map(x=>x.id)),F6=Object.entries(UZ.n).filter(([k,v])=>v>=3&&ok.has(k)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+    const ales=[...new Set([...F6,...DEF])].slice(0,6);UZ.L=[...(UZ.L||[]).filter(k=>ales.includes(k)),...ales.filter(k=>!(UZ.L||[]).includes(k))];UZ.w=w;tine()}   // cine rămâne își păstrează locul
+  return UZ.L}
+function porneste(id){const x=TOT().find(y=>y.id===id);if(!x)return;UZ.n[id]=(UZ.n[id]||0)+1;tine();inchideMeniu();x.f()}
+
+/* ---- ecranul ---- */
+const V=document.createElement("section");V.id="v-acasa";V.setAttribute("aria-label","Acasă");
+V.innerHTML=`<label class="hm-l" for="hmQ">Caută în toată aplicația</label><input id="hmQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Caută orice: client, buton, produs"><p id="hmMsg" aria-live="polite"></p><div id="hmRez"></div><div id="hmCorp"></div>`;
+main.prepend(V);
+const q=V.querySelector("#hmQ"),MSG=V.querySelector("#hmMsg"),REZ=V.querySelector("#hmRez"),CORP=V.querySelector("#hmCorp");
+const but=x=>`<button type="button" class="hm-i" data-hm="${x.id}">${esc(x.t)}</button>`;
+function corp(){const T=TOT(),u=urm(),L=top6().map(id=>T.find(x=>x.id===id)).filter(Boolean),r=document.querySelector("#calRest>summary"),rb=r&&r.querySelector("b"),rs=r&&r.querySelector("span"),urg=document.getElementById("calRest");
+  const h=`<div class="hm-azi">${u?`<button type="button" class="hm-r" data-hmev="${esc(u.id)}"><small>Urmează${u.zi===azi()?" azi":""}</small><b>${esc(u.nume)}</b><span>${esc([C.ziSiData?C.ziSiData(u.zi):u.zi,u.ora,u.pers?u.pers+" persoane":""].filter(Boolean).join(" · "))}</span></button>`:`<button type="button" class="hm-r" data-hm="cal"><small>Urmează</small><b>Niciun eveniment în fișă</b><span>vezi Calendarul</span></button>`}
+    <button type="button" class="hm-r${urg&&urg.classList.contains("urg")?" urg":""}" data-hm="rest"><small>De rezolvat</small><b>${esc(rb?rb.textContent:"Restanțe")}</b><span>${esc(rs?rs.textContent:"")}</span></button></div>
+  <h2 class="hm-h">Cele mai folosite</h2><div class="hm-g hm-top">${L.map(but).join("")}</div>
+  ${S.map(([g,X])=>`<h2 class="hm-h">${g}${g==="Evenimentul următor"&&u?`<small>${esc(u.nume)}</small>`:""}</h2><div class="hm-g">${X.filter(faraCadou).map(x=>but({id:x[0],t:x[1]})).join("")}</div>`).join("")}`;
+  if(CORP.dataset.h!==h){CORP.dataset.h=h;CORP.innerHTML=h}}
+
+/* ---- căutarea ---- */
+let TELB=null;   // telefoanele barmanilor (privat/echipa), citite o dată, la prima căutare
+function barmani(){if(TELB)return;TELB={};F.fs.doc(`${F.base}/privat/echipa`).get().then(d=>{TELB=(d.exists&&d.data().tel)||{};if(q.value)cauta()}).catch(()=>{TELB=null})}
+const zi=d=>d&&C.ziSiData&&/^\d{4}-/.test(d)?C.ziSiData(d)+(d.slice(0,4)!==azi().slice(0,4)?" "+d.slice(0,4):""):"";
+const titlu=s=>C.titlu?C.titlu(String(s||"")):String(s||"");
+function date(){const X=[],Q=window.__qr?window.__qr.data():{CT:[],LEADS:[]},D=E().lista?E().lista():[];
+  D.forEach(e=>X.push({t:e.nume,s:["Eveniment",zi(e.zi),e.ora,e.pers?e.pers+" persoane":""].filter(Boolean).join(" · "),k:e.extra,z:e.zi,f:()=>go("ev:"+e.id)}));
+  Q.CT.forEach(c=>X.push({t:titlu(c.nume||c.locatie),s:["Contract",titlu(c.nume?c.locatie:""),zi(c.dataEv)].filter(Boolean).join(" · "),k:[c.locatie,c.tel,c.email,c.dataEv].join(" "),tel:c.tel,z:c.dataEv,f:()=>window.__ctShow(c.id)}));
+  Q.LEADS.forEach(l=>X.push({t:titlu(l.nume||"Cerere fără nume"),s:["Cerere de ofertă",titlu(l.loc||l.evn||""),zi(l.data)].filter(Boolean).join(" · "),k:[l.tel,l.loc,l.evn,l.data].join(" "),tel:l.tel,z:l.data,f:()=>{go("contracte");dupa(".qr-leads")}}));
+  (E().retete?E().retete():[]).forEach(r=>X.push({t:r.name,s:"Rețetă"+(r.base?" · "+r.base:""),k:"reteta cocktail "+(r.ing||[]).map(i=>i.n).join(" "),f:()=>E().reteta(r.id)}));
+  (E().produse?E().produse():[]).forEach(p=>X.push({t:p.t+(p.n!=null?": "+String(p.n).replace(".",","):""),s:"Marfă · total în fișa săptămânii",k:"",f:()=>{go("marfa:total");dupa(()=>[...document.querySelectorAll("#evView .ev-trow2>div:first-child")].find(d=>d.textContent===p.t&&d.offsetParent))}}));
+  Object.entries(TELB||{}).forEach(([n,t])=>X.push({t:titlu(n),s:"Barman · "+t,k:"barman echipa telefon "+t,tel:t,f:()=>go("echipa")}));
+  if(window.__ofDocs)window.__ofDocs().forEach((d,i)=>X.push({t:d.titlu,s:"Document de trimis clientului",k:"pdf oferta "+(d.desc||""),f:()=>{of();dupa(()=>{const b=document.querySelector(`#v-oferte [data-share="${i}"]`);return b&&b.offsetParent?b.closest(".of-card"):null})}}));
+  return X}
+let AFIS=[];
+function cauta(){barmani();const txt=nrm(q.value),cif=q.value.replace(/\D/g,"");V.classList.toggle("cauta",!!txt);
+  if(!txt){REZ.innerHTML="";MSG.textContent="";AFIS=[];corp();return}
+  const W=txt.split(" "),tel=cif.length>=4&&/^[\d\s+().-]+$/.test(q.value.trim());
+  const nota=(x,ws)=>{const t=nrm(x.t),k=nrm(x.k),s=nrm(x.s);
+    if(tel)return x.tel&&String(x.tel).replace(/\D/g,"").includes(cif.replace(/^4?0/,""))?50:-1;
+    let p=0;for(const w of ws){const cu=y=>(" "+y).includes(" "+w);if(cu(t))p+=t.startsWith(w)?12:10;else if(w.length>2&&t.includes(w))p+=5;else if(cu(k)||cu(s))p+=4;else return -1}
+    if(x.id)p+=x.id.startsWith("a-")?0:3;if(x.z)p+=x.z>=azi()?2:0;return p};
+  const T=[...TOT(),...date()],ia=ws=>T.map(x=>({x,p:nota(x,ws)})).filter(o=>o.p>=0).sort((a,b)=>b.p-a.p||(a.x.z||"").localeCompare(b.x.z||""));
+  let R=ia(W);if(!R.length&&!tel)R=ia(W.map(w=>w.length>4?w.slice(0,Math.max(4,w.length-2)):w));   // „facturi” găsește „factura”
+  AFIS=R.slice(0,40).map(o=>o.x);
+  MSG.textContent=R.length?`${R.length} ${R.length===1?"rezultat":"rezultate"}${R.length>40?", arăt primele 40":""}`:"Nimic găsit. Încearcă un singur cuvânt sau începutul numelui.";
+  REZ.innerHTML=AFIS.map((x,i)=>{const w=x.tel&&C.telWa?C.telWa(x.tel):"";return `<div class="hm-rz"><button type="button" data-rz="${i}"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>${x.tel?`<a class="btn" href="tel:${esc(String(x.tel).replace(/[^\d+]/g,""))}">Sună</a>${w?`<a class="btn" href="https://wa.me/${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`:""}`:""}</div>`}).join("")}
+function deschide(i){const x=AFIS[i];if(!x)return;q.blur();if(x.id)porneste(x.id);else x.f()}
+q.addEventListener("input",cauta);
+q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();deschide(0)}else if(e.key==="Escape"){q.value="";cauta()}});
+V.addEventListener("click",e=>{const r=e.target.closest("[data-rz]"),b=e.target.closest("[data-hm]"),v=e.target.closest("[data-hmev]");
+  if(r)deschide(+r.dataset.rz);else if(b)porneste(b.dataset.hm);else if(v)go("ev:"+v.dataset.hmev)});
+
+/* ---- bara de jos ---- */
+const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+const B=document.createElement("nav");B.className="hm-bar";B.setAttribute("aria-label","Navigare");
+B.innerHTML=[["acasa","Acasă","M4 11l8-7 8 7M6 9.5V20h12V9.5"],["cal","Calendar","M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"],["cauta","Caută","M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20"],["plus","Adaugă","M12 5v14M5 12h14"]].map(([k,t,p])=>`<button type="button" data-bar="${k}">${ic(p)}<span>${t}</span></button>`).join("");
+document.body.appendChild(B);H.classList.add("cu-bara");
+let M=null;
+function inchideMeniu(){if(M){M.remove();M=null}}
+function meniu(){if(M){inchideMeniu();return}const T=TOT();M=document.createElement("div");M.className="hm-ov";
+  M.innerHTML=`<div class="hm-m" role="dialog" aria-label="Adaugă"><b>Ce adaugi?</b><div class="hm-g">${["nou","cernou","ctnou","ofpers","incas","chelt","defacut","retnoua"].map(id=>T.find(x=>x.id===id)).map(x=>but(x.id==="defacut"?{...x,t:"Ceva de făcut"}:x)).join("")}<button type="button" class="hm-i" data-inch="1">Renunță</button></div></div>`;
+  M.addEventListener("click",e=>{const b=e.target.closest("[data-hm]");if(b)porneste(b.dataset.hm);else if(e.target===M||e.target.closest("[data-inch]"))inchideMeniu()});document.body.appendChild(M);M.querySelector("button").focus()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")inchideMeniu()});
+B.addEventListener("click",e=>{const b=e.target.closest("[data-bar]");if(!b)return;const k=b.dataset.bar;if(k==="plus"){meniu();return}inchideMeniu();
+  if(k==="cal"){go("cal");return}acasa();if(k==="cauta"){q.focus();q.select()}});
+
+/* ---- intrarea și ieșirea; butonul „înapoi” al telefonului duce Acasă, nu închide aplicația ---- */
+let ON=false;
+const semn=()=>{B.querySelectorAll("[data-bar]").forEach(b=>{const k=b.dataset.bar;b.setAttribute("aria-current",(k==="acasa"&&ON)||(k==="cal"&&!ON&&document.querySelector('.grpnav [data-g="cal"][aria-current="page"]'))?"page":"false")})};
+function arata(){if(ON)return;ON=true;tura++;H.classList.add("la-acasa");q.value="";cauta();document.dispatchEvent(new Event("cp-acasa"));if(window.__evTitlu)window.__evTitlu();semn();window.scrollTo({top:0})}
+function acasa(){const era=ON;arata();if(era){q.value="";cauta();window.scrollTo({top:0})}else if(history.state&&history.state.cp)history.back()}
+function iesi(){if(!ON)return;ON=false;H.classList.remove("la-acasa");try{history.pushState({cp:1},"")}catch(e){}}
+window.addEventListener("popstate",e=>{if(!(e.state&&e.state.cp)){inchideMeniu();arata()}});
+tabs.addEventListener("click",e=>{if(e.target.closest("button[data-view]")){tura++;iesi()}},true);
+document.addEventListener("cp-loc",semn);
+document.addEventListener("cp-evd",()=>{if(ON&&!q.value)corp()});document.addEventListener("cp-restante",()=>{if(ON&&!q.value)corp()});
+window.__acasa={on:()=>ON,arata:acasa,caut:t=>{acasa();q.value=t||"";cauta();q.focus()}};
+if(history.state&&history.state.cp)try{history.replaceState(null,"")}catch(e){}   // după o reîncărcare
+arata();
 })();
 
 /* Rezumatul săptămânii: sursa pentru restanțele din Calendar și pentru emailul de luni dimineață (oprit).
@@ -7797,26 +8017,26 @@ if(foot){
   /* Ghidul „Unde găsesc…?”: unde sunt funcțiile mai ascunse (doar pentru administrator) */
   const G=w.querySelector("#fbGhid");
   if(G)G.onclick=()=>{
-    const R=[["Regula","Totul stă pe o dată: găsești evenimentul în Calendar, îl deschizi și ai dosarul lui, de la cerere la recenzie."],
+    const R=[["Cel mai repede","Acasă → scrii în căutare: găsește butoane, clienți, telefoane, evenimente, produse și rețete"],["Regula","Totul stă pe o dată: găsești evenimentul în Calendar, îl deschizi și ai dosarul lui, de la cerere la recenzie."],
       ["Pașii unui eveniment (contract, transport, print, WhatsApp…)","Calendar → evenimentul → Dosarul"],
       ["Lista De făcut (pregătire, depozit) și chatul „Spune-mi ce ai făcut”","Calendar, sub evenimentele apropiate"],
-      ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Marfă"],
+      ["Comanda la furnizor, lista pentru Metro, premixurile, consumul","Acasă, la Marfă"],
       ["Evenimente din calendarul Google în fișă, săptămâni anterioare","Calendar, butoanele de sus"],
-      ["Codul săptămânii pentru barmani","Calendar → evenimentul → Dosarul → Pregătire; îl schimbi sau îl oprești din Restul → Echipa"],
-      ["Cine poate lucra","Restul → Echipa"],
+      ["Codul săptămânii pentru barmani","Calendar → evenimentul → Dosarul → Pregătire; îl schimbi sau îl oprești din Acasă → Echipa"],
+      ["Cine poate lucra","Acasă → Echipa"],
       ["Meniul serii pentru un eveniment (îl văd barmanii și apare pe QR)","Calendar → evenimentul → Fișa → Modifică fișa → Meniul serii"],
       ["Meniul tipărit personalizat pe tema evenimentului (cu Claude)","Calendar → evenimentul → Fișa → Meniul personalizat"],
       ["Un eveniment cu mai multe baruri","Calendar → evenimentul → Fișa → Împarte în baruri"],
       ["Copiezi marfa de la un eveniment la altul","Calendar → evenimentul → Fișa → Copiază fișa la…"],
       ["QR-ul unui bar și toate QR-urile","Calendar → evenimentul → Fișa → QR pentru bar; PDF cu toate: Calendar → Alte acțiuni"],
-      ["Cereri de ofertă de pe site și de la QR","Cereri → Cereri și contracte → caseta „Cereri de ofertă”"],
-      ["Înregistrarea unei întâlniri cu clientul (transcriere + rezumat)","Cereri → pe cardul contractului: 🎙️ Înregistrare"],
-      ["Notițele de la discuțiile cu clientul","Cereri → pe cardul contractului: Mai mult → Notițe"],
-      ["Contract cu preț negociat","Cereri → Contract nou → Tipul ofertei: Tarif negociat"],
-      ["Postări Instagram + Facebook programate","Restul → Postări → Programează"],
-      ["Cine a citit procedurile și ce a bifat la eveniment","Restul → Echipa"],
-      ["Feedbackul de la invitați","Restul → Feedback"],
-      ["Datele firmei, semnătura, linkul de recenzie, backup-ul","Restul → Date și backup"]];
+      ["Cereri de ofertă de pe site și de la QR","Acasă → Cereri de ofertă"],
+      ["Înregistrarea unei întâlniri cu clientul (transcriere + rezumat)","Acasă → Contracte → pe cardul contractului: 🎙️ Înregistrare"],
+      ["Notițele de la discuțiile cu clientul","Acasă → Contracte → pe cardul contractului: Mai mult → Notițe"],
+      ["Contract cu preț negociat","Acasă → Contract nou → Tipul ofertei: Tarif negociat"],
+      ["Postări Instagram + Facebook programate","Acasă → Postări → Programează"],
+      ["Cine a citit procedurile și ce a bifat la eveniment","Acasă → Echipa"],
+      ["Feedbackul de la invitați","Acasă → Feedback"],
+      ["Datele firmei, semnătura, linkul de recenzie, backup-ul","Acasă → Date și backup"]];
     let o=document.getElementById("ghidBox");if(o){o.remove();return}
     o=document.createElement("div");o.id="ghidBox";o.setAttribute("role","dialog");o.setAttribute("aria-label","Unde găsesc");
     o.style.cssText="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";

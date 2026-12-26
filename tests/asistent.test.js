@@ -93,7 +93,7 @@ after(async () => { if (browser) await browser.close(); });
 
 test("Calendar: chatul bifează, adaugă de făcut și notează ce a intervenit", async () => {
   const { page, errors, ctx } = await open("telefon");
-  await page.waitForSelector(".sp-chat-d");
+  await page.evaluate(() => window.__go("cal")); await page.waitForSelector(".sp-chat-d");
   await page.click(".sp-chat-d > summary");
   const evId = "e1";
   await page.evaluate(id => { window.__SCRIPT = [

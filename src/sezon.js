@@ -25,7 +25,7 @@ function ziHTML(z,toate){const ev=toate?z.ev:z.ev.filter(x=>x.st!=="ok"),n=z.ev.
 function render(){strip();if(!started||V.hidden)return;const S=calc(),o=oameni();
   let h=`<div class="st-top"><div><p class="ev-file">Ce lipsește la fiecare eveniment viitor și în ce zile nu-ți ajung oamenii.</p></div></div>
     <div class="sez-n"><div class="rau"><b>${S.rau}</b><span>de rezolvat</span></div><div class="atent"><b>${S.atent}</b><span>cu detalii lipsă</span></div><div class="ok"><b>${S.ok}</b><span>în regulă</span></div><div class="${S.zilePline?"rau":""}"><b>${o?S.zilePline:"?"}</b><span>zile fără destui barmani</span></div></div>`;
-  if(!o)h+=`<p class="ev-file">Ca să văd dacă îți ajung oamenii, scrie câți barmani ai la <button class="ev-link" type="button" data-szfirma="1">Restul → Date și backup</button>.</p>`;
+  if(!o)h+=`<p class="ev-file">Ca să văd dacă îți ajung oamenii, scrie câți barmani ai la <button class="ev-link" type="button" data-szfirma="1">Acasă → Date și backup</button>.</p>`;
   h+=`<div class="ct-card"><div class="ct-h"><b>Evenimente fără contract în aplicație</b><span>${AT?"verificat pe "+esc(C.dataScurta(AT)):"neverificat încă"}</span></div>
     <p class="ev-file">Compar Google Calendar cu contractele de aici, pe următoarele 18 luni. Nu modific nimic în calendar.</p>${msg?`<p class="ev-file sez-m" role="status">${esc(msg)}</p>`:""}
     <div class="ct-b"><button class="btn${AT?"":" primary"}" data-szcal="1"${busy?" disabled":""}>${busy?esc(busy):AT?"Verifică din nou":"Verifică în Google Calendar"}</button>${Object.keys(IGN).length?`<button class="btn" data-szign0="1">Arată din nou ce ai ascuns (${Object.keys(IGN).length})</button>`:""}</div></div>

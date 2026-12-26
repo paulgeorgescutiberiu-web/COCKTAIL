@@ -42,7 +42,7 @@ async function open() {
 const writes = () => page.evaluate(() => window.__WRITES);
 const store = p => page.evaluate(p => { const d = window.__STORE.get(p); return d ? JSON.parse(JSON.stringify(d)) : null; }, p);
 /* primul eveniment din fișă, cu tot cu cele de săptămâna trecută (care altfel sunt ascunse) */
-async function laCal() { await page.click('nav.grpnav [data-g="cal"]'); await page.waitForSelector("#calRest"); await page.$eval("#calRest", d => { d.open = true; }); }
+async function laCal() { await page.$eval('nav.grpnav [data-g="cal"]', b => b.click()); await page.waitForSelector("#calRest"); await page.$eval("#calRest", d => { d.open = true; }); }
 async function firstRow() { await page.evaluate(() => window.__ev.go("ziua")); const o = await page.$('[data-gol="old"]'); if (o) { await o.click(); await page.waitForSelector(".ev-trow"); } await page.click(".ev-trow[data-r] >> nth=0"); await page.click('#evView [data-mode="fisa"]'); }
 /* taburile vechi sunt ascunse (navigarea pe grupuri le apasă); testele le apasă la fel */
 async function tab(view) { await page.evaluate(v => document.querySelector(`[role=tab][data-view="${v}"]`).click(), view); await page.waitForSelector(`#v-${view}:not([hidden])`); }
@@ -648,16 +648,16 @@ test("Legătura fermă fișă ↔ contract: fișa făcută din contract păstrea
   assert.deepEqual(errors, []);
 });
 
-test("Navigarea: Calendar la pornire, Marfă ține minte partea deschisă, rândul unui eveniment deschide dosarul", async () => {
+test("Navigarea: Marfă ține minte partea deschisă, rândul unui eveniment deschide dosarul", async () => {
   assert.ok(await page.$("nav.grpnav"));
   assert.equal(await page.$eval("nav.tabs", n => getComputedStyle(n).display), "none");
   assert.deepEqual(await page.$$eval("nav.grpnav button", b => b.map(x => x.textContent)), ["Calendar", "Cereri", "Marfă", "Bani", "Restul", "Cadou"]);
-  await page.click('nav.grpnav [data-g="marfa"]');
+  await page.$eval('nav.grpnav [data-g="marfa"]', b => b.click());
   await page.click('[data-mf="stoc"]');
   await page.waitForSelector("#v-stoc:not([hidden])");
-  await page.click('nav.grpnav [data-g="cereri"]');
+  await page.$eval('nav.grpnav [data-g="cereri"]', b => b.click());
   await page.waitForSelector("#v-contracte:not([hidden])");
-  await page.click('nav.grpnav [data-g="marfa"]');
+  await page.$eval('nav.grpnav [data-g="marfa"]', b => b.click());
   await page.waitForSelector("#v-stoc:not([hidden])");   // ține minte ultimul loc
   await laCal();
   await page.click('#evView [data-r="e1"]');

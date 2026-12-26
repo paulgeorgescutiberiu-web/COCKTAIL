@@ -82,7 +82,7 @@ test("la pornire nu se încarcă nimic din cadou/; camerele merg și scriu numai
   const S = seed(), { p, ctx, errors, cerute } = await open(S, { fonturi: !!SHOTS });
   assert.deepEqual(cerute.filter(x => x.startsWith("cadou/")), []);
   const inainte = await p.evaluate(() => window.__WRITES.length);
-  await p.click('.grpnav [data-g="cadou"]'); await p.waitForSelector(".cd-raft"); assert.match(await p.$eval("h1", e => e.textContent), /^După program/); await shot(p, "raft");
+  await p.$eval('.grpnav [data-g="cadou"]', b => b.click()); await p.waitForSelector(".cd-raft"); assert.match(await p.$eval("h1", e => e.textContent), /^După program/); await shot(p, "raft");
   await p.click("[data-plic]"); assert.ok(await p.isVisible(".cd-scris")); await shot(p, "scrisoare");
   // anul: contracte + fișă; calendarul adaugă doar ce lipsește
   await cam(p, "stele"); await p.waitForSelector("[data-cal]"); await p.waitForTimeout(3000);
@@ -113,16 +113,16 @@ test("la pornire nu se încarcă nimic din cadou/; camerele merg și scriu numai
   const scrieri = await p.evaluate(n => window.__WRITES.slice(n).map(w => w.path), inainte);
   assert.ok(scrieri.some(x => x === S.B + "/privat/cadou")); assert.deepEqual(scrieri.filter(x => x !== S.B + "/privat/cadou" && !/\/oameni\/|\/privat\/rezumat$|\/config\/cereri$/.test(x)), []);
   // restul aplicației merge ca înainte
-  await p.click('.grpnav [data-g="cal"]'); await p.waitForSelector("#calSezon"); await p.click('.grpnav [data-g="bani"]'); assert.ok(await p.isVisible("#v-bani"));
+  await p.$eval('.grpnav [data-g="cal"]', b => b.click()); await p.waitForSelector("#calSezon"); await p.$eval('.grpnav [data-g="bani"]', b => b.click()); assert.ok(await p.isVisible("#v-bani"));
   assert.deepEqual(errors, []); await ctx.close();
 });
 
 test("se ascunde de pe dispozitiv și se întoarce; fără fișierele cadoului aplicația merge; barmanii și demo-ul nu îl au", async () => {
   const S = seed(), a = await open(S); a.p.on("dialog", d => d.accept());
-  await a.p.click('.grpnav [data-g="cadou"]'); await a.p.click("[data-ascunde]"); assert.equal(await a.p.$('.grpnav [data-g="cadou"]'), null); assert.ok(await a.p.isVisible("#v-evenimente"));
-  await a.p.reload(); await a.p.waitForSelector(".grpnav"); assert.equal(await a.p.$('.grpnav [data-g="cadou"]'), null);
-  await a.p.goto(ORIGIN + "index.html?cadou#k=" + S.TEAM); await a.p.waitForSelector('.grpnav [data-g="cadou"]'); assert.deepEqual(a.errors, []); await a.ctx.close();
-  const f = await open(seed(), { fara: true }); await f.p.click('.grpnav [data-g="cadou"]'); await f.p.waitForFunction(() => /nevoie de internet/.test(document.querySelector("#v-cadou").textContent)); await f.p.click('.grpnav [data-g="cal"]'); assert.ok(await f.p.isVisible("#v-evenimente")); assert.deepEqual(f.errors, []); await f.ctx.close();
+  await a.p.$eval('.grpnav [data-g="cadou"]', b => b.click()); await a.p.click("[data-ascunde]"); assert.equal(await a.p.$('.grpnav [data-g="cadou"]'), null); assert.ok(await a.p.isVisible("#v-evenimente"));
+  await a.p.reload(); await a.p.waitForSelector(".grpnav", { state: "attached" }); assert.equal(await a.p.$('.grpnav [data-g="cadou"]'), null);
+  await a.p.goto(ORIGIN + "index.html?cadou#k=" + S.TEAM); await a.p.waitForSelector('.grpnav [data-g="cadou"]', { state: "attached" }); assert.deepEqual(a.errors, []); await a.ctx.close();
+  const f = await open(seed(), { fara: true }); await f.p.$eval('.grpnav [data-g="cadou"]', b => b.click()); await f.p.waitForFunction(() => /nevoie de internet/.test(document.querySelector("#v-cadou").textContent)); await f.p.$eval('.grpnav [data-g="cal"]', b => b.click()); assert.ok(await f.p.isVisible("#v-evenimente")); assert.deepEqual(f.errors, []); await f.ctx.close();
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "demo.html"), "utf8"), /data-view="cadou"|cadou\/calcule|__cadouTab=\{/);
   assert.match(fs.readFileSync(path.join(ROOT, "src/cadou.js"), "utf8"), /if\(!V\|\|!F\|\|!F\.isAdmin\)return/);
 });
@@ -131,7 +131,7 @@ test("pe calculator și în modul întunecat, fiecare cameră se deschide și î
   for (const o of [{ w: 1280 }, { w: 360, dark: true }]) {
     const { p, ctx, errors } = await open(seed(), { ...o, fonturi: !!SHOTS });
     await shot(p, "calendar-" + o.w);
-    await p.click('.grpnav [data-g="cadou"]'); await p.waitForSelector(".cd-raft"); await shot(p, "raft-" + o.w);
+    await p.$eval('.grpnav [data-g="cadou"]', b => b.click()); await p.waitForSelector(".cd-raft"); await shot(p, "raft-" + o.w);
     for (const k of ["stele", "seara", "laborator", "joc", "masa", "viitor"]) { await cam(p, k); await p.waitForTimeout(k === "stele" ? 3000 : 200); await shot(p, k + "-" + o.w);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, k + " la " + o.w); }
     assert.deepEqual(errors, []); await ctx.close();
