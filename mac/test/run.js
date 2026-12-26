@@ -22,7 +22,7 @@ async function browserFlow(url, seen) { // pagina mac.html într-un Chromium ade
   await w.screenshot({ path: "test/s2.png" });
   const tabs = await w.$$eval("nav.grpnav [data-g]", x => x.map(y => y.textContent)); console.log(tabs);
   const click = l => a.evaluate(({ Menu }, l) => { for (const m of Menu.getApplicationMenu().items) for (const i of (m.submenu ? m.submenu.items : [])) if (i.label === l) return i.click(); }, l);
-  for (const l of ["Cereri", "Marfă", "Bani", "Restul", "Calendar"]) { await click(l); await w.waitForTimeout(400); assert.equal((await w.textContent('nav.grpnav [aria-current="page"]')).trim(), l); } console.log("meniu ok");
+  for (const [l, sel] of [["Cereri", "#v-contracte"], ["Marfă", ".marfa-n"], ["Bani", "#v-bani"], ["Calendar", "#calRest"], ["Acasă", "#hmQ"]]) { await click(l); await w.waitForSelector(sel, { state: "visible", timeout: 5000 }); } await click("Calendar"); await click("Caută în aplicație"); await w.waitForTimeout(300); assert.equal(await w.evaluate(() => document.activeElement.id), "hmQ"); console.log("meniu ok");
   await click("Eveniment nou"); await w.waitForTimeout(500); console.log("ev nou ruta:", await w.evaluate(() => window.__ev.ruta()));
   // prompt
   const pr = w.evaluate(() => prompt("Numele tău:", "Paul")); const pw = await wait(() => a.windows().find(x => /ask\.html/.test(x.url()))); await pw.fill("#i", "Ana"); await pw.click("#ok").catch(() => {}); assert.equal(await pr, "Ana"); console.log("prompt ok");

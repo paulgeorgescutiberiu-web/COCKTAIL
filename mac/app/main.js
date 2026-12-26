@@ -156,7 +156,7 @@ ipcMain.on("cp-reload", e => { if (win && e.sender === win.webContents) win.load
 
 /* ---------- Meniul ---------- */
 const run = js => { show(); win.webContents.executeJavaScript(js, true).catch(() => {}); };
-const goTo = i => run(`(()=>{const b=document.querySelectorAll("nav.grpnav [data-g]")[${i}];if(b)b.click()})()`);
+const goTo = k => run(k === "acasa" ? `window.__acasa&&window.__acasa.arata()` : k === "cauta" ? `window.__acasa&&window.__acasa.caut("")` : `window.CPFS&&CPFS.isAdmin&&window.__go&&window.__go(${JSON.stringify(k)})`);
 function menu() {
   const sep = { type: "separator" };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -166,7 +166,8 @@ function menu() {
       { label: "Eveniment nou", accelerator: "CmdOrCtrl+N", click: () => run(`(()=>{const b=document.getElementById("evNou");if(b&&window.CPFS&&CPFS.isAdmin){window.__go&&__go("cal");b.click()}})()`) },
       { label: "Tipărește…", accelerator: "CmdOrCtrl+P", click: () => { const w = BrowserWindow.getFocusedWindow() || win; if (w) w.webContents.print(); } }, sep, { role: "close", label: "Închide fereastra" }] },
     { label: "Editare", submenu: [{ role: "undo", label: "Anulează" }, { role: "redo", label: "Refă" }, sep, { role: "cut", label: "Decupează" }, { role: "copy", label: "Copiază" }, { role: "paste", label: "Lipește" }, { role: "selectAll", label: "Selectează tot" }] },
-    { label: "Mergi la", submenu: ["Calendar", "Cereri", "Marfă", "Bani", "Restul"].map((t, i) => ({ label: t, accelerator: "CmdOrCtrl+" + (i + 1), click: () => goTo(i) })) },
+    { label: "Mergi la", submenu: [["Acasă", "acasa"], ["Calendar", "cal"], ["Cereri", "contracte"], ["Marfă", "marfa"], ["Bani", "bani"]].map(([t, k], i) => ({ label: t, accelerator: "CmdOrCtrl+" + (i + 1), click: () => goTo(k) }))
+      .concat(sep, { label: "Caută în aplicație", accelerator: "CmdOrCtrl+F", click: () => goTo("cauta") }) },
     { label: "Vizualizare", submenu: [{ label: "Reîncarcă", accelerator: "CmdOrCtrl+R", click: () => { show(); inApp(win.webContents.getURL()) ? win.webContents.reload() : win.loadURL(HOME); } }, sep,
       { role: "resetZoom", label: "Mărime normală" }, { role: "zoomIn", label: "Mărește" }, { role: "zoomOut", label: "Micșorează" }, sep, { role: "togglefullscreen", label: "Ecran complet" }] },
     { role: "windowMenu", label: "Fereastră" }]));
