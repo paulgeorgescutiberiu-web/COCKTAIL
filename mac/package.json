@@ -1,0 +1,6 @@
+{
+  "name": "cocktail-philosophy-mac-unelte",
+  "private": true,
+  "scripts": { "build": "node construieste.js", "test": "node test/run.js" },
+  "devDependencies": { "@electron/fuses": "*", "@electron/packager": "20.3.1", "electron": "45.8.2", "firebase": "10.12.5", "playwright": "1.63.0" }
+}

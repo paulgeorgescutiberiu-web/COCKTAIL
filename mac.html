@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="origin"><title>Conectare · Cocktail Philosophy pentru Mac</title>
+<!-- Conectarea Google pentru aplicația de Mac: Google cere browserul obișnuit, nu o fereastră din aplicație.
+     Rezultatul se trimite numai la aplicația de pe același calculator (127.0.0.1). Nu salvează nimic. -->
+<style>body{font:18px -apple-system,system-ui,sans-serif;background:#0C2C1F;color:#F6F1E4;display:grid;place-content:center;justify-items:center;min-height:100vh;margin:0;padding:24px;box-sizing:border-box;text-align:center}h1{color:#E2B64A;margin:0}p{max-width:440px;line-height:1.45}button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 26px;background:#E2B64A;color:#0C2C1F;cursor:pointer}button:disabled{opacity:.5}</style></head>
+<body><h1>Cocktail Philosophy pentru Mac</h1><p id="m">Apasă butonul și alege contul Google. Apasă doar dacă ai pornit tu conectarea din aplicația de Mac.</p><button id="b" disabled>Continuă cu Google</button>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script>
+(async function(){
+const P=new URLSearchParams(location.hash.slice(1)),b=document.getElementById("b"),m=document.getElementById("m"),port=+P.get("port"),state=P.get("state")||"",kind=P.get("kind");
+history.replaceState(null,"",location.pathname);
+const OK=["drive","calendar.events","tasks"].map(x=>"https://www.googleapis.com/auth/"+x),scope=(P.get("scope")||"").split(" ").filter(Boolean);
+if(!(port>1023&&port<65536)||!/^[0-9a-f]{48}$/.test(state)||!["auth","token"].includes(kind)||scope.some(s=>!OK.includes(s))){m.textContent="Pornește conectarea din aplicația de Mac.";b.hidden=true;return}
+function trimite(o){const f=document.createElement("form");f.method="post";f.action=`http://127.0.0.1:${port}/gata`;Object.entries({...o,state}).forEach(([k,v])=>{const i=document.createElement("input");i.type="hidden";i.name=k;i.value=v==null?"":v;f.appendChild(i)});document.body.appendChild(f);f.submit()}
+const nu=t=>{m.textContent=t;b.disabled=false};
+if(kind==="auth"){
+  if(!window.firebase){m.textContent="Nu s-a încărcat conectarea. Verifică internetul și reîncarcă pagina din aplicație.";return}
+  /* conectare separată, ținută doar în memorie: nu schimbă contul din aplicația deschisă în browser */
+  const auth=firebase.initializeApp({apiKey:"AIzaSyBdnMe0062NUOsIBlRZ1NqKlPniDwWXebI",authDomain:"cocktail-philosophy-dc34b.firebaseapp.com",projectId:"cocktail-philosophy-dc34b",appId:"1:924422421135:web:127a3c78598b64afb84efa"},"mac").auth();
+  await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  b.onclick=async()=>{b.disabled=true;try{
+    const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+    const r=await auth.signInWithPopup(p);let team="";try{team=localStorage.getItem("cp-team")||""}catch(e){}
+    trimite({id_token:r.credential.idToken,access_token:r.credential.accessToken,team});
+  }catch(e){nu("Conectarea nu s-a terminat ("+(e.code||e.message)+"). Apasă din nou.")}};
+}else{
+  if(!window.google){m.textContent="Nu s-a încărcat conectarea Google. Verifică internetul.";return}
+  const tc=google.accounts.oauth2.initTokenClient({client_id:P.get("cid"),scope:scope.join(" "),login_hint:P.get("hint")||undefined,
+    callback:r=>r&&r.access_token?trimite({access_token:r.access_token,expires_in:r.expires_in}):trimite({error:(r&&r.error)||"refuz"}),
+    error_callback:()=>nu("Fereastra Google s-a închis înainte de final. Apasă din nou.")});
+  m.textContent="Aplicația cere acces la "+(scope.some(s=>/tasks$/.test(s))?"Google Tasks":"Google Drive și Calendar")+". Apasă doar dacă ai pornit tu conectarea din aplicația de Mac.";
+  b.onclick=()=>{b.disabled=true;tc.requestAccessToken({prompt:""})};
+}
+b.disabled=false;b.focus();
+})();
+</script></body></html>
