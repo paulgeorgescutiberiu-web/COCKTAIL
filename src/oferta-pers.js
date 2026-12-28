@@ -27,7 +27,7 @@ const STILURI=false;
    pentru varianta crem: INCHIS=false + PDF-urile cp-* scurte din istoricul git, de dinainte de 21 dec. 2026 */
 const INCHIS=true;
 if(INCHIS)Object.assign(TIP.petrecere,{pdf:"oferte/pers-inchis.pdf",kicker:"OFERTĂ PERSONALIZATĂ PENTRU",inchis:true,pretul:true});
-/* pretul:true (Paul, 28 dec. 2026): paginile 2 și 3 din PDF nu mai au exemplele de preț și nici celelalte pachete de barmani;
+/* pretul:true (Paul, 28 dec. 2026): paginile 2 și 3 din PDF nu mai au exemplele de preț, calculatorul (arată prețul fără reducere) și nici celelalte pachete de barmani;
    în locul lor scriem doar prețul clientului (caseta). Un stil fără `pretul` are încă prețurile standard și primește eticheta aurie. */
 const tip=d=>STILURI&&TIP[d.tip]||TIP.petrecere,cul=d=>{const t=tip(d);return t.inchis?CUL.inchis:t.lum?CUL.lum:t.dvs?CUL.dvs:CUL.baza};
 
@@ -113,7 +113,7 @@ function mesaj(d){const x=tip(d),z=d.data?` din ${ziua(d.data)}`:"",l=String(d.l
   const doua=x.dvs?", cu cele două variante de colaborare și meniul. Dumneavoastră știți cel mai bine specificul evenimentului, așa că alegeți varianta potrivită; dacă aveți întrebări, vă recomandăm noi cu plăcere.":", cu cele două variante de colaborare și meniul. Voi știți cel mai bine specificul evenimentului, așa că alegeți varianta care vi se potrivește; dacă aveți dubii, vă recomandăm noi cu drag.";
   /* la corporate numele e de obicei al firmei, deci nu salutăm firma */
   const start=x.dvs?`Bună ziua! Vă mulțumim pentru interes.\nVă trimit oferta personalizată pentru ${n}, pentru evenimentul`:`Bună ziua${n?", "+n:""}! Vă mulțumim pentru interes 🍸\nVă trimit oferta personalizată pentru ${x.ev}`;
-  return `${start}${z}${l}${d.ce==="ambele"?doua:", împreună cu meniul."}\nNe confirmați și vă rezervăm data.\nToate detaliile și calculatorul de preț sunt și pe site: ${SITE}\nO zi frumoasă,\nPaul · Cocktail Philosophy`}
+  return `${start}${z}${l}${d.ce==="ambele"?doua:", împreună cu meniul."}\nNe confirmați și vă rezervăm data.\nToate detaliile sunt și pe site: ${SITE}\nO zi frumoasă,\nPaul · Cocktail Philosophy`}
 async function trimite(blob,name){const msg=mesaj(D),file=new File([blob],name,{type:"application/pdf"});
   try{await navigator.clipboard.writeText(msg)}catch(e){}
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name,text:msg});toast("Mesajul e și copiat: dacă nu apare în WhatsApp, lipește-l.");return}}
@@ -207,13 +207,13 @@ function eticheta(pg,k,o,f,rgb,dvs){   // bandă aurie lipită sub antet (antetu
 
 /* paginile cu detalii: singurul preț e al clientului, într-o casetă verde, în locul rămas liber în oferte/pers-inchis.pdf */
 function caseta(pg,k,o,n,f,rgb){
-  const H=pg.getHeight(),M=45.35,w=504,ai=k==="ai",yt=ai?333:236,h=ai?122:68,r=8,c=x=>rgb(parseInt(x.slice(1,3),16)/255,parseInt(x.slice(3,5),16)/255,parseInt(x.slice(5,7),16)/255);
+  const H=pg.getHeight(),M=45.35,w=504,ai=k==="ai",yt=236,h=ai?122:68,r=8,c=x=>rgb(parseInt(x.slice(1,3),16)/255,parseInt(x.slice(3,5),16)/255,parseInt(x.slice(5,7),16)/255);
   const ALB=c("#FFFEF1"),GOLD=c("#E3B25C"),STINS=c("#D9E3DC"),VERDE=c("#3A6652"),cuRed=o.p!==o.p0;
   const T=(s,x,y,font,size,color)=>{pg.drawText(s,{x,y:H-y,font,size,color});return x+font.widthOfTextAtSize(s,size)};   // y = linia de bază, de sus
   const vechi=(s,x,y,z)=>{const e=T(s,x,y,f.B5,z,STINS);pg.drawLine({start:{x,y:H-y+z*0.32},end:{x:e,y:H-y+z*0.32},thickness:1,color:STINS});return e+9};
   pg.drawSvgPath(`M${r},0 H${w-r} Q${w},0 ${w},${r} V${h-r} Q${w},${h} ${w-r},${h} H${r} Q0,${h} 0,${h-r} V${r} Q0,0 ${r},0 Z`,{x:M,y:H-yt,color:VERDE});
   const x1=M+22,x2=M+w/2+22,linie=(a,b)=>pg.drawLine({start:{x:M+w/2,y:H-a},end:{x:M+w/2,y:H-b},thickness:0.8,color:c("#5E8A75")});
-  if(ai){T("PREȚUL VOSTRU",M,318,f.A,17,GOLD);linie(yt+20,yt+h-20);
+  if(ai){T("PREȚUL VOSTRU",M,221.5,f.A,17,GOLD);linie(yt+20,yt+h-20);
     T("PE INVITAT",x1,yt+30,f.C6,11,STINS);let x=x1;if(cuRed)x=vechi(`${nr1(o.p0)} €`,x,yt+72,15);T(`${nr1(o.p)} €`,x,yt+72,f.A,36,ALB);
     T(`TOTAL ESTIMAT, ${n} INVITAȚI`,x2,yt+30,f.C6,11,STINS);T(`${nr0(o.tot)} €`,x2,yt+72,f.A,36,ALB);
     if(cuRed){T(`Reducere ${redTxt(k,o.r).replace("–","")}, deja scăzută`,x1,yt+98,f.B6,10.5,GOLD);T(`Economisiți ${nr0((o.p0-o.p)*n)} €`,x2,yt+98,f.B6,10.5,GOLD)}
