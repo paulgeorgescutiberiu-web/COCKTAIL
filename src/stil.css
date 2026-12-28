@@ -174,7 +174,7 @@ ol.steps li strong{color:var(--leaf)}
 .tnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
 .count{color:var(--muted);font-variant-numeric:tabular-nums}
 
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;max-width:min(92vw,520px);
   background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 
@@ -621,7 +621,7 @@ nav.grpnav button[aria-current="page"]{background:var(--paper);color:var(--ink)}
 .op-ce{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px}
 .op-box textarea{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
 .op-box select{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
-.op-rez{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}.op-rez p{margin:4px 0}.op-err{color:#b3261e}
+.op-rez{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}.op-rez p{margin:4px 0}.op-err{color:#b3261e}.op-lipsa{display:block;font-weight:600;margin-top:4px}.op-box .op-rosu{border-color:#b3261e}html.cu-bara .op-box .st-save{bottom:-24px}
 .op-red{display:flex;gap:6px}.op-red input{flex:1;min-width:0}.op-red select{width:auto!important;flex:none}
 /* ---------- Sezonul și Recomandările (dec. 2026) ---------- */
 .sez-b{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 14px;text-align:left;cursor:pointer}

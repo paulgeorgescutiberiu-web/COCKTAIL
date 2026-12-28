@@ -120,7 +120,8 @@ test("Ofertă personalizată: completez, apăs „Trimite clientului” și plea
   const { PDFDocument } = require("pdf-lib");
   for (const [ce, pag] of [["ambele", 4], ["ai", 3], ["bm", 3]]) {
     const S = seed(), { p, ctx, errors } = await pers(S);
-    const inainte = await p.evaluate(() => JSON.stringify([...window.__STORE.entries()]));
+    /* config/cereri și privat/rezumat le scrie aplicația singură, pe cronometru (cereri.js, rezumat.js), nu oferta */
+    const inainte = await p.evaluate(() => JSON.stringify([...window.__STORE.entries()].filter(([k]) => !/\/(config\/cereri|privat\/rezumat)$/.test(k))));
     await p.click("#v-oferte [data-opers]"); await p.waitForSelector("#opOv .op-box");
     await p.fill('[data-op="nume"]', "Ana & Mihai Ionescu"); await p.fill('[data-op="data"]', "2027-06-12");
     await p.fill('[data-op="loc"]', "Symphony by the Lake"); await p.fill('[data-op="inv"]', "120");
@@ -140,7 +141,7 @@ test("Ofertă personalizată: completez, apăs „Trimite clientului” și plea
     const pdf = await PDFDocument.load(Buffer.from(s.sh.b, "base64"));
     assert.equal(pdf.getPageCount(), pag); assert.equal(pdf.getTitle(), "Oferta Cocktail Philosophy - Ana & Mihai Ionescu");
     if (ce === "ambele") fs.writeFileSync(path.join(require("os").tmpdir(), "oferta-pers-test.pdf"), Buffer.from(s.sh.b, "base64"));
-    assert.equal(await p.evaluate(() => JSON.stringify([...window.__STORE.entries()])), inainte, "nu se scrie nimic în baza de date");
+    assert.equal(await p.evaluate(() => JSON.stringify([...window.__STORE.entries()].filter(([k]) => !/\/(config\/cereri|privat\/rezumat)$/.test(k)))), inainte, "nu se scrie nimic în baza de date");
     assert.deepEqual(errors, []); await ctx.close();
   }
 });
@@ -148,7 +149,28 @@ test("Ofertă personalizată: fără nume sau invitați nu pleacă nimic", async
   const S = seed(), { p, ctx } = await pers(S);
   await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="inv"]', "80"); await p.click("[data-ops]");
   await p.waitForTimeout(300); assert.equal(await p.evaluate(() => window.__SHARED.length), 0);
-  assert.match(await p.textContent("#toast"), /numele clientului/); await ctx.close();
+  assert.match(await p.textContent("#toast"), /numele clientului/);
+  /* 28 dec. 2026: avertismentul apărea în spatele formularului, deci butoanele păreau moarte */
+  const sus = () => p.evaluate(() => { const r = document.querySelector("#toast").getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && t.id; });
+  assert.equal(await sus(), "toast", "mesajul stă deasupra formularului");
+  assert.match(await p.textContent("label:has([data-op='nume']) .op-lipsa"), /numele clientului/);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.op), "nume");
+  if (process.env.CP_SHOTS) { await p.setViewportSize({ width: 412, height: 800 }); await p.click("[data-opv]"); await p.screenshot({ path: path.join(process.env.CP_SHOTS, "oferta-lipsa.png") }); }
+  await p.fill('[data-op="nume"]', "Ana"); assert.equal(await p.$$eval(".op-lipsa", L => L.length), 0); await ctx.close();
+});
+test("Ofertă personalizată: „Vezi PDF-ul” descarcă oferta", async () => {
+  const S = seed(), { p, ctx } = await pers(S);
+  await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="nume"]', "Ana"); await p.fill('[data-op="inv"]', "70");
+  const [d] = await Promise.all([p.waitForEvent("download", { timeout: 20000 }), p.click("[data-opv]")]);
+  assert.equal(d.suggestedFilename(), "Oferta Cocktail Philosophy - Ana.pdf"); await ctx.close();
+});
+test("Ofertă personalizată: dacă telefonul refuză trimiterea fiindcă PDF-ul a durat, a doua apăsare trimite pe loc", async () => {
+  const S = seed(), { p, ctx } = await pers(S);
+  await p.evaluate(() => { const bun = navigator.share; let n = 0; navigator.share = async x => { if (!n++) throw new DOMException("x", "NotAllowedError"); return bun(x); }; });
+  await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="nume"]', "Ana"); await p.fill('[data-op="inv"]', "70"); await p.click("[data-ops]");
+  await p.waitForFunction(() => /E gata/.test(document.querySelector("[data-ops]").textContent), null, { timeout: 20000 });
+  assert.equal(await p.evaluate(() => window.__SHARED.length), 0);
+  await p.click("[data-ops]"); await p.waitForFunction(() => window.__SHARED.length === 1, null, { timeout: 2000 }); await ctx.close();
 });
 test("Ofertă personalizată: o reducere prea mare (15 € la 9,7 €) oprește trimiterea, nu dă 0 €", async () => {
   const S = seed(), { p, ctx } = await pers(S);

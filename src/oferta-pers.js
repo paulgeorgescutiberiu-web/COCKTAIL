@@ -52,7 +52,7 @@ const ziua=iso=>{try{const[y,m,z]=String(iso).split("-").map(Number);if(!y)retur
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---- formularul ---- */
-let D={tip:"petrecere",nume:"",data:"",loc:"",inv:"",ce:"ambele",redAI:"",redAIu:"pct",nb:"",redBM:"",redBMu:"pct",nota:""},busy=false;
+let D={tip:"petrecere",nume:"",data:"",loc:"",inv:"",ce:"ambele",redAI:"",redAIu:"pct",nb:"",redBM:"",redBMu:"pct",nota:""},busy=false,GATA=null;   // GATA = PDF-ul făcut deja pentru exact aceste date (vezi trimite)
 try{const s=JSON.parse(localStorage.getItem("cp-oferta-pers")||"null");if(s)D={...D,...s,nume:"",data:"",loc:"",inv:"",redAI:"",redBM:"",nota:"",nb:""}}catch(e){}
 let O=null;
 function close(){if(O){O.remove();O=null}}
@@ -76,10 +76,12 @@ function form(){const rowR=(k,l,eur)=>`<label>${l}<span class="op-red"><input da
     ${D.ce!=="ai"?`<label>Câți barmani<select data-op="nb">${[1,2,3,4].map(k=>`<option value="${k}"${(+D.nb||rec)===k?" selected":""}>${k} ${k===1?"barman":"barmani"}${k===rec?" (recomandat)":""}</option>`).join("")}</select></label>${rowR("redBM","Reducere barmani (opțional)","€")}`:""}
     <label>Notă pentru client (opțional)<textarea data-op="nota" rows="2" maxlength="300" placeholder="ex. Includem și un cocktail cu numele vostru.">${esc(D.nota)}</textarea></label></div>
   <div id="opRez">${rezumat()}</div>
-  <div class="st-save"><button class="btn" data-opv="1"${busy?" disabled":""}>Vezi PDF-ul</button> <button class="btn primary" data-ops="1"${busy?" disabled":""}>${busy?"Se pregătește…":"Trimite clientului"}</button></div></div>`}
+  <div class="st-save"><button class="btn" data-opv="1"${busy?" disabled":""}>Vezi PDF-ul</button> <button class="btn primary" data-ops="1"${busy?" disabled":""}>${busy?"Se pregătește…":gata()?"E gata: trimite-l":"Trimite clientului"}</button></div></div>`}
+const gata=()=>GATA&&GATA.k===JSON.stringify(D)?GATA:null;
 function paint(){if(!O)return;O.innerHTML=form()}
 function open(){if(!F.isAdmin)return;close();O=document.createElement("div");O.className="op-ov";O.id="opOv";document.body.appendChild(O);paint();
-  O.addEventListener("input",e=>{const k=e.target.dataset.op;if(!k)return;D[k]=e.target.value;if(k==="inv"&&!D.nbSet){D.nb=""}if(k==="nb")D.nbSet=true;
+  load(LIB.pdf,"PDFLib").then(()=>load(LIB.fk,"fontkit")).catch(()=>{});   // din timp, ca PDF-ul să fie gata repede după apăsare
+  O.addEventListener("input",e=>{const k=e.target.dataset.op;if(!k)return;D[k]=e.target.value;lipsa();if(k==="inv"&&!D.nbSet){D.nb=""}if(k==="nb")D.nbSet=true;
     const r=O.querySelector("#opRez");if(r)r.innerHTML=rezumat();if(k==="inv"&&D.ce!=="ai"){const s=O.querySelector('[data-op="nb"]');if(s&&!D.nbSet){const rec=barmaniPt(parseInt(D.inv,10)||0);s.innerHTML=[1,2,3,4].map(q=>`<option value="${q}"${q===rec?" selected":""}>${q} ${q===1?"barman":"barmani"}${q===rec?" (recomandat)":""}</option>`).join("")}}});
   O.addEventListener("change",e=>{if(e.target.name==="opTip"){D.tip=e.target.value;return}
     if(e.target.name==="opCe"){D.ce=e.target.value;try{localStorage.setItem("cp-oferta-pers",JSON.stringify({ce:D.ce}))}catch(x){}paint()}
@@ -88,16 +90,21 @@ function open(){if(!F.isAdmin)return;close();O=document.createElement("div");O.c
   O.addEventListener("click",async e=>{const t=e.target;
     if(t===O||t.closest("[data-opx]")){close();return}
     const v=t.closest("[data-opv]"),s=t.closest("[data-ops]");if(!v&&!s)return;
-    const err=verif();if(err){toast(err);return}
+    const [err,camp]=verif();if(err){toast(err);lipsa(err,camp);return}
+    const g=gata();if(g&&s){try{await trimite(g.blob,g.name)}catch(x){console.warn(x)}return}
     busy=true;paint();
     try{const blob=await pdf(D),name=numeFisier(D);
-      if(v){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.target="_blank";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+      if(v){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.target="_blank";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast("Am descărcat PDF-ul. Dacă nu s-a deschis singur, e în Descărcări.")}
       else await trimite(blob,name)}
     catch(x){console.warn(x);toast("Nu am putut face PDF-ul. Verifică internetul și încearcă din nou.")}
     finally{busy=false;paint()}})}
-function verif(){if(!String(D.nume).trim())return "Scrie numele clientului.";const c=calc(D);if(!c.n)return "Scrie câți invitați sunt.";
-  if(c.ai&&c.ai.r&&c.ai.r.err)return `Reducerea la All you can drink ${c.ai.r.err}.`;if(c.bm&&c.bm.r&&c.bm.r.err)return `Reducerea la barmani ${c.bm.r.err}.`;
-  if(c.bm&&c.bm.p0==null)return "Nu am preț pentru atâția barmani.";return ""}
+function verif(){if(!String(D.nume).trim())return ["Scrie numele clientului.","nume"];const c=calc(D);if(!c.n)return ["Scrie câți invitați sunt.","inv"];
+  if(c.ai&&c.ai.r&&c.ai.r.err)return [`Reducerea la All you can drink ${c.ai.r.err}.`,"redAI"];if(c.bm&&c.bm.r&&c.bm.r.err)return [`Reducerea la barmani ${c.bm.r.err}.`,"redBM"];
+  if(c.bm&&c.bm.p0==null)return ["Nu am preț pentru atâția barmani.","nb"];return ["",""]}
+/* ce lipsește se scrie sub câmpul lui, iar formularul merge acolo; fără argumente, șterge avertismentul */
+function lipsa(msg,k){if(!O)return;O.querySelectorAll(".op-lipsa").forEach(x=>x.remove());O.querySelectorAll(".op-rosu").forEach(x=>x.classList.remove("op-rosu"));
+  const i=msg&&O.querySelector(`[data-op="${k}"]`);if(!i)return;const p=document.createElement("span");p.className="op-err op-lipsa";p.textContent=msg;
+  i.classList.add("op-rosu");i.closest("label").appendChild(p);i.focus({preventScroll:true});i.scrollIntoView({block:"center"})}
 const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w]+/g," ").trim();
 const numeFisier=d=>`Oferta Cocktail Philosophy - ${fold(d.nume)||"client"}.pdf`;
 function mesaj(d){const x=tip(d),z=d.data?` din ${ziua(d.data)}`:"",l=String(d.loc||"").trim()?`, de la ${String(d.loc).trim()}`:"",n=String(d.nume).trim();
@@ -108,7 +115,9 @@ function mesaj(d){const x=tip(d),z=d.data?` din ${ziua(d.data)}`:"",l=String(d.l
 async function trimite(blob,name){const msg=mesaj(D),file=new File([blob],name,{type:"application/pdf"});
   try{await navigator.clipboard.writeText(msg)}catch(e){}
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name,text:msg});toast("Mesajul e și copiat: dacă nu apare în WhatsApp, lipește-l.");return}}
-  catch(e){if(e&&e.name==="AbortError")return}
+  catch(e){if(e&&e.name==="AbortError")return;
+    /* telefonul deschide „Trimite către” doar imediat după o apăsare; dacă PDF-ul a durat, îl păstrez și mai cer o apăsare */
+    if(e&&e.name==="NotAllowedError"&&!gata()){GATA={k:JSON.stringify(D),blob,name};toast("PDF-ul e gata. Mai apasă o dată, pe „E gata: trimite-l”.");return}}
   /* calculator: se descarcă PDF-ul, iar WhatsApp se deschide cu mesajul; atașezi fișierul descărcat */
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");toast("Am descărcat PDF-ul: atașează-l în WhatsApp.")}
