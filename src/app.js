@@ -104,9 +104,10 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("clic
 }));
 {const t=store.get("tab","evenimente");const b=document.querySelector(`nav.tabs button[data-view="${t}"]`);if(b)b.click();}
 const themes=[null,"light","dark"],tlabel={null:"Temă: auto",light:"Temă: luminoasă",dark:"Temă: întunecată"};
-let theme=store.get("theme",null);
+/* din 2027 pornește pe tema închisă, la toată lumea; cine schimbă tema își păstrează alegerea („tema27”) */
+let theme=store.get("tema27","dark");
 function applyTheme(){theme?document.documentElement.setAttribute("data-theme",theme):document.documentElement.removeAttribute("data-theme");$("#themeBtn").textContent=tlabel[theme]}
-$("#themeBtn").onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];store.set("theme",theme);applyTheme()};
+$("#themeBtn").onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];store.set("tema27",theme);applyTheme()};
 applyTheme();
 
 /* ---------- List ---------- */
