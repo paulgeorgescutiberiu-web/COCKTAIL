@@ -26,7 +26,9 @@ const STILURI=false;
 /* grafica de bază, pe fundal închis: aceleași poze, culori inversate (Paul, 21 dec. 2026). Și cp-scurt-*, cp-ambele-variante-scurt sunt pe închis;
    pentru varianta crem: INCHIS=false + PDF-urile cp-* scurte din istoricul git, de dinainte de 21 dec. 2026 */
 const INCHIS=true;
-if(INCHIS)Object.assign(TIP.petrecere,{pdf:"oferte/pers-inchis.pdf",kicker:"OFERTĂ PERSONALIZATĂ PENTRU",inchis:true});
+if(INCHIS)Object.assign(TIP.petrecere,{pdf:"oferte/pers-inchis.pdf",kicker:"OFERTĂ PERSONALIZATĂ PENTRU",inchis:true,pretul:true});
+/* pretul:true (Paul, 28 dec. 2026): paginile 2 și 3 din PDF nu mai au exemplele de preț și nici celelalte pachete de barmani;
+   în locul lor scriem doar prețul clientului (caseta). Un stil fără `pretul` are încă prețurile standard și primește eticheta aurie. */
 const tip=d=>STILURI&&TIP[d.tip]||TIP.petrecere,cul=d=>{const t=tip(d);return t.inchis?CUL.inchis:t.lum?CUL.lum:t.dvs?CUL.dvs:CUL.baza};
 
 /* ---- prețurile ---- */
@@ -137,7 +139,7 @@ async function pdf(d){
   const f={A,B5,B6,C6,C7,cs:L.setCharacterSpacing};pagina1(p1,d,f,rgb);
   /* paginile cu prețurile standard: dacă varianta are reducere, scriem în antet prețul lor, ca să nu pară că reducerea a dispărut */
   const C=calc(d),pag=d.ce==="ambele"?{ai:rest[0],bm:rest[1]}:{[d.ce]:rest[0]};
-  ["ai","bm"].forEach(k=>{const o=C[k];if(o&&pag[k]&&o.p!==o.p0)eticheta(pag[k],k,o,f,rgb,x.dvs)});
+  ["ai","bm"].forEach(k=>{const o=C[k];if(!o||!pag[k])return;if(x.pretul)caseta(pag[k],k,o,C.n,f,rgb);else if(o.p!==o.p0)eticheta(pag[k],k,o,f,rgb,x.dvs)});
   return new Blob([await doc.save()],{type:"application/pdf"})}
 function pagina1(pg,d,f,rgb){
   const H=pg.getHeight(),W=pg.getWidth(),M=45.35,c=h=>rgb(parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255);
@@ -178,7 +180,7 @@ function pagina1(pg,d,f,rgb){
       if(o.p!==o.p0)T(`Economisiți ${nr0(o.p0-o.p)} € față de prețul standard`,x+pad,yy,f.B6,9.5,GOLD),yy+=14;
       para("Băutura o aducem de la BetaPlus Sibiu, cu 8% reducere la bazele alcoolice; la final măsurăm fiecare sticlă și plătiți exact cât s-a băut.",x+pad,yy+2,f.B5,9.6,MUT,iw,1.35)}});
   y+=bh+8;
-  if(boxes.some(k=>C[k].p!==C[k].p0)){T("Reducerea e deja scăzută din prețurile de mai sus. În paginile următoare găsiți prețurile standard, fără reducere.",M,y,f.B6,9.5,GOLD);y+=18}
+  if(boxes.some(k=>C[k].p!==C[k].p0)){T("Reducerea e deja scăzută din prețurile de mai sus."+(X.pretul?"":" În paginile următoare găsiți prețurile standard, fără reducere."),M,y,f.B6,9.5,GOLD);y+=18}
   else y+=10;
   /* regulile, pe scurt */
   const R=[];if(C.ai)R.push(`All you can drink: prețul pe invitat din această ofertă nu poate crește, oricât s-ar bea. Nota finală o facem după eveniment, doar pentru invitații prezenți (fără staff, copii și cele 2 gazde ale ${dvs?"evenimentului":X.t==="Nuntă"?"nunții":X.t==="Botez"?"botezului":"petrecerii"}).`);
@@ -202,6 +204,23 @@ function eticheta(pg,k,o,f,rgb,dvs){   // bandă aurie lipită sub antet (antetu
   let z=9.5;const lat=()=>f.C7.widthOfTextAtSize(a+b,z)+f.B5.widthOfTextAtSize(c,z*0.95);while(z>6.5&&lat()>W-2*M)z-=0.25;
   const y=H-yt-h/2-z*0.35;pg.drawText(a,{x:M,y,font:f.C7,size:z,color:INK});const xa=M+f.C7.widthOfTextAtSize(a,z);
   pg.drawText(b,{x:xa,y,font:f.C7,size:z,color:rgb(1,1,1)});pg.drawText(c,{x:xa+f.C7.widthOfTextAtSize(b,z),y,font:f.B5,size:z*0.95,color:INK})}
+
+/* paginile cu detalii: singurul preț e al clientului, într-o casetă verde, în locul rămas liber în oferte/pers-inchis.pdf */
+function caseta(pg,k,o,n,f,rgb){
+  const H=pg.getHeight(),M=45.35,w=504,ai=k==="ai",yt=ai?333:236,h=ai?122:68,r=8,c=x=>rgb(parseInt(x.slice(1,3),16)/255,parseInt(x.slice(3,5),16)/255,parseInt(x.slice(5,7),16)/255);
+  const ALB=c("#FFFEF1"),GOLD=c("#E3B25C"),STINS=c("#D9E3DC"),VERDE=c("#3A6652"),cuRed=o.p!==o.p0;
+  const T=(s,x,y,font,size,color)=>{pg.drawText(s,{x,y:H-y,font,size,color});return x+font.widthOfTextAtSize(s,size)};   // y = linia de bază, de sus
+  const vechi=(s,x,y,z)=>{const e=T(s,x,y,f.B5,z,STINS);pg.drawLine({start:{x,y:H-y+z*0.32},end:{x:e,y:H-y+z*0.32},thickness:1,color:STINS});return e+9};
+  pg.drawSvgPath(`M${r},0 H${w-r} Q${w},0 ${w},${r} V${h-r} Q${w},${h} ${w-r},${h} H${r} Q0,${h} 0,${h-r} V${r} Q0,0 ${r},0 Z`,{x:M,y:H-yt,color:VERDE});
+  const x1=M+22,x2=M+w/2+22,linie=(a,b)=>pg.drawLine({start:{x:M+w/2,y:H-a},end:{x:M+w/2,y:H-b},thickness:0.8,color:c("#5E8A75")});
+  if(ai){T("PREȚUL VOSTRU",M,318,f.A,17,GOLD);linie(yt+20,yt+h-20);
+    T("PE INVITAT",x1,yt+30,f.C6,11,STINS);let x=x1;if(cuRed)x=vechi(`${nr1(o.p0)} €`,x,yt+72,15);T(`${nr1(o.p)} €`,x,yt+72,f.A,36,ALB);
+    T(`TOTAL ESTIMAT, ${n} INVITAȚI`,x2,yt+30,f.C6,11,STINS);T(`${nr0(o.tot)} €`,x2,yt+72,f.A,36,ALB);
+    if(cuRed){T(`Reducere ${redTxt(k,o.r).replace("–","")}, deja scăzută`,x1,yt+98,f.B6,10.5,GOLD);T(`Economisiți ${nr0((o.p0-o.p)*n)} €`,x2,yt+98,f.B6,10.5,GOLD)}
+    else{T("Băutură nelimitată din meniul ales",x1,yt+98,f.B5,10.5,STINS);T("Plătiți doar pentru invitații prezenți",x2,yt+98,f.B5,10.5,STINS)}}
+  else{linie(yt+14,yt+h-14);T(`${o.k} ${o.k===1?"BARMAN":"BARMANI"}`,x1,yt+23,f.C6,11,STINS);let x=x1;if(cuRed)x=vechi(`${nr0(o.p0)} €`,x,yt+53,14);T(`${nr0(o.p)} €`,x,yt+53,f.A,27,ALB);
+    if(cuRed){T(`Reducere ${redTxt(k,o.r).replace("–","")}, deja scăzută`,x2,yt+30,f.B6,10.5,GOLD);T("Băutura se plătește separat, cât se consumă",x2,yt+48,f.B5,10.5,STINS)}
+    else{T("Preț fix pentru tot evenimentul",x2,yt+30,f.B6,10.5,ALB);T("Băutura se plătește separat, cât se consumă",x2,yt+48,f.B5,10.5,STINS)}}}
 
 /* butonul din Oferte (doar Paul) */
 document.addEventListener("click",e=>{if(e.target.closest("[data-opers]"))open()});
