@@ -3685,7 +3685,7 @@ const up=s=>String(s||"").trim().toLocaleUpperCase("ro-RO");
 function cnpOk(c){c=String(c||"").replace(/\D/g,"");if(c.length!==13||!/[1-9]/.test(c[0]))return false;const w="279146358279";let s=0;for(let i=0;i<12;i++)s+=+c[i]*+w[i];let k=s%11;if(k===10)k=1;return k===+c[12]}
 const BLANK=()=>({id:null,nume:"",strada:"",nr:"",bl:"",sc:"",et:"",ap:"",localitate:"",judet:"",serie:"",nrCI:"",cnp:"",tel:"",
   dataContract:today(),obiect:"COCKTAIL CATERING",dataEv:"",locatie:"",invitati:"",pret:"",moneda:"EURO",unitate:"/ PERSOANĂ",tva:"fără TVA",
-  ore:"10",semn:"Da",c1:true,c2:true,c3:true,c4:true,c5:false,c6:false,supl:"",infl:"10",transport:"se achită separat",vase:"beneficiar",avans:"",monedaAvans:"RON",dataRest:"",plata:"în numerar",avansPlatit:false,restPlatit:false,oraEv:"",driveId:"",calId:"",sursa:"",recDe:"",recTel:"",ocr:{}});
+  ore:"10",semn:"Da",c1:true,c2:true,c3:true,c4:true,c5:false,c6:false,gdpr:true,supl:"",infl:"10",transport:"se achită separat",vase:"beneficiar",avans:"",monedaAvans:"RON",dataRest:"",plata:"în numerar",avansPlatit:false,restPlatit:false,oraEv:"",driveId:"",calId:"",sursa:"",recDe:"",recTel:"",ocr:{}});
 let sig=null,list=[],sub=null,mode="list",f=null,cur=null,rentMsg="",noteDel=null,firma=null,q="",confirmDel=null,ocrMsg="",ocrBusy=false,errs=[];
 
 function subscribe(){
@@ -3998,6 +3998,7 @@ async function save(){
          nu din copia de când s-a deschis formularul: altfel o salvare le-ar șterge dacă s-au schimbat între timp */
       const ref=F.fs.doc(`${F.base}/contracte/${f.id}`),now=await ref.get().then(d=>d.exists?d.data():null).catch(()=>null);
       if(now)CT_KEEP.forEach(k=>{if(k in now){data[k]=now[k];f[k]=now[k]}else{delete data[k];delete f[k]}});
+      if(areGdpr(data))data.gdpr=f.gdpr=true;
       await ref.set(data)}else{const r=await F.fs.collection(`${F.base}/contracte`).add(data);f.id=r.id}MORE.add(f.id);ciScoate();ciStart();return true}
   catch(e){toast(e&&e.code==="permission-denied"?"Nu am drept să salvez contractul. Verifică regulile din Firebase (contracte).":"Contractul nu s-a salvat. Verifică internetul.");return false}
 }
@@ -4074,7 +4075,21 @@ function suplClauza(c){const p=String(c.supl||(window.CP_PRETURI||{}).suplimentB
   return `Băutura (alcool, siropuri, sucuri) se achiziționează prin furnizorul prestatorului. Dacă beneficiarul asigură băutura din altă sursă, tariful serviciilor prestatorului crește cu ${p}%, iar prestatorul nu răspunde de calitatea și cantitatea băuturii aduse de beneficiar.`}
 /* servicii + consumație: se plătește exact cât s-a consumat, măsurat pe fiecare sticlă */
 const CONSUM_CLAUZA="Băutura (alcool și siropuri) se achită separat, după consumul real: la finalul evenimentului se măsoară fiecare sticlă, iar beneficiarul plătește exact cantitatea consumată, inclusiv fracțiunile din sticlele începute (de exemplu, dacă din 10 sticle s-au consumat 8,5, se plătesc 8,5 sticle, nu 9). Băutura rămasă, în sticle pline sau începute, se returnează prestatorului și nu se plătește.";
+/* Protecția datelor (GDPR), din 29 dec. 2026. Contractele semnate înainte rămân cum au fost semnate: fără articolul 10 nou.
+   Acordul pentru poze e separat, Da sau Nu: clientul îl alege în portal (resp.foto) sau îl bifează de mână; gol = nu. */
+const areGdpr=c=>c.gdpr===true||!(c.signedId||c.portalResp&&c.portalResp.signedAt);
+function gdprDoc(c,H,P){
+  const r=(c.clientSig&&c.clientSig.foto)||(c.portalResp&&c.portalResp.foto)||"",x=v=>r===v?"[ X ]":"[    ]";
+  return [H("10. PROTECȚIA DATELOR CU CARACTER PERSONAL"),
+    P("10.1. Prestatorul prelucrează datele Beneficiarului (de identificare, de contact, despre eveniment și despre plăți) pentru încheierea și executarea contractului și pentru îndeplinirea obligațiilor legale, inclusiv fiscale, în temeiul art. 6 alin. (1) lit. b) și c) din Regulamentul (UE) 2016/679 (GDPR)."),
+    P("10.2. Datele ajung numai la furnizorii de care Prestatorul are nevoie pentru aceste scopuri (contabilitate, facturare, servicii bancare, găzduire și servicii IT) și la autorități, când legea o cere. Se păstrează pe durata contractului și apoi cât impune legea."),
+    P("10.3. Beneficiarul are dreptul de acces, rectificare, ștergere, restricționare, portabilitate și opoziție, printr-o cerere la cocktailphilosophy@gmail.com, și poate depune plângere la ANSPDCP (www.dataprotection.ro). Informarea completă: cocktailphilosophy.ro/politica-de-confidentialitate."),
+    {unbreakable:true,stack:[P("10.4. Acord separat, opțional: Beneficiarul este de acord ca fotografii și filmări de la eveniment în care apare să fie folosite de Prestator pe site, pe rețelele sociale și în materialele de prezentare:"),
+      {text:`${x("Da")}  DA            ${x("Nu")}  NU`,bold:true,margin:[24,3,0,3]},
+      P("Refuzul sau lipsa unei alegeri înseamnă NU și nu afectează contractul. Acordul poate fi retras oricând, la aceeași adresă de e-mail.")]}];
+}
 function contractDoc(c,F0){
+  const G=areGdpr(c)&&c.faraGdpr!==true,U=G?11:10;
   const B=t=>String(t||"").trim()?{text:String(t).trim(),bold:true}:{text:"………………………",color:"#555"}   /* necompletat: puncte, se completează de mână */,P=(...parts)=>({text:parts,margin:[0,2,0,2]}),H=t=>({text:t,bold:true,margin:[0,12,0,4]});
   const adr=[c.strada,c.nr?`nr. ${c.nr}`:"",c.bl?`bl. ${c.bl}`:"",c.sc?`sc. ${c.sc}`:"",c.et?`etaj ${c.et}`:"",c.ap?`ap. ${c.ap}`:""].filter(Boolean).join(", ");
   const loc=[c.localitate,c.judet].filter(Boolean).join(" / ");
@@ -4123,11 +4138,12 @@ function contractDoc(c,F0){
     L("a) informațiile erau cunoscute înainte de a fi fost obținute de la cealaltă parte;",24),
     L("b) informațiile confidențiale au fost dezvăluite la cererea unui organ de stat, în măsura în care obligația de dezvăluire a informației rezultă din lege;",24),
     L("c) informația a fost dezvăluită numai după ce s-a primit acordul scris pentru aceasta.",24),
+    ...(G?gdprDoc(c,H,P):[]),
     {unbreakable:true,stack:[
-    H("10. CLAUZE FINALE"),
-    P("10.1. Prezentul Contract de Prestări Servicii va fi guvernat și interpretat în conformitate cu prevederile legislației române;"),
-    P("10.2. Toate aspectele și reperele orare menționate în prezentul Contract de Prestări Servicii au valoare contractuală și vor fi respectate de părți întocmai;"),
-    P("10.3. Prezentul Contract de Prestări Servicii s-a încheiat în 2 (două) exemplare, câte unul pentru fiecare parte, astăzi, ",B(bigDate(c.dataContract)),", fiind semnat de către părți, producându-și efectele de la data semnării lui."),
+    H(`${U}. CLAUZE FINALE`),
+    P(U+".1. Prezentul Contract de Prestări Servicii va fi guvernat și interpretat în conformitate cu prevederile legislației române;"),
+    P(U+".2. Toate aspectele și reperele orare menționate în prezentul Contract de Prestări Servicii au valoare contractuală și vor fi respectate de părți întocmai;"),
+    P(U+".3. Prezentul Contract de Prestări Servicii s-a încheiat în 2 (două) exemplare, câte unul pentru fiecare parte, astăzi, ",B(bigDate(c.dataContract)),", fiind semnat de către părți, producându-și efectele de la data semnării lui."),
     {columns:[{stack:[{text:"PRESTATOR:",bold:true},{text:F0.scurt},...(sig&&c.semn!=="Nu"?[{image:sig,width:165,margin:[0,4,0,0]}]:[{text:"\n\n\n______________________"}])]},
               {stack:[{text:"BENEFICIAR:",bold:true},{text:c.nume},...(c.clientSig&&c.clientSig.img?[{image:c.clientSig.img,width:150,margin:[0,4,0,0]},{text:`Semnat electronic de ${c.clientSig.nume||c.nume}, ${c.clientSig.at||""}, prin portalul Cocktail Philosophy`,fontSize:7,color:"#555"}]:[{text:"\n\n\n______________________"}])],alignment:"right"}],margin:[0,30,0,0]}
     ]}
@@ -4161,7 +4177,8 @@ function portalRow(c){
   if(!c.portalTok)return `<div class="ct-b"><button class="btn" data-porn="${c.id}">🔗 Portal pentru client</button></div>`;
   const r=c.portalResp||{},chips=[`<span class="ct-chip ${r.seenAt?"on":""}">${r.seenAt?"✓ A deschis portalul":"Portal nedeschis"}</span>`,
     `<span class="ct-chip ${r.menu&&r.menu.length?"on":""}">${r.menu&&r.menu.length?(r.menu.length>=porMenuOptions().length?"✓ Meniu: toate cocktailurile":`✓ Meniu: ${r.menu.length} cocktailuri`):"Meniu neales"}</span>`,
-    `<span class="ct-chip ${r.signedAt?"on":""}">${r.signedAt?"✓ Semnat în portal":"Nesemnat în portal"}</span>`].join("");
+    `<span class="ct-chip ${r.signedAt?"on":""}">${r.signedAt?"✓ Semnat în portal":"Nesemnat în portal"}</span>`,
+    r.signedAt?`<span class="ct-chip ${r.foto==="Da"?"on":""}">${r.foto==="Da"?"✓ Acord poze: DA":"Fără acord pentru poze"}</span>`:""].join("");
   return `<div class="ct-b">${chips}</div>
     ${r.menu&&r.menu.length||r.obs?`<div class="ct-m">${r.menu&&r.menu.length?`Meniu ales: ${esc(r.menu.join(", "))}`:""}${r.obs?`<br>Preferințe: ${esc(r.obs)}`:""}</div>`:""}
     <div class="ct-b"><button class="btn primary" data-porwa="${c.id}">Trimite portalul pe WhatsApp</button><button class="btn" data-porcp="${c.id}">Copiază linkul</button><button class="btn" data-porup="${c.id}">Actualizează portalul</button>${r.signedAt&&!c.portalSaved?`<button class="btn primary" data-porsg="${c.id}">Salvează contractul semnat în Drive</button>`:""}</div>`;
@@ -4173,7 +4190,8 @@ async function portalPublish(c,quiet){
     const tok=c.portalTok||porTok(),F0=firma||FIRMA_DEF;
     let pdf=null;if(!c.doarMeniu)try{pdf=await b64(await pdfBlob(c));if(pdf.length>850000)pdf=null}catch(e){pdf=null}
     const isTotal=c.unitate==="TOTAL";
-    const doc={v:1,updatedAt:new Date().toISOString(),
+    const G=areGdpr(c);   /* 1 = PDF-ul din portal are articolul despre date, deci portalul întreabă și de poze */
+    const doc={v:1,gdpr:G?1:0,updatedAt:new Date().toISOString(),
       ev:{dataEv:c.dataEv||"",oraEv:c.oraEv||"",locatie:tcase(c.locatie||""),invitati:String(c.invitati||""),pachet:tcase(c.obiect||""),pret:String(c.pret||""),moneda:c.moneda==="EURO"?"€":"RON",unitate:isTotal?"total":"/ persoană",tva:c.tva||"",ore:c.ore||"",avans:String(c.avans||""),avansPrimit:c.avansPlatit?{suma:String(c.avansSuma||c.avans||""),moneda:(c.avansMoneda||payCur(c)),data:c.avansPlatitLa||""}:null,monedaAvans:c.monedaAvans==="EURO"?"EUR":"RON",dataRest:c.dataRest||"",plata:c.plata||""},
       client:{nume:tcase(c.nume||""),prenume:tcase(String(c.nume||"").trim().split(/\s+/).slice(-1)[0]||"")},
       firma:{nume:F0.nume,iban:F0.iban,banca:F0.banca,tel:"0743 785 655"},
@@ -4192,7 +4210,7 @@ async function portalPublish(c,quiet){
 async function portalRefresh(c,quiet){
   if(!c.portalTok)return;
   try{const d=await F.fs.doc(`portal/${c.portalTok}`).get();if(!d.exists)return;const r=(d.data()||{}).resp||{};
-    const nr={seenAt:r.seenAt||"",menu:r.menu||[],menuIds:r.menuIds||[],obs:r.obs||"",signedAt:r.signedAt||"",nume:r.nume||"",det:r.det||null};
+    const nr={seenAt:r.seenAt||"",menu:r.menu||[],menuIds:r.menuIds||[],obs:r.obs||"",signedAt:r.signedAt||"",nume:r.nume||"",det:r.det||null,...(r.foto?{foto:r.foto}:{})};
     if(JSON.stringify(nr)!==JSON.stringify(c.portalResp||{})){
       const was=c.portalResp||{};await F.fs.doc(`${F.base}/contracte/${c.id}`).set({portalResp:nr},{merge:true});
       if(nr.signedAt&&!was.signedAt)toast(`${tcase(surname(c.nume))} a semnat contractul în portal ✓`);
@@ -4207,13 +4225,13 @@ let porAt=Date.now();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||Date.now()-porAt<6e5)return;porAt=Date.now();POR.seen={};portalAuto()});
 async function portalSaveSigned(c,btn){
   if(btn){btn.disabled=true;btn.textContent="Se pregătește contractul semnat…"}
-  try{const d=await F.fs.doc(`portal/${c.portalTok}`).get(),r=(d.data()||{}).resp||{};
+  try{const d=await F.fs.doc(`portal/${c.portalTok}`).get(),pd=d.data()||{},r=pd.resp||{};
     if(!r.sig||!r.signedAt)throw {msg:"Clientul nu a semnat încă în portal."};
     const at=new Date(r.signedAt),ats=`${String(at.getDate()).padStart(2,"0")}.${String(at.getMonth()+1).padStart(2,"0")}.${at.getFullYear()} ${String(at.getHours()).padStart(2,"0")}:${String(at.getMinutes()).padStart(2,"0")}`;
-    const blob=await pdfBlob({...c,clientSig:{img:r.sig,nume:r.nume||c.nume,at:ats}});
+    const blob=await pdfBlob({...c,gdpr:!!pd.gdpr,faraGdpr:!pd.gdpr,clientSig:{img:r.sig,nume:r.nume||c.nume,at:ats,foto:r.foto||""}});
     const file=new File([blob],"contract_semnat.pdf",{type:"application/pdf"});
     await uploadSigned(c,{files:[file],closest:()=>null,value:""});
-    await F.fs.doc(`${F.base}/contracte/${c.id}`).set({portalSaved:true},{merge:true});
+    await F.fs.doc(`${F.base}/contracte/${c.id}`).set({portalSaved:true,gdpr:!!pd.gdpr},{merge:true});
   }catch(e){console.warn(e);toast(e&&e.msg||"Nu am putut salva contractul semnat.");if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent="Salvează contractul semnat în Drive"}}
 }
 /* ---------- Detaliile evenimentului (aceleași întrebări ca în portal, din detalii.js) ---------- */

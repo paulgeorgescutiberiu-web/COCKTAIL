@@ -7,8 +7,13 @@
 <meta name="description" content="Meniul serii și barul mobil de cocktailuri Cocktail Philosophy pentru evenimentul tău.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<script>/* fără acord, Analytics nu pune cookies; consimtamant.js (același banner ca pe site) schimbă după „Accept” */
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied",wait_for_update:500});
+try{if(localStorage.getItem("cp_cookies")==="da")gtag("consent","update",{ad_storage:"granted",ad_user_data:"granted",ad_personalization:"granted",analytics_storage:"granted"})}catch(e){}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZZMFYTMEMF"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-ZZMFYTMEMF",{page_title:"La bar (QR)"});</script>
+<script src="https://paulgeorgescutiberiu-web.github.io/COCKTAIL/site-nou/consimtamant.js?v=3" defer></script>
+<script>gtag("js",new Date());gtag("config","G-ZZMFYTMEMF",{page_title:"La bar (QR)"});</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <style>
@@ -125,7 +130,7 @@ html.t-eon{--or:#EA1C0A}
       <label>Câți invitați?<input name="inv" inputmode="numeric" maxlength="6" placeholder="ex: 120"></label>
       <label class="w">Unde? (oraș sau locație)<input name="loc" maxlength="80" placeholder="ex: Sibiu, Hotel ..."></label>
       <label class="w">Ceva ce vrei să știm (opțional)<textarea name="msg" rows="2" maxlength="500" placeholder="ex: vrem și cocktailuri fără alcool"></textarea></label>
-      <label class="w" style="flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0;font-size:14px"><input type="checkbox" name="ok" style="width:20px;height:20px;margin-top:2px;accent-color:var(--or)" required> Sunt de acord să fiu contactat de Cocktail Philosophy pentru o ofertă.</label>
+      <label class="w" style="flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0;font-size:14px"><input type="checkbox" name="ok" style="width:20px;height:20px;margin-top:2px;accent-color:var(--or)" required> <span>Sunt de acord să fiu contactat de Cocktail Philosophy pentru o ofertă. <a href="https://cocktailphilosophy.ro/politica-de-confidentialitate/" target="_blank" rel="noopener" style="color:inherit">Cum folosim datele</a></span></label>
       <p class="err w hide" id="ferr"></p>
       <button class="btn w" type="submit" id="fbtn">Vreau ofertă</button>
     </form>
@@ -138,7 +143,7 @@ html.t-eon{--or:#EA1C0A}
 
   <section class="card">
     <h2>Rămâi cu noi</h2>
-    <p class="mut">Pozele de azi apar pe Instagram și Facebook. Dă-ne un follow și te regăsești acolo.</p>
+    <p class="mut">Postăm pe Instagram și Facebook poze de la evenimente. Nu vrei să apari? Spune-i barmanului sau scrie-ne și scoatem poza.</p>
     <div class="row">
       <a class="btn sec" id="ig" href="https://www.instagram.com/cocktailphilosophy/" target="_blank" rel="noopener">Instagram</a>
       <a class="btn sec" id="fb" href="https://www.facebook.com/cocktailphilosophy/" target="_blank" rel="noopener">Facebook</a>
@@ -146,7 +151,7 @@ html.t-eon{--or:#EA1C0A}
     <a class="btn hide" id="rev" target="_blank" rel="noopener">⭐ Lasă-ne o recenzie pe Google</a>
   </section>
 
-  <p class="foot"><a href="https://cocktailphilosophy.ro/">cocktailphilosophy.ro</a> · <a href="https://cocktailphilosophy.ro/oferte/">Calculează prețul</a> · 0743 785 655</p>
+  <p class="foot"><a href="https://cocktailphilosophy.ro/">cocktailphilosophy.ro</a> · <a href="https://cocktailphilosophy.ro/oferte/">Calculează prețul</a> · 0743 785 655<br><a href="https://cocktailphilosophy.ro/politica-de-confidentialitate/">Confidențialitate</a> · <a href="#" data-cookies>Setări cookies</a></p>
 </div>
 <script>
 (function(){

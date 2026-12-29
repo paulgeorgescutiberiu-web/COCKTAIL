@@ -211,6 +211,9 @@ function render(){
     ${P.pdf?`<div class="row"><a class="btn sec" id="pdfBtn" href="#" target="_blank" rel="noopener">Citește contractul (PDF)</a></div>`:`<p class="mut">Contractul vi-l trimitem separat.</p>`}
     ${signed?`<p class="okmsg">✓ Semnat de ${esc(r.nume)} la ${esc(new Date(r.signedAt).toLocaleString("ro-RO",{dateStyle:"long",timeStyle:"short"}))}. Mulțumim!</p>`:`
     <label class="agree"><input type="checkbox" id="agree"><span>Am citit contractul și sunt de acord cu el.</span></label>
+    ${P.gdpr?`<div id="foto"><p style="margin:0 0 6px"><b>Poze și filmări, opțional.</b> Sunteți de acord să folosim, pe site și pe rețelele sociale, imagini de la eveniment în care apăreți? Refuzul nu schimbă nimic la contract, iar acordul se poate retrage oricând.</p>
+    <label class="agree"><input type="radio" name="foto" value="Da"><span>Da, sunt de acord.</span></label>
+    <label class="agree"><input type="radio" name="foto" value="Nu"><span>Nu.</span></label></div>`:""}
     <label for="nume" class="mut">Numele complet</label><input type="text" id="nume" value="${esc(P.client.nume||"")}" autocomplete="name">
     <p class="mut">Semnați cu degetul în chenarul alb:</p>
     <canvas class="pad" id="pad"></canvas>
@@ -226,7 +229,7 @@ function render(){
 
   ${detHTML()}
 
-  <p class="foot">Întrebări? Scrieți-ne pe WhatsApp: <b>${esc(P.firma.tel||"0743 785 655")}</b><br>Tu te distrezi, noi ne ocupăm de bar. 🍸</p>`;
+  <p class="foot">Întrebări? Scrieți-ne pe WhatsApp: <b>${esc(P.firma.tel||"0743 785 655")}</b><br>Tu te distrezi, noi ne ocupăm de bar. 🍸<br><a href="https://cocktailphilosophy.ro/politica-de-confidentialitate/" target="_blank" rel="noopener">Cum folosim datele dumneavoastră</a></p>`;
   A.innerHTML=h;
   if(P.pdf){if(!pdfUrl){const bin=atob(P.pdf),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);pdfUrl=URL.createObjectURL(new Blob([u8],{type:"application/pdf"}))}$("#pdfBtn").href=pdfUrl}
   bind();
@@ -289,12 +292,13 @@ function bind(){
   $("#clr").onclick=()=>{x.clearRect(0,0,W,H);inked=false};
   $("#sign").onclick=async()=>{const err=$("#signErr"),show=m=>{err.textContent=m;err.classList.remove("hide")};
     if(!$("#agree").checked)return show("Bifați că ați citit contractul și sunteți de acord.");
+    const foto=(A.querySelector("[name=foto]:checked")||{}).value||"";if(P.gdpr&&!foto)return show("Alegeți Da sau Nu la poze și filmări.");
     const nume=$("#nume").value.trim();if(nume.length<3)return show("Scrieți numele complet.");
     if(!inked)return show("Semnați în chenarul alb.");
     const c=document.createElement("canvas");c.width=600;c.height=Math.round(600*H/W);const cx=c.getContext("2d");cx.drawImage(pad,0,0,c.width,c.height);
     const sig=c.toDataURL("image/png");if(sig.length>250000)return show("Semnătura e prea mare. Ștergeți și semnați din nou, mai simplu.");
     const b=$("#sign");b.disabled=true;b.textContent="Se trimite…";
-    const resp={...P.resp,sig,nume,signedAt:new Date().toISOString(),ua:navigator.userAgent.slice(0,180)};
+    const resp={...P.resp,sig,nume,signedAt:new Date().toISOString(),ua:navigator.userAgent.slice(0,180),...(foto?{foto}:{})};
     try{await ref.set({resp},{merge:true});P.resp=resp;render();window.scrollTo({top:0})}
     catch(e){b.disabled=false;b.textContent="Semnez contractul";show("Nu am putut trimite semnătura. Verificați internetul și încercați din nou.")}};
 }
