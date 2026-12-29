@@ -5587,7 +5587,7 @@ function pagina1(pg,d,f,rgb){
   if(boxes.some(k=>C[k].p!==C[k].p0)){T("Reducerea e deja scăzută din prețurile de mai sus."+(X.pretul?"":" În paginile următoare găsiți prețurile standard, fără reducere."),M,y,f.B6,9.5,GOLD);y+=18}
   else y+=10;
   /* regulile, pe scurt */
-  const R=[];if(C.ai)R.push(`All you can drink: prețul pe invitat din această ofertă nu poate crește, oricât s-ar bea. Nota finală o facem după eveniment, doar pentru invitații prezenți (fără staff, copii și cele 2 gazde ale ${dvs?"evenimentului":X.t==="Nuntă"?"nunții":X.t==="Botez"?"botezului":"petrecerii"}).`);
+  const R=[];if(C.ai)R.push(`All you can drink: prețul pe invitat din această ofertă nu poate crește, oricât s-ar bea. Copiii, staff-ul și cele două gazde ale ${dvs?"evenimentului":X.t==="Nuntă"?"nunții":"petrecerii"} au gratuitate. Nota finală o facem după eveniment, doar pentru invitații prezenți.`);
   if(C.bm)R.push(`Barmani + consumație: dacă preferați să aduceți băutura din altă sursă, se adaugă un supliment de ${P.suplimentBauturaClient||30}% la tariful barmanilor.`);
   R.push(`La semnarea contractului se achită un avans de ${AVANS} €; restul, după eveniment, pe factură.`);
   R.forEach(s=>{pg.drawCircle({x:M+3.5,y:H-y-6,size:2.6,color:GOLD});y=para(s,M+12,y,f.B5,10,INK,W-2*M-12,1.4)+5});
