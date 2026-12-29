@@ -20,6 +20,7 @@ function subscribe(){
   if(sub)return;
   sub=F.fs.collection(`${F.base}/contracte`).onSnapshot(s=>{list=s.docs.map(d=>({...d.data(),id:d.id}));if(ctAstept&&list.some(c=>c.id===ctAstept))window.__ctShow(ctAstept);else if(mode==="list")render()},
     e=>{V.innerHTML=`<p class="notice">Contractele nu se pot încărca. ${e&&e.code==="permission-denied"?"Verifică regulile din Firebase (contracte).":"Verifică internetul."}</p>`});
+  intLoad();
   F.fs.doc(`${F.base}/privat/semnatura`).get().then(d=>{sig=d.exists&&d.data().img||null;if(mode!=="list")render()}).catch(()=>{});
   F.fs.doc(`${F.base}/privat/firma`).get().then(d=>{firma=d.exists?{...FIRMA_DEF,...d.data()}:{...FIRMA_DEF};
     /* sediul, nr. de la Registrul Comerțului și CUI-ul vechi, dacă au rămas salvate la Datele firmei, se citesc ca cele noi (dec. 2026) */
@@ -219,7 +220,7 @@ function viewList(){
   const L=list.filter(c=>!qq||srcHit(srcCt(c),qq))
     .sort((a,b)=>{const fa=(a.dataEv||"")>=now,fb=(b.dataEv||"")>=now;if(fa!==fb)return fa?-1:1;return fa?String(a.dataEv).localeCompare(b.dataEv):String(b.dataEv).localeCompare(a.dataEv)});
   let h=`<div class="st-top"><div><p class="ev-sub">${list.length} ${list.length===1?"contract":"contracte"}</p><p class="ev-file">Le vezi doar tu. Barmanii nu au acces la contracte.</p></div>
-    <div class="st-acts"><button class="btn primary" data-c="new">Contract nou</button><button class="btn" data-c="meniu">Doar meniu (fără contract)</button></div></div>`;
+    <div class="st-acts"><button class="btn primary" data-c="new">Contract nou</button><button class="btn" data-c="meniu">Doar meniu (fără contract)</button><button class="btn" data-c="int">🎙️ Întâlniri fără contract${INT.L.length?` (${INT.L.length})`:""}</button></div></div>`;
   h+=`<div class="ct-sbar"><input class="search ct-q" type="search" placeholder="🔍 Caută: nume, locație, telefon, dată (12.06), notițe…" value="${esc(q)}" aria-label="Caută contracte și cereri">${q?`<button class="btn" data-c="qclr">Șterge căutarea</button>`:""}</div>`;
   if(!qq)h+=ciHTML();
   if(qq){
@@ -310,7 +311,7 @@ function prepSig(file){return new Promise((res,rej)=>{const fr=new FileReader();
   o.getContext("2d").drawImage(c,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);res(o.toDataURL("image/png"))};im.src=fr.result};fr.readAsDataURL(file)})}
 function render(){try{if(!G.tc)gPrep()}catch(e){}
   const y=window.scrollY,a=document.activeElement,fq=a&&a.classList&&a.classList.contains("ct-q");
-  V.innerHTML=mode==="meniu"?viewMeniu():mode==="form"?viewForm():mode==="firma"?viewFirma():mode==="rent"?viewRent():mode==="notes"?viewNotes():mode==="det"?viewDet():(gConnHTML()+viewList());
+  V.innerHTML=mode==="meniu"?viewMeniu():mode==="form"?viewForm():mode==="firma"?viewFirma():mode==="rent"?viewRent():mode==="notes"?viewNotes():mode==="int"?viewInt():mode==="det"?viewDet():(gConnHTML()+viewList());
   if(fq){const i=V.querySelector(".ct-q");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
   window.scrollTo(0,y);
   if(mode==="list")portalAuto();
@@ -1120,6 +1121,48 @@ function viewNotes(){
   return h;
 }
 
+/* ---------- Întâlniri fără contract ----------
+   Paul se vede cu clientul și face contractul abia peste câteva zile: înregistrarea se încarcă aici, rezumatul stă în privat/intalniri
+   (lista), transcrierea în privat/intalnire-…, ca la contracte. „Leagă de contract” mută rezumatul la notițele contractului. */
+const INT={L:[],f:{nume:"",dataEv:"",locatie:""},del:null};
+const intDoc=()=>F.fs.doc(`${F.base}/privat/intalniri`);
+function intLoad(){return intDoc().get().then(d=>{INT.L=d.exists&&Array.isArray(d.data().lista)?d.data().lista:[];if(mode==="int"||mode==="list")render()}).catch(()=>{})}
+/* citește lista proaspătă înainte de scriere, ca telefonul și Mac-ul să nu-și șteargă unul altuia întâlnirile */
+async function intSave(fn){const d=await intDoc().get(),L=fn(d.exists&&Array.isArray(d.data().lista)?d.data().lista:[]);await intDoc().set({lista:L});INT.L=L}
+function viewInt(){
+  const I=(k,l,t,ph)=>`<label>${l}<input data-int="${k}" type="${t||"text"}" value="${esc(INT.f[k])}" placeholder="${esc(ph||"")}"></label>`,now=today();
+  const C=[...list].sort((a,b)=>{const x=(a.dataEv||"")>=now,y=(b.dataEv||"")>=now;return x!==y?(x?-1:1):x?String(a.dataEv).localeCompare(b.dataEv):String(b.dataEv).localeCompare(a.dataEv)});
+  let h=`<div class="st-top"><div><p class="ev-sub">Întâlniri fără contract</p><p class="ev-file">Le vezi doar tu. După ce faci contractul, legi întâlnirea de el și rezumatul trece la notițele lui.</p></div>
+    <div class="st-acts"><button class="btn" data-c="back">Înapoi</button></div></div>
+    <div class="st-ai" id="ntAudBox"><p><b>🎙️ Înregistrare nouă</b></p>
+    <p class="ev-file">Completezi ce știi (nimic nu e obligatoriu) și încarci fișierul audio. Primești transcrierea și rezumatul. Fișierul audio nu se păstrează aici, doar textul.</p>
+    <div class="st-meta">${I("nume","Clientul","text","ex. Ana și Mihai")}${I("dataEv","Data evenimentului","date")}${I("locatie","Locația")}<label>Data discuției<input type="date" id="ntD" value="${today()}"></label></div>
+    <div class="st-acts">${AUD.busy?`<span class="ct-chip on">Lucrez…</span>`:`<label class="btn primary">Încarcă înregistrarea<input type="file" id="ntAud" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.aac,.amr,.3gp,.webm,.flac,video/mp4" hidden></label>`}</div>
+    <p class="ev-file" id="ntAudSt" aria-live="polite">${esc(AUD.st||"")}</p></div>`;
+  if(!INT.L.length)return h+`<div class="ev-ok">Nicio întâlnire în așteptare.</div>`;
+  h+=`<h2 class="ev-h2">Așteaptă contractul</h2>`;
+  [...INT.L].sort((a,b)=>String(b.at).localeCompare(String(a.at))).forEach(n=>{h+=`<div class="ct-card"><div class="ct-h"><b>${esc(n.nume||"Client fără nume")}</b><span>${esc([n.dataEv?"eveniment "+shortDate(n.dataEv):"",n.locatie,"discuție "+shortDate(n.d)].filter(Boolean).join(" · "))}</span></div>
+    <p class="ct-note">${esc(n.t).replace(/\n/g,"<br>")}</p>
+    <div class="ct-b"><button class="btn" data-trs="${esc(n.tr)}">${AUD.open===n.tr?"Ascunde transcrierea":"Vezi transcrierea"}</button><button class="btn st-del" data-intdel="${esc(n.id)}">${INT.del===n.id?"Sigur? Șterge":"Șterge"}</button></div>
+    ${AUD.open===n.tr?`<p class="ct-note" style="max-height:50vh;overflow:auto;font-size:.92em">${AUD.txt==null?"Se încarcă…":esc(AUD.txt).replace(/\n/g,"<br>")}</p>`:""}
+    ${C.length?`<div class="st-meta"><label>Contractul<select data-intsel="${esc(n.id)}"><option value="">Alege contractul…</option>${C.map(c=>`<option value="${esc(c.id)}">${esc([c.nume||"Fără nume",shortDate(c.dataEv),c.locatie].filter(Boolean).join(" · "))}</option>`).join("")}</select></label></div><div class="ct-b"><button class="btn primary" data-intleg="${esc(n.id)}">Leagă de contract</button></div>`:""}</div>`});
+  return h;
+}
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.int;if(k)INT.f[k]=e.target.value});
+document.addEventListener("click",async e=>{
+  const x=e.target.closest("[data-intdel]");
+  if(x){const id=x.dataset.intdel;if(INT.del!==id){INT.del=id;render();return}INT.del=null;const n=INT.L.find(y=>y.id===id);
+    try{await intSave(L=>L.filter(y=>y.id!==id));if(n&&n.tr)await F.fs.doc(`${F.base}/privat/${n.tr}`).delete();render();toast("Întâlnirea a fost ștearsă.")}catch(err){render();toast("Nu am putut șterge. Verifică internetul.")}return}
+  const l=e.target.closest("[data-intleg]");if(!l)return;
+  const id=l.dataset.intleg,s=[...V.querySelectorAll("[data-intsel]")].find(y=>y.dataset.intsel===id),cid=s&&s.value,n=INT.L.find(y=>y.id===id);
+  if(!cid){toast("Alege întâi contractul.");return}if(!n)return;l.disabled=true;
+  try{const ref=F.fs.doc(`${F.base}/contracte/${cid}`),d=await ref.get();if(!d.exists)throw new Error("contract");
+    /* întâi la contract, apoi scoasă de aici: dacă pică internetul la mijloc, rezumatul nu se pierde și nici nu se dublează */
+    const N=d.data().notes||[];if(!N.some(y=>y.tr===n.tr))await ref.set({notes:[...N,{d:n.d,t:n.t,at:n.at,src:"audio",min:n.min||0,tr:n.tr,fisier:n.fisier||""}]},{merge:true});
+    await F.fs.doc(`${F.base}/privat/${n.tr}`).set({contract:cid,client:d.data().nume||""},{merge:true});
+    await intSave(L=>L.filter(y=>y.id!==id));render();toast("Rezumatul e acum la notițele contractului.")}
+  catch(err){console.warn(err);l.disabled=false;toast("Nu am putut lega întâlnirea. Verifică internetul.")}});
+
 /* ---------- Înregistrarea unei întâlniri cu clientul → transcriere + rezumat la Notițe ----------
    Fișierul se decodează în browser la 16 kHz mono, se taie în bucăți de 5 minute (WAV) și fiecare se transcrie cu Gemini
    (serviciul AI al aplicației); apoi un singur rezumat. Audio-ul nu se urcă nicăieri altundeva și nu se păstrează.
@@ -1175,7 +1218,7 @@ DETALII PERSONALE UTILE: (nume, cum s-au cunoscut, temă, culori, alte furnizori
 TRANSCRIEREA:
 ${tr}`;
 async function audioNote(file){
-  const c=cur;if(!c||AUD.busy)return;
+  const fara=mode==="int",c=fara?{id:"fara",...INT.f}:cur;if(!c||AUD.busy)return;
   const X=window.__cpAI;if(!X||!X.ready()){toast("Serviciul AI al aplicației nu e configurat.");return}
   const d=($("#ntD")&&$("#ntD").value)||today();
   AUD.busy=true;AUD.st="Citesc fișierul audio…";render();
@@ -1194,7 +1237,9 @@ async function audioNote(file){
     audSt("Fac rezumatul…");
     const sum=String(await aiText([audSum(c,tr)],{temperature:0.3})).replace(/\*\*/g,"").replace(/^#+\s*/gm,"").trim();
     const at=new Date().toISOString(),key=`intalnire-${c.id}-${at.replace(/\D/g,"").slice(0,14)}`;
-    await F.fs.doc(`${F.base}/privat/${key}`).set({contract:c.id,client:c.nume||"",d,at,fisier:file.name||"",min,t:tr});
+    await F.fs.doc(`${F.base}/privat/${key}`).set({contract:fara?"":c.id,client:c.nume||"",d,at,fisier:file.name||"",min,t:tr});
+    if(fara){await intSave(L=>[...L,{id:key,nume:String(c.nume||"").trim(),dataEv:c.dataEv||"",locatie:String(c.locatie||"").trim(),d,t:sum,at,min,tr:key,fisier:file.name||""}]);
+      INT.f={nume:"",dataEv:"",locatie:""};AUD.busy=false;AUD.st="";render();toast("Am salvat rezumatul întâlnirii.");return}
     const arr=[...(cur.notes||[]),{d,t:sum,at,src:"audio",min,tr:key,fisier:file.name||""}];
     AUD.busy=false;AUD.st="";
     await saveNotes(arr,"Am adăugat rezumatul întâlnirii la notițe.");
@@ -1480,6 +1525,7 @@ V.addEventListener("click",async e=>{
     confirmDel=null;F.fs.doc(`${F.base}/contracte/${id}`).delete().then(()=>toast("Contractul a fost șters.")).catch(()=>toast("Nu am putut șterge."));return}
   if(!b)return;const a=b.dataset.c;
   if(a==="new"){f=BLANK();errs=[];ocrMsg="";mode="form";render();ciStart();window.scrollTo(0,V.offsetTop-10);return}
+  if(a==="int"){INT.del=null;mode="int";render();intLoad();window.scrollTo(0,V.offsetTop-10);return}
   if(a==="meniu"){f={nume:"",tel:"",dataEv:"",oraEv:"",locatie:"",invitati:""};mode="meniu";render();window.scrollTo(0,V.offsetTop-10);return}
   if(a==="savemeniu"){await saveMeniu();return}
   if(a==="ci-da"){const x=ciToate()[b.dataset.k];if(!x){render();return}const v=x.f.id&&list.find(c=>c.id===x.f.id);
