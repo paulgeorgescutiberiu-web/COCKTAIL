@@ -145,18 +145,31 @@ test("Ofertă personalizată: completez, apăs „Trimite clientului” și plea
     assert.deepEqual(errors, []); await ctx.close();
   }
 });
-test("Ofertă personalizată: fără nume sau invitați nu pleacă nimic", async () => {
-  const S = seed(), { p, ctx } = await pers(S);
-  await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="inv"]', "80"); await p.click("[data-ops]");
+test("Ofertă personalizată: pleacă și cu date lipsă (fără nume, dată, locație sau invitați)", async () => {
+  const { PDFDocument } = require("pdf-lib");
+  for (const [k, ce, date, pag, fis, msg] of [["gol", "ambele", {}, 4, "Oferta Cocktail Philosophy - personalizata.pdf", /^Bună ziua! [^]*pentru evenimentul vostru, cu cele/],
+    ["ai", "ai", { redAI: "10" }, 3, "Oferta Cocktail Philosophy - personalizata.pdf", /împreună cu meniul/], ["bm", "bm", { loc: "Hotel Ana" }, 3, "Oferta Cocktail Philosophy - Hotel Ana.pdf", /de la Hotel Ana/],
+    ["fara-nume", "ambele", { inv: "120", data: "2027-06-12" }, 4, "Oferta Cocktail Philosophy - 2027-06-12.pdf", /12 iunie 2027/], ["fara-inv", "ambele", { nume: "Ana" }, 4, "Oferta Cocktail Philosophy - Ana.pdf", /^Bună ziua, Ana!/]]) {
+    const { p, ctx, errors } = await pers(seed());
+    await p.click("#v-oferte [data-opers]"); await p.check(`input[name="opCe"][value="${ce}"]`);
+    for (const [c, v] of Object.entries(date)) await p.fill(`[data-op="${c}"]`, v);
+    if (ce !== "bm" && !date.inv) assert.match(await p.textContent("#opRez"), date.redAI ? /între 5,8 și 16,6 €/ : /între 6,4 și 18,4 €/);
+    await p.click("[data-ops]"); await p.waitForFunction(() => window.__SHARED.length === 1, null, { timeout: 20000 });
+    const s = await p.evaluate(() => window.__SHARED[0]); assert.equal(s.n, fis); assert.match(s.t, msg); assert.doesNotMatch(s.t, /undefined|null|NaN/);
+    const buf = Buffer.from(s.b, "base64"); assert.equal((await PDFDocument.load(buf)).getPageCount(), pag);
+    if (process.env.CP_SHOTS) fs.writeFileSync(path.join(process.env.CP_SHOTS, `oferta-${k}.pdf`), buf);
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+test("Ofertă personalizată: fără invitați, o reducere în € la prețul pe invitat cere procent, nu dă preț greșit", async () => {
+  const { p, ctx } = await pers(seed());
+  await p.click("#v-oferte [data-opers]"); await p.fill('[data-op="redAI"]', "2"); await p.selectOption('[data-op="redAIu"]', "eur"); await p.click("[data-ops]");
   await p.waitForTimeout(300); assert.equal(await p.evaluate(() => window.__SHARED.length), 0);
-  assert.match(await p.textContent("#toast"), /numele clientului/);
+  assert.match(await p.textContent("#toast"), /numărul de invitați/);
   /* 28 dec. 2026: avertismentul apărea în spatele formularului, deci butoanele păreau moarte */
-  const sus = () => p.evaluate(() => { const r = document.querySelector("#toast").getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && t.id; });
-  assert.equal(await sus(), "toast", "mesajul stă deasupra formularului");
-  assert.match(await p.textContent("label:has([data-op='nume']) .op-lipsa"), /numele clientului/);
-  assert.equal(await p.evaluate(() => document.activeElement.dataset.op), "nume");
-  if (process.env.CP_SHOTS) { await p.setViewportSize({ width: 412, height: 800 }); await p.click("[data-opv]"); await p.screenshot({ path: path.join(process.env.CP_SHOTS, "oferta-lipsa.png") }); }
-  await p.fill('[data-op="nume"]', "Ana"); assert.equal(await p.$$eval(".op-lipsa", L => L.length), 0); await ctx.close();
+  const sus = await p.evaluate(() => { const r = document.querySelector("#toast").getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && t.id; });
+  assert.equal(sus, "toast", "mesajul stă deasupra formularului");
+  assert.equal(await p.$$eval(".op-lipsa", L => L.length), 1); await ctx.close();
 });
 test("Ofertă personalizată: „Vezi PDF-ul” descarcă oferta", async () => {
   const S = seed(), { p, ctx } = await pers(S);

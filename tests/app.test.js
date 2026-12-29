@@ -550,6 +550,33 @@ test("Înregistrarea unei întâlniri: audio → transcriere pe bucăți → rez
   assert.deepEqual(errors, []);
 });
 
+test("Întâlnire fără contract: rezumatul se păstrează, apoi trece la notițele contractului", async () => {
+  await tab("contracte");
+  if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');
+  await page.click('#v-contracte [data-c="int"]');
+  await page.fill('[data-int="nume"]', "Elena & Dan");
+  const n = 8000, buf = Buffer.alloc(44 + n * 2);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write("WAVEfmt ", 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(8000, 24); buf.writeUInt32LE(16000, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(8000 * Math.sin(i / 8)), 44 + i * 2);
+  await page.setInputFiles("#ntAud", { name: "elena.wav", mimeType: "audio/wav", buffer: buf });
+  await page.waitForSelector("[data-intleg]", { timeout: 15000 });
+  const cit = () => page.evaluate(() => { const g = r => [...window.__STORE.entries()].find(([k]) => r.test(k)); const l = g(/\/privat\/intalniri$/), t = g(/\/privat\/intalnire-fara-/), c = g(/\/contracte\/c1$/);
+    return { L: l[1].lista, tr: t && t[1], n: (c[1].notes || []).filter(x => /intalnire-fara/.test(x.tr || "")) }; });
+  let r = await cit();
+  assert.equal(r.L.length, 1); assert.equal(r.L[0].nume, "Elena & Dan"); assert.match(r.L[0].t, /Hotel Ana/); assert.match(r.tr.t, /Cam 150/); assert.equal(r.n.length, 0);
+  assert.equal(await page.inputValue('[data-int="nume"]'), "", "formularul e gol pentru următoarea întâlnire");
+  await page.click("[data-trs]"); await page.waitForFunction(() => /Cam 150/.test(document.getElementById("v-contracte").innerText));
+  if (process.env.CP_SHOTS) await page.screenshot({ path: path.join(process.env.CP_SHOTS, "intalniri.png"), fullPage: true });
+  await page.click('#v-contracte [data-c="back"]'); assert.match(await page.textContent('#v-contracte [data-c="int"]'), /\(1\)/);
+  await page.click('#v-contracte [data-c="int"]'); await page.waitForTimeout(200);
+  await page.selectOption("[data-intsel]", "c1"); await page.click("[data-intleg]");
+  await page.waitForFunction(() => !document.querySelector("[data-intleg]"));
+  r = await cit(); assert.equal(r.L.length, 0); assert.equal(r.n.length, 1); assert.equal(r.tr.contract, "c1"); assert.match(r.tr.t, /Cam 150/, "transcrierea rămâne");
+  await page.click('#v-contracte [data-c="back"]');
+  assert.deepEqual(errors, []);
+});
+
 test("Contract incomplet: se salvează și se descarcă PDF-ul chiar dacă lipsesc strada, numărul sau buletinul", async () => {
   await tab("contracte");
   if (await page.$('#v-contracte [data-c="back"]')) await page.click('#v-contracte [data-c="back"]');

@@ -91,7 +91,7 @@ const ASC=[
   ["a-serii","Meniul serii pentru un eveniment","cocktailuri qr barmani",laUrm("fisa"),"în Fișa evenimentului → Modifică fișa"],
   ["a-baruri","Împarte evenimentul în mai multe baruri","doua baruri",laUrm("fisa"),"în Fișa evenimentului"],
   ["a-copiaza","Copiază marfa la alt eveniment","fisa duplica",laUrm("fisa"),"în Fișa evenimentului"],
-  ["a-inreg","Înregistrarea întâlnirii cu clientul","transcriere rezumat audio",()=>go("contracte"),"pe cardul contractului"],
+  ["a-inreg","Înregistrarea întâlnirii cu clientul","transcriere rezumat audio",()=>go("contracte"),"pe cardul contractului; fără contract: Contracte, sus"],
   ["a-notite","Notițe despre client","discutii",()=>go("contracte"),"pe cardul contractului → Mai mult"],
   ["a-multumiri","Mulțumiri după eveniment","recenzie google mesaj",()=>go("contracte"),"la Contracte, sus"],
   ["a-tema","Schimbă tema (luminoasă / întunecată)","negru alb culoare",()=>document.getElementById("themeBtn").click(),"butonul din dreapta sus"]];
