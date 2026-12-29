@@ -53,7 +53,7 @@
 .nx-row input{width:100%;text-align:right}
 .nx-head{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .nx-head span:not(:first-child){text-align:right}
-.nx-row .neg{color:#b3261e}.nx-ok{color:#2e7d32}.nx-q{color:var(--muted)}
+.nx-row .neg{color:#b3261e}.nx-ok{color:var(--ok)}.nx-q{color:var(--muted)}
 .nx-hint{margin:10px 0 0}
 @media (max-width:420px){.nx-row{grid-template-columns:1fr 52px 70px 48px;gap:6px;padding:8px 10px}}
 
