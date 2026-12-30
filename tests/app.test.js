@@ -347,6 +347,44 @@ test("Contract: tipul ofertei pune singur prețul (All you can drink pe persoan�
   assert.deepEqual(errors, []);
 });
 
+test("contract cu text propriu: opțiunile ajung în portal, iar după semnare textul nu se mai schimbă", async () => {
+  await page.evaluate(() => { window.__realPM = window.pdfMake; window.pdfMake = { vfs: { x: 1 }, createPdf: d => ({ getBlob: cb => cb(new Blob([JSON.stringify(d)])) }) }; });
+  await tab("contracte");
+  await page.click('#v-contracte [data-c="new"]');
+  await page.selectOption('#v-contracte [data-f="pachetTip"]', "Tarif negociat");
+  await page.waitForSelector('#v-contracte [data-f="unitate"]');
+  await page.selectOption('#v-contracte [data-f="unitate"]', "TOTAL");
+  for (const [k, v] of Object.entries({ nume: "Proba Text", dataEv: "2027-02-13", dataRest: "2027-02-15", locatie: "Corona", pret: "2500", avans: "500" })) await page.fill(`#v-contracte [data-f="${k}"]`, v);
+  await page.selectOption('#v-contracte [data-f="moneda"]', "RON");
+  await page.selectOption('#v-contracte [data-f="tva"]', "nu se menționează");
+  await page.click('#v-contracte [data-cb="c9"]'); await page.click('#v-contracte [data-cb="c7"]'); await page.click('#v-contracte [data-cb="c8"]');
+  await page.$eval("#v-contracte .ct-mf", d => { d.open = true; });
+  for (const id of ["platon", "harmony", "socrate"]) await page.click(`#v-contracte [data-mf="${id}"]`);
+  await page.click('#v-contracte [data-c="save"]');
+  const gaseste = () => page.evaluate(() => { const k = [...window.__STORE.keys()].find(k => /\/contracte\//.test(k) && window.__STORE.get(k).nume === "PROBA TEXT"); return k && { k, d: JSON.parse(JSON.stringify(window.__STORE.get(k))) }; });
+  await page.waitForFunction(() => [...window.__STORE.values()].some(v => v && v.nume === "PROBA TEXT"));
+  let c = await gaseste(); const id = c.k.split("/").pop();
+  assert.deepEqual([c.d.tva, c.d.c7, c.d.c8, c.d.c9, c.d.menuFix], ["nu se menționează", false, false, true, ["harmony", "platon", "socrate"]]);
+  await page.evaluate(id => window.__ctShow ? (document.querySelector('#v-contracte [data-c="back"]') || { click() {} }).click() || window.__ctShow(id) : 0, id);
+  await page.click(`[data-porn="${id}"]`);
+  await page.waitForSelector(`[data-porup="${id}"]`);
+  c = await gaseste(); const pk = "portal/" + c.d.portalTok; let p = await store(pk);
+  const txt = b => Buffer.from(b, "base64").toString("utf8");
+  assert.ok(txt(p.pdf).includes("include băuturile din meniul convenit") && !/TVA|invitați minim|Cod Numeric/.test(txt(p.pdf)));
+  assert.deepEqual([p.menuOpts.map(o => o.id), p.menuFix, p.menuMax, p.resp.menuIds.length], [["harmony", "platon", "socrate"], true, 2, 3]);
+  assert.equal(c.d.portalC.pret, "2500");
+  /* clientul semnează, apoi prețul se schimbă în aplicație: PDF-ul din portal și datele semnate rămân */
+  await page.evaluate(([pk, k]) => { const x = window.__STORE.get(pk); x.resp = { ...x.resp, signedAt: "2026-12-30T12:00:00Z", nume: "Proba Text" }; window.__STORE.get(k).pret = "9999"; const l = window.__ctList().find(c => k.endsWith(c.id)); if (l) l.pret = "9999"; }, [pk, c.k]);
+  await page.click(`[data-porup="${id}"]`);
+  await page.waitForFunction(k => { const x = window.__STORE.get(k); return x.portalResp && x.portalResp.signedAt; }, c.k);
+  const dupa = await store(pk); c = await gaseste();
+  assert.equal(dupa.pdf, p.pdf); assert.equal(dupa.resp.signedAt, "2026-12-30T12:00:00Z"); assert.equal(c.d.portalC.pret, "2500");
+  await page.fill("#v-contracte .ct-q", "");
+  await page.waitForFunction(id => { const b = document.querySelector(`.ct-cal [data-gs="${id}"]`); return !!b; }, id);   // semnat și fără calendar: cardul cu butonul
+  await page.evaluate(k => { window.__STORE.delete(k); window.pdfMake = window.__realPM; }, c.k);
+  assert.deepEqual(errors, []);
+});
+
 test("Doar meniu: link fără contract, clientul alege între minim și maxim, rețetele noi sunt în listă", async () => {
   await tab("contracte");
   await page.click('#v-contracte [data-c="meniu"]');

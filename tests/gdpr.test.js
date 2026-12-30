@@ -6,7 +6,7 @@ const R = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
 /* contractDoc, scos din sursă, fără aplicație */
 const src = R("src/contracte.js"), a = src.indexOf("const areGdpr="), b = src.indexOf("async function downloadPDF(");
-const S = { bigDate: x => x || "", clauses31: () => [], PACH_BAR: "Barmani + consumație", sig: null };
+const S = { bigDate: x => x || "", clauses31: () => [], on: v => v !== false && v !== "false", tvaTxt: c => c.tva === "nu se menționează" ? "" : c.tva || "", PACH_BAR: "Barmani + consumație", sig: null };
 vm.createContext(S); vm.runInContext(src.slice(a, b) + ";this.contractDoc=contractDoc", S);
 const text = c => JSON.stringify(S.contractDoc(c, { sediu: "", scurt: "" }));
 
@@ -37,4 +37,10 @@ test("pagina de la bar: Analytics pornește pe „refuzat”, înainte de tag, �
 });
 test("politicile: fără resturi din textul vechi, cu datele firmei la zi", () => {
   const h = R("site-nou/legal.html"); assert.ok(!/studio|Slimnic|J32\/379|\{\{CONTINUT/.test(h)); assert.ok(h.includes("J2015000379326") && h.includes("ANSPDCP"));
+});
+test("rândurile opționale: TVA, invitații și CNP-ul lipsesc de tot când nu se vor în contract", () => {
+  const vechi = text({ nume: "TEST", tva: "fără TVA", pret: "9", moneda: "EURO" });
+  assert.ok(vechi.includes("(fără TVA)") && vechi.includes("avans (cu TVA inclus)") && vechi.includes("Număr de invitați minim") && vechi.includes("Cod Numeric Personal"));
+  const nou = text({ nume: "TEST", tva: "nu se menționează", c7: false, c8: false, pret: "2500", moneda: "RON", unitate: "TOTAL" });
+  assert.ok(nou.includes("2500 RON (TOTAL)") && !/TVA|menționează|invitați minim|Cod Numeric/.test(nou));
 });

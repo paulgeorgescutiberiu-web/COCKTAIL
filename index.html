@@ -3687,7 +3687,7 @@ const up=s=>String(s||"").trim().toLocaleUpperCase("ro-RO");
 function cnpOk(c){c=String(c||"").replace(/\D/g,"");if(c.length!==13||!/[1-9]/.test(c[0]))return false;const w="279146358279";let s=0;for(let i=0;i<12;i++)s+=+c[i]*+w[i];let k=s%11;if(k===10)k=1;return k===+c[12]}
 const BLANK=()=>({id:null,nume:"",strada:"",nr:"",bl:"",sc:"",et:"",ap:"",localitate:"",judet:"",serie:"",nrCI:"",cnp:"",tel:"",
   dataContract:today(),obiect:"COCKTAIL CATERING",dataEv:"",locatie:"",invitati:"",pret:"",moneda:"EURO",unitate:"/ PERSOANĂ",tva:"fără TVA",
-  ore:"10",semn:"Da",c1:true,c2:true,c3:true,c4:true,c5:false,c6:false,gdpr:true,supl:"",infl:"10",transport:"se achită separat",vase:"beneficiar",avans:"",monedaAvans:"RON",dataRest:"",plata:"în numerar",avansPlatit:false,restPlatit:false,oraEv:"",driveId:"",calId:"",sursa:"",recDe:"",recTel:"",ocr:{}});
+  ore:"10",semn:"Da",c1:true,c2:true,c3:true,c4:true,c5:false,c6:false,c7:true,c8:true,c9:false,menuFix:[],gdpr:true,supl:"",infl:"10",transport:"se achită separat",vase:"beneficiar",avans:"",monedaAvans:"RON",dataRest:"",plata:"în numerar",avansPlatit:false,restPlatit:false,oraEv:"",driveId:"",calId:"",sursa:"",recDe:"",recTel:"",ocr:{}});
 let sig=null,list=[],sub=null,mode="list",f=null,cur=null,rentMsg="",noteDel=null,firma=null,q="",confirmDel=null,ocrMsg="",ocrBusy=false,errs=[];
 
 function subscribe(){
@@ -3811,7 +3811,7 @@ async function readID(file){
 const REQ={nume:"Numele clientului",strada:"Strada",nr:"Numărul",localitate:"Localitatea",judet:"Județul",serie:"Seria buletinului",nrCI:"Numărul buletinului",cnp:"CNP",tel:"Telefonul",
   dataContract:"Data contractului",dataEv:"Data evenimentului",locatie:"Locația",pret:"Prețul",avans:"Avansul",dataRest:"Data plății diferenței"};
 function check(x){
-  const e=Object.entries(REQ).filter(([k])=>!String(x[k]||"").trim()).map(([k,l])=>({k,m:`Lipsește: ${l}`}));
+  const e=Object.entries(REQ).filter(([k])=>!String(x[k]||"").trim()&&!(k==="cnp"&&!on(x.c8))).map(([k,l])=>({k,m:`Lipsește: ${l}`}));
   if(x.cnp&&!cnpOk(x.cnp))e.push({k:"cnp",m:"CNP-ul nu e valid (cifra de control nu se potrivește). Verifică-l."});
   if(x.serie&&!/^[A-Za-z]{2}$/.test(x.serie.trim()))e.push({k:"serie",m:"Seria buletinului are 2 litere (de ex. SB)."});
   if(x.nrCI&&!/^\d{6,7}$/.test(x.nrCI.trim()))e.push({k:"nrCI",m:"Numărul buletinului are 6 cifre (7 la cartea electronică)."});
@@ -3823,6 +3823,7 @@ const inp=(k,label,o={})=>`<label class="${o.cls||""}${f.ocr&&f.ocr[k]?" ct-ocr"
   <input data-f="${k}" value="${esc(f[k]??"")}"${o.type?` type="${o.type}"`:""}${o.im?` inputmode="${o.im}"`:""}${o.ph?` placeholder="${esc(o.ph)}"`:""}${o.ac?` autocomplete="${o.ac}"`:" autocomplete=\"off\""}></label>`;
 const sel=(k,label,opts)=>`<label>${label}<select data-f="${k}">${opts.map(v=>`<option${f[k]===v?" selected":""}>${esc(v)}</option>`).join("")}</select></label>`;
 function viewForm(){
+  if(f&&!String(f.tva||"").trim())f.tva=TVA_NU;
   if(f&&!f.pachetTip){f.pachetTip=pachetTip(f);if(f.pachetTip===PACH_BAR&&!f.barmani)f.barmani="2";f.pretAuto=f.id?false:undefined}
   let h=`<div class="st-top"><div><p class="ev-sub">${f.id?"Editează contractul":"Contract nou"}</p><p class="ev-file">Câmpurile cu * sunt obligatorii. Ce lipsește îți arăt înainte de PDF.</p></div>
     <div class="st-acts"><button class="btn" data-c="back">Renunță</button></div></div>
@@ -3840,13 +3841,14 @@ function viewForm(){
     ${sel("sursa","Sursa",["",...((window.CPCore||{}).SURSE||[])])}<label>Cine te-a recomandat<input data-f="recDe" list="recNume" value="${esc(f.recDe||"")}" placeholder="nume, locație sau eveniment" autocomplete="off"></label>${inp("recTel","Telefonul lui (pentru mulțumire)",{type:"tel",im:"tel"})}</div>
     <h2 class="ev-h2">Oferta</h2><div class="st-meta">${sel("pachetTip","Tipul ofertei",[PACH_AI,PACH_BAR,PACH_NEG])}${f.pachetTip===PACH_BAR?sel("barmani","Număr barmani",["1","2","3","4"]):""}${f.pachetTip===PACH_NEG?sel("unitate","Prețul e",["/ PERSOANĂ","TOTAL"]):""}</div>
     <h2 class="ev-h2">Preț și plată</h2><div class="st-meta">
-    ${inp("pret",f.pachetTip===PACH_BAR||f.pachetTip===PACH_NEG&&f.unitate==="TOTAL"?"Preț total":"Preț de persoană",{im:"decimal"})}${sel("moneda","Moneda",["EURO","RON"])}${sel("tva","TVA",["fără TVA","cu TVA inclus"])}</div>
+    ${inp("pret",f.pachetTip===PACH_BAR||f.pachetTip===PACH_NEG&&f.unitate==="TOTAL"?"Preț total":"Preț de persoană",{im:"decimal"})}${sel("moneda","Moneda",["EURO","RON"])}${sel("tva","TVA",["fără TVA","cu TVA inclus",TVA_NU])}</div>
     <p class="ev-file">${esc(pretHint(f))}</p>
     <div class="st-meta">${inp("avans","Avans (cu TVA inclus)",{im:"decimal"})}${sel("monedaAvans","Moneda avansului",["RON","EURO"])}
     ${inp("dataRest","Data plății diferenței",{type:"date"})}${sel("plata","Plata se face",["în numerar","prin transfer bancar","în numerar sau prin transfer bancar"])}
     ${sig?sel("semn","Semnătura și ștampila mea pe PDF",["Da","Nu"]):""}</div>
     <h2 class="ev-h2">Condiții de preț (3.1.x)</h2><p class="ev-file">Bifează ce intră în contract. Numerotarea se reface singură.</p>
     <div class="ev-list ct-opts">
+      <label class="ct-opt"><input type="checkbox" data-cb="c9"${f.c9===true?" checked":""}><span>Preț fix pentru tot pachetul, cu băuturile din meniu incluse</span></label>
       <label class="ct-opt"><input type="checkbox" data-cb="c1"${on(f.c1)?" checked":""}><span>Ajustare cu inflația (INS), maximum <input class="ev-rin ct-mini" data-f="infl" inputmode="numeric" value="${esc(f.infl)}">%</span></label>
       <label class="ct-opt"><input type="checkbox" data-cb="c2"${on(f.c2)?" checked":""}><span>Prețul e valabil pentru <input class="ev-rin ct-mini" data-f="ore" inputmode="numeric" value="${esc(f.ore)}"> ore de servire</span></label>
       <label class="ct-opt"><input type="checkbox" data-cb="c3"${on(f.c3)?" checked":""}><span>Transportul Sibiu - locație - Sibiu <select data-f="transport">${["se achită separat","este inclus în preț"].map(v=>`<option${f.transport===v?" selected":""}>${v}</option>`).join("")}</select></span></label>
@@ -3854,6 +3856,14 @@ function viewForm(){
       <label class="ct-opt"><input type="checkbox" data-cb="c5"${f.c5===true?" checked":""}><span>Servicii + consumație: băutura se plătește exact cât se consumă, măsurat pe fiecare sticlă (și cele începute); ce rămâne se returnează</span></label>
       <label class="ct-opt"><input type="checkbox" data-cb="c4"${on(f.c4)?" checked":""}><span>„Taxa de vase” a locației e suportată de <select data-f="vase">${["beneficiar","prestator"].map(v=>`<option${f.vase===v?" selected":""}>${v}</option>`).join("")}</select></span></label>
     </div>
+    <h2 class="ev-h2">Rânduri care pot lipsi</h2><p class="ev-file">Debifat = rândul nu apare deloc în contract. Bifat și necompletat = apare cu puncte.</p>
+    <div class="ev-list ct-opts">
+      <label class="ct-opt"><input type="checkbox" data-cb="c7"${on(f.c7)?" checked":""}><span>Numărul minim de invitați</span></label>
+      <label class="ct-opt"><input type="checkbox" data-cb="c8"${on(f.c8)?" checked":""}><span>CNP-ul clientului</span></label>
+    </div>
+    <details class="ct-mf"${mfOf(f).length?" open":""}><summary class="ev-h2">Meniul stabilit deja cu clientul${mfOf(f).length?` (${mfOf(f).length})`:""}</summary>
+    <p class="ev-file">Bifează cocktailurile stabilite: în portal clientul le vede doar pe ele, gata alese. Nimic bifat = alege el din tot meniul.</p>
+    <div class="ev-list ct-opts">${porMenuOptions().map(o=>`<label class="ct-opt"><input type="checkbox" data-mf="${esc(o.id)}"${mfOf(f).includes(o.id)?" checked":""}><span>${esc(o.name)}${o.zero?" · fără alcool":""}</span></label>`).join("")}</div></details>
     ${errs.length?`<div class="ev-alert" id="ctErr"><b>Necompletat (contractul se salvează oricum; în PDF apar cu puncte, de completat de mână):</b><ul>${errs.map(e=>`<li>${esc(e.m)}</li>`).join("")}</ul></div>`:""}
     <div class="st-save"><button class="btn" data-c="save">Salvează</button> <button class="btn" data-c="pdf">Salvează și descarcă PDF</button> <button class="btn primary" data-c="gsync">Salvează în Drive + calendar</button></div>${gPick()}`;
   return h;
@@ -3908,7 +3918,7 @@ function viewList(){
   }else{
   h+=gPick();
   if(window.__qr)h+=window.__qr.leadsHTML();
-  h+=thanksHTML();
+  h+=calCard();h+=thanksHTML();
   bkHTML();   /* doar pornește copia automată când Google e conectat; cardul stă la Acasă → Date și backup, amintirea la Calendar, în restanțe */
   if(!list.length)return h+`<div class="ev-ok">Niciun contract încă. Apasă „Contract nou”.</div>`;
   const R=list.filter(c=>c.rent&&c.rent.calc&&(c.dataEv||"")<now);
@@ -3990,9 +4000,12 @@ function render(){try{if(!G.tc)gPrep()}catch(e){}
   if(mode==="list")portalAuto();
 }
 function grab(){if((mode!=="form"&&mode!=="meniu")||!f)return;V.querySelectorAll("[data-f]").forEach(el=>{const k=el.dataset.f,v=el.value;if(f.ocr&&f.ocr[k]&&f[k]!==v)delete f.ocr[k];f[k]=v});
-  V.querySelectorAll("[data-cb]").forEach(el=>{f[el.dataset.cb]=el.checked})}
+  V.querySelectorAll("[data-cb]").forEach(el=>{f[el.dataset.cb]=el.checked});
+  const mf=[...V.querySelectorAll("[data-mf]")];if(mf.length)f.menuFix=mf.filter(el=>el.checked).map(el=>el.dataset.mf)}
+/* cocktailurile stabilite deja cu clientul (id-uri); gol = alege el din tot meniul */
+const mfOf=c=>Array.isArray(c&&c.menuFix)?c.menuFix:[];
 const clean=x=>{const o={...x};delete o.id;delete o.ocr;delete o.pretAuto;if(o.pachetTip===PACH_AI||o.pachetTip===PACH_BAR)o.unitate=o.pachetTip===PACH_BAR?"TOTAL":"/ PERSOANĂ";if(o.pachetTip===PACH_NEG&&o.unitate!=="TOTAL")o.unitate="/ PERSOANĂ";if(o.pachetTip!==PACH_BAR)delete o.barmani;["nume","strada","localitate","judet","serie","locatie","obiect"].forEach(k=>o[k]=k==="strada"?String(o[k]||"").trim():up(o[k]));o.cnp=String(o.cnp||"").replace(/\D/g,"");o.at=new Date().toISOString();return o};
-const CT_KEEP=["notes","driveId","calId","calHash","signedId","signedName","signedMime","signedAt","portalTok","portalResp","portalSaved","payOrder","thanksAt","thanksSkip","recMultAt","recSkip","rent","det","avansPlatit","restPlatit","evSkip"];
+const CT_KEEP=["notes","driveId","calId","calHash","signedId","signedName","signedMime","signedAt","portalTok","portalResp","portalSaved","portalC","payOrder","thanksAt","thanksSkip","recMultAt","recSkip","rent","det","avansPlatit","restPlatit","evSkip"];
 async function save(){
   const data=clean(f);
   try{if(f.id){
@@ -4037,6 +4050,7 @@ window.addEventListener("pagehide",ciPune);
 /* Clauzele 3.1.x, fiecare opțională; numerotarea se reface după ce rămâne bifat */
 const on=v=>v!==false&&v!=="false";
 function clauses31(c){const o=[];
+  if(c.c9===true)o.push("Prețul este fix, pentru tot pachetul, și include băuturile din meniul convenit.");
   if(on(c.c1))o.push(`Prețul se ajustează, în caz de nevoie, cu rata anuală a inflației conform INS, dar nu mai mult de ${c.infl||10}%!`);
   if(on(c.c2))o.push(`Prețul este valabil pentru ${c.ore||10} ore de servire din momentul începerii evenimentului!`);
   if(on(c.c3))o.push(c.transport==="este inclus în preț"?"Transportul de la Sibiu - locație - Sibiu este inclus în prețul prestației.":"Prețul transportului de la Sibiu - locație - Sibiu se achită separat.");
@@ -4045,6 +4059,8 @@ function clauses31(c){const o=[];
   if(c.c6===true)o.push(suplClauza(c));
   return o}
 /* tipul ofertei: ales în contract; la contractele vechi îl ghicesc (clauza de consumație, pachet barmani la rentabilitate, obiectul, prețul total) */
+/* „nu se menționează”: contractul nu scrie nimic despre TVA, nici la preț, nici la avans (Paul, 30 dec. 2026) */
+const TVA_NU="nu se menționează",tvaTxt=c=>{const t=String(c.tva||"").trim();return t===TVA_NU?"":t};
 const PACH_AI="All you can drink",PACH_BAR="Barmani + consumație",PACH_NEG="Tarif negociat";   // negociat: prețul și unitatea le pui tu, nu se completează nimic singur
 function pachetTip(c){
   if(c.pachetTip===PACH_AI||c.pachetTip===PACH_BAR||c.pachetTip===PACH_NEG)return c.pachetTip;
@@ -4103,17 +4119,17 @@ function contractDoc(c,F0){
     {text:["Încheiat astăzi: ",B(bigDate(c.dataContract))],alignment:"center",margin:[0,4,0,10]},
     H("1. PĂRȚILE CONTRACTANTE"),
     P("1.1. ",B(F0.nume),`, cu sediul social în ${F0.sediu}, înregistrată la Oficiul Registrului Comerțului ${F0.orc}, sub nr. ${F0.reg}, cod fiscal ${F0.cui}, având contul nr. ${F0.iban} deschis la ${F0.banca}, reprezentată de `,B(F0.repr),`, cu funcția de ${F0.functie}, în calitate de `,B("Prestator"),", pe de o parte, și"),
-    P("1.2. D-l/D-na ",B(c.nume)," domiciliat(ă) în: ",B(adr),", Localitate/Județ: ",B(loc),", posesor(oare) al(a) Buletinului (Cărții) de Identitate seria ",B(c.serie)," nr. ",B(c.nrCI),", Cod Numeric Personal ",B(c.cnp),", nr. tel: ",B(c.tel),", în calitate de ",B("Beneficiar"),", pe de altă parte,"),
+    P("1.2. D-l/D-na ",B(c.nume)," domiciliat(ă) în: ",B(adr),", Localitate/Județ: ",B(loc),", posesor(oare) al(a) Buletinului (Cărții) de Identitate seria ",B(c.serie)," nr. ",B(c.nrCI),...(on(c.c8)?[", Cod Numeric Personal ",B(c.cnp)]:[]),", nr. tel: ",B(c.tel),", în calitate de ",B("Beneficiar"),", pe de altă parte,"),
     {text:"au convenit să încheie prezentul contract de prestări de servicii, cu respectarea următoarelor clauze:",margin:[24,8,0,0]},
     H("2. OBIECTUL ȘI DURATA CONTRACTULUI"),
     P("2.1. Obiectul contractului îl reprezintă ",B(c.obiect)),
     P("2.2. Evenimentul va avea loc în data de: ",B(bigDate(c.dataEv))),
     P("2.3. În următoarea locație: ",B(c.locatie)),
-    P("2.4. Număr de invitați minim: ",B(c.invitati)),
+    ...(on(c.c7)?[P("2.4. Număr de invitați minim: ",B(c.invitati))]:[]),
     H("3. PREȚUL STABILIT ȘI MODALITĂȚI DE PLATĂ"),
-    P("3.1. Prețul prestației este de ",B(`${c.pret} ${c.moneda} ${c.unitate==="TOTAL"?`(TOTAL${c.pachetTip===PACH_BAR&&c.barmani?`, ${c.barmani} ${c.barmani==="1"?"BARMAN":"BARMANI"}`:""})`:"/ PERSOANĂ"} (${c.tva})`)),
+    P("3.1. Prețul prestației este de ",B(`${c.pret} ${c.moneda} ${c.unitate==="TOTAL"?`(TOTAL${c.pachetTip===PACH_BAR&&c.barmani?`, ${c.barmani} ${c.barmani==="1"?"BARMAN":"BARMANI"}`:""})`:"/ PERSOANĂ"}${tvaTxt(c)?` (${tvaTxt(c)})`:""}`)),
     ...clauses31(c).map((t,i)=>L(`3.1.${i+1}. ${t}`)),
-    P(`3.2. Se va achita prestatorului de către beneficiar ${c.plata} astfel: un avans (cu TVA inclus) de `,B(`${c.avans} ${c.monedaAvans}`)," la data semnării prezentului contract și diferența în data de: ",B(bigDate(c.dataRest))),
+    P(`3.2. Se va achita prestatorului de către beneficiar ${c.plata} astfel: un avans${tvaTxt(c)?" (cu TVA inclus)":""} de `,B(`${c.avans} ${c.monedaAvans}`)," la data semnării prezentului contract și diferența în data de: ",B(bigDate(c.dataRest))),
     H("4. OBLIGAȚIILE PĂRȚILOR"),
     P("4.1. Prestatorul de servicii se obligă:"),
     L("a. Să asigure livrarea băuturilor convenite în meniu pe toată durata evenimentului!"),
@@ -4185,26 +4201,39 @@ function portalRow(c){
     ${r.menu&&r.menu.length||r.obs?`<div class="ct-m">${r.menu&&r.menu.length?`Meniu ales: ${esc(r.menu.join(", "))}`:""}${r.obs?`<br>Preferințe: ${esc(r.obs)}`:""}</div>`:""}
     <div class="ct-b"><button class="btn primary" data-porwa="${c.id}">Trimite portalul pe WhatsApp</button><button class="btn" data-porcp="${c.id}">Copiază linkul</button><button class="btn" data-porup="${c.id}">Actualizează portalul</button>${r.signedAt&&!c.portalSaved?`<button class="btn primary" data-porsg="${c.id}">Salvează contractul semnat în Drive</button>`:""}</div>`;
 }
+const PDF_K=["nume","strada","nr","bl","sc","et","ap","localitate","judet","serie","nrCI","cnp","tel","dataContract","obiect","dataEv","locatie","invitati","pret","moneda","unitate","tva","pachetTip","barmani","ore","semn","c1","c2","c3","c4","c5","c6","c7","c8","c9","supl","infl","transport","vase","avans","monedaAvans","dataRest","plata"];
+const pdfDate=(c,F0)=>{const o={};PDF_K.forEach(k=>{o[k]=c[k]===undefined?null:c[k]});
+  o.firmaPdf={};["nume","scurt","sediu","orc","reg","cui","iban","banca","repr","functie"].forEach(k=>{o.firmaPdf[k]=F0[k]||""});return o};
+const dinPdf=c=>{const o={...c};if(c.portalC)Object.entries(c.portalC).forEach(([k,v])=>{if(v===null)delete o[k];else o[k]=v});return o};
 async function portalPublish(c,quiet){
   POR.busy[c.id]=true;if(!quiet)render();
   try{
     if(!c.dataEv)throw {msg:"Completează întâi data evenimentului în contract."};
     const tok=c.portalTok||porTok(),F0=firma||FIRMA_DEF;
-    let pdf=null;if(!c.doarMeniu)try{pdf=await b64(await pdfBlob(c));if(pdf.length>850000)pdf=null}catch(e){pdf=null}
+    /* ce a semnat clientul nu se mai schimbă: după semnare, PDF-ul din portal rămâne cel semnat (30 dec. 2026) */
+    const vechi=c.portalTok?await F.fs.doc(`portal/${tok}`).get().then(d=>d.exists?d.data():null):null,vr=(vechi&&vechi.resp)||{},semnat=!!vr.signedAt;
+    let pdf=null;if(!c.doarMeniu&&!semnat)try{pdf=await b64(await pdfBlob(c));if(pdf.length>850000)pdf=null}catch(e){pdf=null}
     const isTotal=c.unitate==="TOTAL";
+    const MF=mfOf(c),opts=porMenuOptions().filter(o=>!MF.length||MF.includes(o.id)),nAlc=opts.filter(o=>!o.zero).length;
     const G=areGdpr(c);   /* 1 = PDF-ul din portal are articolul despre date, deci portalul întreabă și de poze */
     const doc={v:1,gdpr:G?1:0,updatedAt:new Date().toISOString(),
-      ev:{dataEv:c.dataEv||"",oraEv:c.oraEv||"",locatie:tcase(c.locatie||""),invitati:String(c.invitati||""),pachet:tcase(c.obiect||""),pret:String(c.pret||""),moneda:c.moneda==="EURO"?"€":"RON",unitate:isTotal?"total":"/ persoană",tva:c.tva||"",ore:c.ore||"",avans:String(c.avans||""),avansPrimit:c.avansPlatit?{suma:String(c.avansSuma||c.avans||""),moneda:(c.avansMoneda||payCur(c)),data:c.avansPlatitLa||""}:null,monedaAvans:c.monedaAvans==="EURO"?"EUR":"RON",dataRest:c.dataRest||"",plata:c.plata||""},
+      ev:{dataEv:c.dataEv||"",oraEv:c.oraEv||"",locatie:tcase(c.locatie||""),invitati:String(c.invitati||""),pachet:tcase(c.obiect||""),pret:String(c.pret||""),moneda:c.moneda==="EURO"?"€":"RON",unitate:isTotal?"total":"/ persoană",tva:c.c9===true?["Preț fix, cu băuturile incluse",tvaTxt(c)].filter(Boolean).join(" · "):tvaTxt(c),ore:c.ore||"",avans:String(c.avans||""),avansPrimit:c.avansPlatit?{suma:String(c.avansSuma||c.avans||""),moneda:(c.avansMoneda||payCur(c)),data:c.avansPlatitLa||""}:null,monedaAvans:c.monedaAvans==="EURO"?"EUR":"RON",dataRest:c.dataRest||"",plata:c.plata||""},
       client:{nume:tcase(c.nume||""),prenume:tcase(String(c.nume||"").trim().split(/\s+/).slice(-1)[0]||"")},
       firma:{nume:F0.nume,iban:F0.iban,banca:F0.banca,tel:"0743 785 655"},
-      oferte:[{t:"Meniul 2026",u:"https://cocktailphilosophy.ro/meniu/"},(pachetTip(c)===PACH_BAR||pachetTip(c)===PACH_NEG&&c.unitate==="TOTAL")?{t:"Oferta pachet barmani",u:"https://cocktailphilosophy.ro/oferte/#pachet-barmani"}:{t:"Oferta All you can drink",u:"https://cocktailphilosophy.ro/oferte/#all-inclusive"}],
-      menuOpts:porMenuOptions(),
-      menuMin:menuLim(F0).min,menuMax:menuLim(F0).max,doarMeniu:!!c.doarMeniu,
+      oferte:MF.length||c.c9===true?[{t:"Site-ul Cocktail Philosophy",u:"https://cocktailphilosophy.ro/"}]:[{t:"Meniul 2026",u:"https://cocktailphilosophy.ro/meniu/"},(pachetTip(c)===PACH_BAR||pachetTip(c)===PACH_NEG&&c.unitate==="TOTAL")?{t:"Oferta pachet barmani",u:"https://cocktailphilosophy.ro/oferte/#pachet-barmani"}:{t:"Oferta All you can drink",u:"https://cocktailphilosophy.ro/oferte/#all-inclusive"}],
+      menuOpts:opts,menuFix:MF.length>0,
+      menuMin:MF.length?1:menuLim(F0).min,menuMax:MF.length?Math.max(1,nAlc):menuLim(F0).max,doarMeniu:!!c.doarMeniu,
       pay:null,
       pdf};
+    if(semnat){delete doc.pdf;delete doc.gdpr}
+    /* meniul stabilit cu clientul e deja ales, dacă el n-a ales altceva */
+    if(MF.length&&!(vr.menuIds||[]).length)doc.resp={menuIds:opts.map(o=>o.id),menu:opts.map(o=>o.name),menuAt:new Date().toISOString()};
     await F.fs.doc(`portal/${tok}`).set(doc,{merge:true});
-    if(!c.portalTok){await F.fs.doc(`${F.base}/contracte/${c.id}`).set({portalTok:tok},{merge:true});c.portalTok=tok}
-    if(quiet)toast(pdf?"Contractul a fost salvat și portalul clientului e actualizat.":"Contractul a fost salvat. Portalul e actualizat, dar fără PDF-ul contractului (prea mare).");
+    /* datele din care s-a făcut PDF-ul trimis clientului: varianta semnată se face din ele, nu din ce s-a schimbat între timp */
+    const pc=pdf?{portalC:pdfDate(c,F0)}:{};
+    if(!c.portalTok||pdf){await F.fs.doc(`${F.base}/contracte/${c.id}`).update({...pc,...(c.portalTok?{}:{portalTok:tok})});c.portalTok=tok;if(pdf)c.portalC=pc.portalC}
+    if(semnat)toast("Portalul e actualizat. Contractul din el rămâne cel semnat de client.");
+    else if(quiet)toast(pdf?"Contractul a fost salvat și portalul clientului e actualizat.":"Contractul a fost salvat. Portalul e actualizat, dar fără PDF-ul contractului (prea mare).");
     else toast(pdf?"Portalul e gata. Trimite linkul clientului.":"Portalul e gata, dar fără PDF-ul contractului (prea mare).");
   }catch(e){console.warn(e);toast((quiet?"Contractul e salvat, dar portalul nu s-a actualizat. Apasă „Actualizează portalul”. ":"")+(e&&e.msg||(e&&e.code==="permission-denied"?"Nu am drept să creez portalul. Adaugă regulile noi în Firebase (portal).":"Nu am putut crea portalul. Verifică internetul.")))}
   finally{delete POR.busy[c.id];if(!quiet||mode==="list")render()}
@@ -4230,7 +4259,7 @@ async function portalSaveSigned(c,btn){
   try{const d=await F.fs.doc(`portal/${c.portalTok}`).get(),pd=d.data()||{},r=pd.resp||{};
     if(!r.sig||!r.signedAt)throw {msg:"Clientul nu a semnat încă în portal."};
     const at=new Date(r.signedAt),ats=`${String(at.getDate()).padStart(2,"0")}.${String(at.getMonth()+1).padStart(2,"0")}.${at.getFullYear()} ${String(at.getHours()).padStart(2,"0")}:${String(at.getMinutes()).padStart(2,"0")}`;
-    const blob=await pdfBlob({...c,gdpr:!!pd.gdpr,faraGdpr:!pd.gdpr,clientSig:{img:r.sig,nume:r.nume||c.nume,at:ats,foto:r.foto||""}});
+    const blob=await pdfBlob({...dinPdf(c),gdpr:!!pd.gdpr,faraGdpr:!pd.gdpr,clientSig:{img:r.sig,nume:r.nume||c.nume,at:ats,foto:r.foto||""}});
     const file=new File([blob],"contract_semnat.pdf",{type:"application/pdf"});
     await uploadSigned(c,{files:[file],closest:()=>null,value:""});
     await F.fs.doc(`${F.base}/contracte/${c.id}`).set({portalSaved:true,gdpr:!!pd.gdpr},{merge:true});
@@ -4262,7 +4291,7 @@ async function saveDet(){const box=$("#dtBox");if(!box)return;const c=cur,d={...
     if(c.portalTok)await F.fs.doc(`portal/${c.portalTok}`).set({resp:{det:d}},{merge:true}).catch(()=>toast("Detaliile sunt salvate, dar portalul nu s-a actualizat. Apasă „Actualizează portalul”."));
     const o=list.find(x=>x.id===c.id);if(o)o.det=d;mode="list";cur=null;render();toast("Detaliile au fost salvate.")}
   catch(e){toast("Nu am putut salva detaliile. Verifică internetul.")}}
-function porMsg(c){if(c.doarMeniu)return `Bună ziua! Aici puteți alege cocktailurile pentru evenimentul din ${shortDate(c.dataEv)}: ${porLink(c)}\nMulțumim! Cocktail Philosophy`;return `Bună ziua! Aici găsiți tot pentru evenimentul din ${shortDate(c.dataEv)}: oferta, alegerea cocktailurilor, contractul de semnat online și plata avansului: ${porLink(c)}\nMulțumim! Cocktail Philosophy`}
+function porMsg(c){if(c.doarMeniu)return `Bună ziua! Aici puteți alege cocktailurile pentru evenimentul din ${shortDate(c.dataEv)}: ${porLink(c)}\nMulțumim! Cocktail Philosophy`;if(mfOf(c).length)return `Bună ziua! Aici găsiți tot pentru evenimentul din ${shortDate(c.dataEv)}: contractul de semnat online, meniul de cocktailuri deja stabilit și datele pentru avans: ${porLink(c)}\nMulțumim! Cocktail Philosophy`;return `Bună ziua! Aici găsiți tot pentru evenimentul din ${shortDate(c.dataEv)}: oferta, alegerea cocktailurilor, contractul de semnat online și plata avansului: ${porLink(c)}\nMulțumim! Cocktail Philosophy`}
 
 /* ---------- Avans cu cardul (Revolut prin Make) ---------- */
 const PAY={busy:{},checked:{}};
@@ -4741,7 +4770,7 @@ function rentCalc(c,r){
 function viewRent(){
   const c=cur,r=rentDefaults(c),k=rentCalc(c,r),ri=(key,label,o={})=>`<label>${label}<input data-r="${key}" value="${esc(r[key]??"")}" inputmode="decimal"${o.ph?` placeholder="${esc(o.ph)}"`:""}></label>`;
   const X=window.__cx||{},DD=X.getD?X.getD():null,evs=(DD&&DD.events?DD.events:[]).filter(e=>e.date&&X.dKey(e.date)===c.dataEv).sort((a,b)=>{const m=e=>{const l=fold(c.locatie||"").toLowerCase(),n=fold(e.name||"").toLowerCase();return l&&n&&(l.includes(n)||n.includes(l))?0:1};return m(a)-m(b)});
-  let h=`<div class="st-top"><div><p class="ev-sub">Rentabilitate · ${esc(c.nume||"")}</p><p class="ev-file">${esc(shortDate(c.dataEv))}${c.locatie?" · "+esc(c.locatie):""} · ${esc(c.pret||"")} ${esc(c.moneda||"")} ${c.unitate==="TOTAL"?"total":"/ persoană"} (${esc(c.tva||"")})</p></div>
+  let h=`<div class="st-top"><div><p class="ev-sub">Rentabilitate · ${esc(c.nume||"")}</p><p class="ev-file">${esc(shortDate(c.dataEv))}${c.locatie?" · "+esc(c.locatie):""} · ${esc(c.pret||"")} ${esc(c.moneda||"")} ${c.unitate==="TOTAL"?"total":"/ persoană"} ${tvaTxt(c)?`(${esc(tvaTxt(c))})`:""}</p></div>
     <div class="st-acts"><button class="btn" data-c="back">Înapoi</button></div></div>
     <h2 class="ev-h2">Venit</h2><div class="st-meta">${c.unitate==="TOTAL"?"":ri("invitati","Invitați reali (fără staff și copii)")}${c.moneda==="EURO"?ri("curs","Curs EUR (lei)"):""}</div>
     <h2 class="ev-h2">Costuri</h2>
@@ -4900,7 +4929,7 @@ function evDesc(c){
   if(c.oraEv)L.push(`ORA: ${c.oraEv}`);
   if(String(c.invitati||"").trim())L.push(`INVITAȚI: minim ${c.invitati}`);
   L.push(`PACHET: ${tcase(c.obiect)}${on(c.c2)?` · ${c.ore||10} ore de servire`:""}`);
-  L.push(`PREȚ: ${money(c.pret)} ${cur} ${un} ${c.tva}`);
+  L.push(`PREȚ: ${money(c.pret)} ${cur} ${un} ${tvaTxt(c)}`.trim());
   L.push(`AVANS: ${money(c.avans)} ${c.monedaAvans} (${c.avansPlatit?"încasat":"de încasat"} · contract din ${shortDate(c.dataContract)})`);
   L.push(`REST DE PLATĂ: ${shortDate(c.dataRest)||"—"}${c.restPlatit?" · încasat":""} · ${c.plata}`);
   if(on(c.c3)||on(c.c4))L.push([on(c.c3)?`TRANSPORT: ${c.transport}`:"",on(c.c4)?`taxa de vase: ${c.vase}`:""].filter(Boolean).join(" · "));
@@ -4975,7 +5004,7 @@ async function folderFor(year){
   let root=(await DQ(fq("Evenimente"))).files[0];if(!root)root=await mk("Evenimente");
   const yn=`Evenimente ${year}`;let y=(await DQ(fq(yn,root.id))).files[0];if(!y)y=await mk(yn,root.id);return y.id;
 }
-function pdfBlob(c){return loadPdfMake().then(pm=>new Promise(res=>pm.createPdf(contractDoc(c,firma||FIRMA_DEF)).getBlob(res)))}
+function pdfBlob(c){return loadPdfMake().then(pm=>new Promise(res=>pm.createPdf(contractDoc(c,c.firmaPdf||firma||FIRMA_DEF)).getBlob(res)))}
 async function uploadPdf(c,blob){
   const name=fileName(c),meta={name,mimeType:"application/pdf"};
   if(c.driveId){
@@ -5060,6 +5089,19 @@ async function calPatch(c){
   await gf(CAL("/"+encodeURIComponent(c.calId)+"?supportsAttachments=true&sendUpdates=none"),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:desc,attachments:atts})});
   await F.fs.doc(`${F.base}/contracte/${c.id}`).set({calHash:hsh(evDesc(c))},{merge:true});return true;
 }
+/* semnat de client, dar încă fără eveniment în calendar (cerut de Paul, 30 dec. 2026: la semnare intră singur în calendar).
+   Google lasă aplicația să scrie doar după conectare, deci: dacă e conectat, îl pun singur; dacă nu, cardul de sus are butonul. */
+const deCalendar=c=>!c.doarMeniu&&!c.calId&&!!(c.signedId||c.portalResp&&c.portalResp.signedAt)&&(c.dataEv||"")>=today();
+async function calAuto(c){
+  /* în ziua aceea e deja ceva scris de mână: poate fi chiar el, deci alege Paul (butonul întreabă unde îl pun) */
+  const zi=await dayEvents(c.dataEv);if(zi.some(e=>!String(e.description||"").includes(MARK))){HEAL.fail[c.id]=1;return}
+  const d=dinPdf(c),file=await uploadPdf(c,await pdfBlob({...d,portalResp:c.portalResp})),ev=await writeEvent(c,file,null);
+  await F.fs.doc(`${F.base}/contracte/${c.id}`).set({driveId:file.id,calId:ev.id,calHash:hsh(evDesc({...c,driveId:file.id,calId:ev.id}))},{merge:true});
+  HEAL.last=0;toast(`${tcase(surname(c.nume))} a semnat: evenimentul a fost pus în calendar.`)}
+function calCard(){const L=list.filter(deCalendar);if(!L.length)return "";
+  return `<div class="ct-card ct-cal"><div class="ct-h"><b>Semnate, de pus în calendar</b><span>${L.length}</span></div>
+    <p class="ev-file">Intră singure când aplicația e conectată la Google. Acum apasă tu: se deschide fereastra Google, apoi contractul ajunge în Drive și evenimentul în calendar.</p>`+
+    L.map(c=>`<div class="qr-lead"><div><b>${esc(tcase(c.nume))}</b> · ${esc(tcase(c.locatie||""))}<small>${esc(shortDate(c.dataEv))}</small></div><div class="qr-la"><button class="btn primary" data-gs="${c.id}">Pune în calendar</button></div></div>`).join("")+`</div>`}
 const HEAL={busy:false,last:0,fail:{}};
 async function calHeal(){
   if(HEAL.busy||!(G.tok&&Date.now()<G.exp-60000)||!list||!list.length||Date.now()-HEAL.last<5*60e3)return;
@@ -5067,7 +5109,9 @@ async function calHeal(){
   const from=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
   try{
     for(const c of list){
-      if(n>=8)break;if(!c.calId||!c.driveId||c.doarMeniu||(c.dataEv||"")<from||HEAL.fail[c.id])continue;
+      if(n>=8)break;
+      if(deCalendar(c)&&!HEAL.fail[c.id]){n++;try{await calAuto(c)}catch(e){console.warn("calAuto",c.id,e);HEAL.fail[c.id]=1}continue}
+      if(!c.calId||!c.driveId||c.doarMeniu||(c.dataEv||"")<from||HEAL.fail[c.id])continue;
       try{
         if(c.portalTok&&c.portalResp&&c.portalResp.signedAt&&!c.signedId&&!c.portalSaved){n++;await portalSaveSigned(c,null);continue}
         if(c.calHash!==hsh(evDesc(c))){n++;if(!await calPatch(c))HEAL.fail[c.id]=1}
@@ -5149,7 +5193,7 @@ V.addEventListener("click",async e=>{
   const pd=t.closest("[data-pdf]");if(pd){const c=list.find(x=>x.id===pd.dataset.pdf);if(c)downloadPDF(c,pd);return}
   const mo=t.closest("[data-more]");if(mo){const id=mo.dataset.more;MORE.has(id)?MORE.delete(id):MORE.add(id);render();return}
   const ed=t.closest("[data-ed]");if(ed){const c=list.find(x=>x.id===ed.dataset.ed);if(c&&c.doarMeniu){f={...c};mode="meniu";render();window.scrollTo(0,V.offsetTop-10);return}if(c){f={...BLANK(),...c,ocr:{}};errs=[];ocrMsg="";mode="form";render();ciStart();window.scrollTo(0,V.offsetTop-10)}return}
-  const du=t.closest("[data-dup]");if(du){const c=list.find(x=>x.id===du.dataset.dup);if(c){f={...BLANK(),...c,id:null,ocr:{},portalTok:"",portalResp:null,portalSaved:false,payOrder:null,driveId:"",calId:"",signedId:"",signedName:"",signedMime:"",signedAt:"",clientSig:null,recMultAt:"",recSkip:false,dataContract:today(),dataEv:"",dataRest:"",avansPlatit:false,restPlatit:false};errs=[];ocrMsg="Copie după contractul existent: completează data evenimentului și verifică restul.";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
+  const du=t.closest("[data-dup]");if(du){const c=list.find(x=>x.id===du.dataset.dup);if(c){f={...BLANK(),...c,id:null,ocr:{},portalTok:"",portalResp:null,portalSaved:false,portalC:null,payOrder:null,driveId:"",calId:"",signedId:"",signedName:"",signedMime:"",signedAt:"",clientSig:null,recMultAt:"",recSkip:false,dataContract:today(),dataEv:"",dataRest:"",avansPlatit:false,restPlatit:false};errs=[];ocrMsg="Copie după contractul existent: completează data evenimentului și verifică restul.";mode="form";render();window.scrollTo(0,V.offsetTop-10)}return}
   const de=t.closest("[data-del]");if(de){const id=de.dataset.del;if(confirmDel!==id){confirmDel=id;render();setTimeout(()=>{if(confirmDel===id){confirmDel=null;if(mode==="list")render()}},4000);return}
     confirmDel=null;F.fs.doc(`${F.base}/contracte/${id}`).delete().then(()=>toast("Contractul a fost șters.")).catch(()=>toast("Nu am putut șterge."));return}
   if(!b)return;const a=b.dataset.c;
