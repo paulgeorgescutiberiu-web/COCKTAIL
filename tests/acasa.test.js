@@ -32,6 +32,16 @@ test("Acasă: căutarea găsește butoane, clienți, telefoane, produse și reț
   await p.click("#panel .close"); await p.fill("#hmQ", "cheltuiala"); await p.press("#hmQ", "Enter"); await p.waitForSelector(".bn-form.out");
   assert.deepEqual(errors, []); await ctx.close();
 });
+test("Acasă: sugestii din 2-3 litere, puține și cu cele potrivite sus; merge și cu o literă greșită", async () => {
+  const { p, ctx, errors } = await open();
+  for (const [t, r] of [["ret", /^Retur \|/], ["con", /^Contracte \|/], ["st", /^Stoc și comandă/], ["io", /^Ioan/], ["chel", /^Adaugă cheltuială/]]) { const L = await caut(p, t); assert.match(L[0], r, t); assert.ok(L.length <= 6, t + ": " + L.length); }
+  assert.ok((await caut(p, "ret")).every(x => !/^Prețuri/.test(x)), "nu din mijlocul cuvântului");
+  await caut(p, "co"); assert.match(await p.textContent("#hmMsg"), /^Primele 6 din \d+/); await p.click("[data-tot]"); assert.ok(await p.$$eval("#hmRez [data-rz]", L => L.length) > 6);
+  assert.ok((await caut(p, "con")).length <= 6, "se strânge la loc când scrii");
+  await caut(p, "oferta"); assert.equal(await p.$eval("#hmRez mark", e => e.textContent), "Ofertă");
+  for (const [t, r] of [["retru", /^Retur/], ["contarct", /^Contract/], ["cheltuilala", /cheltuială/], ["clendar", /^Calendar/]]) { assert.match((await caut(p, t))[0] || "", r, t); assert.match(await p.textContent("#hmMsg"), /Poate căutai/); }
+  assert.deepEqual(errors, []); await ctx.close();
+});
 test("Acasă: cinci momente, unul deschis o dată; lista completă e închisă; ce e deschis rămâne la întoarcere", async () => {
   const { p, ctx, errors } = await open();
   assert.deepEqual(await p.$$eval("[data-mom] b", L => L.map(x => x.textContent)), ["M-a contactat un client", "Pregătesc evenimentul", "Sunt la eveniment", "S-a terminat evenimentul", "Bani"]);

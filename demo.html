@@ -951,7 +951,7 @@ html.cu-bara body{padding-bottom:var(--bara)}
 .hm-h{font:700 1rem/1.3 Barlow,system-ui,sans-serif;margin:22px 2px 8px}.hm-h small{color:var(--muted);font-weight:500;margin-left:8px}
 .hm-g{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:700px){.hm-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .hm-i{font:inherit;font-weight:600;line-height:1.2;color:inherit;text-align:left;cursor:pointer;min-height:50px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);overflow-wrap:break-word}
-#hmRez{display:grid;gap:8px}.hm-rz{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}.hm-rz>button{flex:1 1 200px}.hm-rz b,.hm-rz small{display:block}.hm-rz small{color:var(--muted)}.hm-rz .btn{display:flex;align-items:center}
+#hmRez{display:grid;gap:8px}.hm-rz{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}.hm-rz>button{flex:1 1 200px}.hm-rz b,.hm-rz small{display:block}.hm-rz small{color:var(--muted)}.hm-rz .btn{display:flex;align-items:center}.hm-rz mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:3px}.hm-tot{min-height:48px}
 .hm-bar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (min-width:700px){.hm-bar{padding-left:calc(50vw - 300px);padding-right:calc(50vw - 300px)}}
 .hm-bar button{font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);background:none;border:0;cursor:pointer;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -7850,24 +7850,34 @@ function date(){const X=[],Q=window.__qr?window.__qr.data():{CT:[],LEADS:[]},D=E
   Object.entries(TELB||{}).forEach(([n,t])=>X.push({t:titlu(n),s:"Barman · "+t,k:"barman echipa telefon "+t,tel:t,f:()=>go("echipa")}));
   if(window.__ofDocs)window.__ofDocs().forEach((d,i)=>X.push({t:d.titlu,s:"Document de trimis clientului",k:"pdf oferta "+(d.desc||""),f:()=>{of();dupa(()=>{const b=document.querySelector(`#v-oferte [data-share="${i}"]`);return b&&b.offsetParent?b.closest(".of-card"):null})}}));
   return X}
-let AFIS=[];
+const SUG=6;   // câte sugestii se văd din prima; restul, sub „Arată toate”
+let AFIS=[],TOT_REZ=false;
+/* o literă greșită, lipsă, în plus sau două inversate, față de începutul cuvântului: „retru” ~ „retur”, „contarct” ~ „contract” */
+const aproape=(w,c)=>{if(w.length<4||c.length<w.length-1)return false;
+  const egal=(a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return b.startsWith(a.slice(i+1),i+1)||b.startsWith(a.slice(i+1),i)||b.startsWith(a.slice(i),i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&b.startsWith(a.slice(i+2),i+2))};return egal(w,c)};
+/* literele scrise, îngroșate în nume */
+const marcat=(t,ws)=>String(t??"").normalize("NFC").split(/([\p{L}\d%&]+)/u).map((c,i)=>{const w=i%2?ws.filter(w=>nrm(c).startsWith(w)).sort((a,b)=>b.length-a.length)[0]:"";return w?`<mark>${esc(c.slice(0,w.length))}</mark>${esc(c.slice(w.length))}`:esc(c)}).join("");
+/* butonul găsit după un cuvânt care nu e în numele lui: se scrie cuvântul, ca să se vadă de ce apare */
+const deCe=(x,ws)=>{if(!x.id)return "";const n=` ${nrm(x.t)} ${nrm(x.s)}`,c=ws.filter(w=>!n.includes(" "+w)).map(w=>nrm(x.k).split(" ").find(y=>y.startsWith(w))).filter(Boolean);return c.length?` · <mark>${esc([...new Set(c)].join(", "))}</mark>`:""};
 function cauta(){barmani();const txt=nrm(q.value),cif=q.value.replace(/\D/g,"");V.classList.toggle("cauta",!!txt);
   if(!txt){REZ.innerHTML="";MSG.textContent="";AFIS=[];corp();return}
   const W=txt.split(" "),tel=cif.length>=4&&/^[\d\s+().-]+$/.test(q.value.trim());
-  const nota=(x,ws)=>{const t=nrm(x.t),k=nrm(x.k),s=nrm(x.s);
+  const nota=(x,ws,lejer)=>{const t=nrm(x.t),k=nrm(x.k),s=nrm(x.s);
     if(tel)return x.tel&&String(x.tel).replace(/\D/g,"").includes(cif.replace(/^4?0/,""))?50:-1;
-    let p=0;for(const w of ws){const cu=y=>(" "+y).includes(" "+w);if(cu(t))p+=t.startsWith(w)?12:10;else if(w.length>2&&t.includes(w))p+=5;else if(cu(k)||cu(s))p+=4;else return -1}
+    let p=0;for(const w of ws){const cu=y=>(" "+y).includes(" "+w);if(cu(t))p+=t.startsWith(w)?16:10;else if(w.length>3&&t.includes(w))p+=5;else if(cu(k)||cu(s))p+=4;else if(lejer&&t.split(" ").some(c=>aproape(w,c)))p+=3;else if(lejer&&k.split(" ").some(c=>aproape(w,c)))p+=1;else return -1}
     if(x.id)p+=x.id.startsWith("a-")?0:3;if(x.z)p+=x.z>=azi()?2:0;return p};
-  const T=[...TOT(),...date()],ia=ws=>T.map(x=>({x,p:nota(x,ws)})).filter(o=>o.p>=0).sort((a,b)=>b.p-a.p||(a.x.z||"").localeCompare(b.x.z||""));
+  const T=[...TOT(),...date()],ia=(ws,lejer)=>T.map(x=>({x,p:nota(x,ws,lejer)})).filter(o=>o.p>=0).sort((a,b)=>{const c=(a.x.z||"").localeCompare(b.x.z||"");return b.p-a.p||(a.x.z&&b.x.z&&a.x.z<azi()&&b.x.z<azi()?-c:c)});   // cele viitoare: întâi cel mai apropiat; cele trecute: întâi cel mai recent
   let R=ia(W);if(!R.length&&!tel)R=ia(W.map(w=>w.length>4?w.slice(0,Math.max(4,w.length-2)):w));   // „facturi” găsește „factura”
-  AFIS=R.slice(0,40).map(o=>o.x);
-  MSG.textContent=R.length?`${R.length} ${R.length===1?"rezultat":"rezultate"}${R.length>40?", arăt primele 40":""}`:"Nimic găsit. Încearcă un singur cuvânt sau începutul numelui.";
-  REZ.innerHTML=AFIS.map((x,i)=>{const w=x.tel&&C.telWa?C.telWa(x.tel):"";return `<div class="hm-rz"><button type="button" data-rz="${i}"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>${x.tel?`<a class="btn" href="tel:${esc(String(x.tel).replace(/[^\d+]/g,""))}">Sună</a>${w?`<a class="btn" href="https://wa.me/${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`:""}`:""}</div>`}).join("")}
+  let gresit=false;if(!R.length&&!tel){R=ia(W,true);gresit=!!R.length}
+  const cate=TOT_REZ?40:SUG;AFIS=R.slice(0,cate).map(o=>o.x);
+  MSG.textContent=!R.length?"Nimic găsit. Încearcă un singur cuvânt sau începutul numelui.":gresit?"Nu există exact așa. Poate căutai:":R.length>AFIS.length?`Primele ${AFIS.length} din ${R.length}`:`${R.length} ${R.length===1?"rezultat":"rezultate"}`;
+  REZ.innerHTML=AFIS.map((x,i)=>{const w=x.tel&&C.telWa?C.telWa(x.tel):"";return `<div class="hm-rz"><button type="button" data-rz="${i}"><b>${marcat(x.t,W)}</b><small>${esc(x.s)}${deCe(x,W)}</small></button>${x.tel?`<a class="btn" href="tel:${esc(String(x.tel).replace(/[^\d+]/g,""))}">Sună</a>${w?`<a class="btn" href="https://wa.me/${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`:""}`:""}</div>`}).join("")+(!TOT_REZ&&R.length>SUG?`<button type="button" class="btn hm-tot" data-tot="1">Arată toate (${Math.min(R.length,40)})</button>`:"")}
 function deschide(i){const x=AFIS[i];if(!x)return;q.blur();if(x.id)porneste(x.id);else x.f()}
-q.addEventListener("input",cauta);
+q.addEventListener("input",()=>{TOT_REZ=false;cauta()});
 q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();deschide(0)}else if(e.key==="Escape"){q.value="";cauta()}});
 V.addEventListener("toggle",e=>{if(e.target.matches(".hm-toate"))TOATE=e.target.open},true);
 V.addEventListener("click",e=>{const m=e.target.closest("[data-mom]");if(m){DESCHIS=DESCHIS===m.dataset.mom?"":m.dataset.mom;corp();const x=V.querySelector(`[data-mom="${m.dataset.mom}"]`);x.focus({preventScroll:true});x.parentNode.scrollIntoView({block:"nearest"});return}
+  if(e.target.closest("[data-tot]")){TOT_REZ=true;cauta();const x=REZ.querySelector(`[data-rz="${SUG}"]`);if(x)x.focus({preventScroll:true});return}
   const r=e.target.closest("[data-rz]"),b=e.target.closest("[data-hm]"),v=e.target.closest("[data-hmev]");
   if(r)deschide(+r.dataset.rz);else if(b)porneste(b.dataset.hm);else if(v)go("ev:"+v.dataset.hmev)});
 
