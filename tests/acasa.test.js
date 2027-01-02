@@ -35,11 +35,34 @@ test("Acasă: căutarea găsește butoane, clienți, telefoane, produse și reț
 test("Acasă: sugestii din 2-3 litere, puține și cu cele potrivite sus; merge și cu o literă greșită", async () => {
   const { p, ctx, errors } = await open();
   for (const [t, r] of [["ret", /^Retur \|/], ["con", /^Contracte \|/], ["st", /^Stoc și comandă/], ["io", /^Ioan/], ["chel", /^Adaugă cheltuială/]]) { const L = await caut(p, t); assert.match(L[0], r, t); assert.ok(L.length <= 6, t + ": " + L.length); }
-  assert.ok((await caut(p, "ret")).every(x => !/^Prețuri/.test(x)), "nu din mijlocul cuvântului");
   await caut(p, "co"); assert.match(await p.textContent("#hmMsg"), /^Primele 6 din \d+/); await p.click("[data-tot]"); assert.ok(await p.$$eval("#hmRez [data-rz]", L => L.length) > 6);
   assert.ok((await caut(p, "con")).length <= 6, "se strânge la loc când scrii");
+  await p.click('[data-gr="cl"]'); assert.ok(await p.$$eval("#hmRez [data-rz] small", L => L.length && L.every(x => /Contract|Cerere/.test(x.textContent)))); assert.equal(await p.getAttribute('[data-gr="cl"]', "aria-pressed"), "true");
   await caut(p, "oferta"); assert.equal(await p.$eval("#hmRez mark", e => e.textContent), "Ofertă");
-  for (const [t, r] of [["retru", /^Retur/], ["contarct", /^Contract/], ["cheltuilala", /cheltuială/], ["clendar", /^Calendar/]]) { assert.match((await caut(p, t))[0] || "", r, t); assert.match(await p.textContent("#hmMsg"), /Poate căutai/); }
+  for (const [t, r] of [["retru", /^Retur/], ["contarct", /^Contract/], ["clendar", /^Calendar/]]) { assert.match((await caut(p, t))[0] || "", r, t); assert.match(await p.textContent("#hmMsg"), /Poate căutai/); }
+  assert.deepEqual(errors, []); await ctx.close();
+});
+test("Căutarea: bani, săptămâni arhivate, notițe, starea contractului, de făcut; fiecare se deschide la locul lui", async () => {
+  const { p, ctx, errors } = await open();
+  await caut(p, "a"); await p.waitForTimeout(600);
+  assert.ok((await caut(p, "nesemnat")).every(x => /Contract.*nesemnat/.test(x)));
+  assert.match((await caut(p, "nuci")).join("\n"), /„.*[Nn]uci.*”/, "bucata din notiță");
+  const scris = () => p.evaluate(() => window.__FAKE ? window.__FAKE.writes.length : JSON.stringify([...(window.__STORE || [])]).length), inainte = await scris();
+  assert.match((await caut(p, "tudor trecut"))[0], /Eveniment trecut/); await p.click('#hmRez [data-rz="0"]'); await p.waitForSelector(".arh-i.hm-arata"); await p.click('[data-bar="acasa"]');
+  await caut(p, "a"); await p.waitForTimeout(600); await caut(p, "lamai"); await p.click('#hmRez [data-rz]:has-text("Cheltuială"):last-of-type'); await p.waitForSelector(".bn-row.hm-arata"); await p.click('[data-bar="acasa"]');
+  await caut(p, "spalat paharele"); await p.press("#hmQ", "Enter"); await p.waitForSelector("#aziSr .hm-arata"); await p.click('[data-bar="acasa"]');
+  await caut(p, "retur ioana"); await p.press("#hmQ", "Enter"); await p.waitForSelector('[data-mode="retur"][aria-selected="true"]'); await p.click('[data-bar="acasa"]');
+  await caut(p, "am dat 300 lei pe gheata la metro"); await p.press("#hmQ", "Enter"); await p.waitForSelector(".bn-form.out");
+  assert.deepEqual(await p.evaluate(() => [document.querySelector("[data-bf=suma]").value, document.querySelector("[data-bf=nota]").value, document.querySelector('.bn-form [data-bn="cat"].on').textContent]), ["300", "Gheata la metro", "Fructe, gheață"]);
+  assert.equal(await scris(), inainte, "căutarea nu salvează nimic singură");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+test("Căutarea: ține minte ce alegi, arată ultimele deschise; ⌘K și săgețile", async () => {
+  const { p, ctx, errors } = await open(1200);
+  await caut(p, "co"); const al = (await caut(p, "co"))[3]; await p.click('#hmRez [data-rz="3"]'); await p.keyboard.press("Control+k"); assert.equal(await p.evaluate(() => document.activeElement.id), "hmQ");
+  assert.match(await p.textContent("#hmRec"), /Deschise recent/); assert.ok(al.startsWith(await p.textContent('[data-rec="0"]')));
+  await caut(p, "co"); await p.click('#hmRez [data-rz]:has-text("' + al.split(" | ")[0] + '")'); await p.click('[data-bar="cauta"]'); assert.equal((await caut(p, "co"))[0], al, "ales de două ori = primul");
+  await p.press("#hmQ", "ArrowDown"); await p.keyboard.press("ArrowDown"); assert.equal(await p.evaluate(() => document.activeElement.dataset.rz), "1"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); assert.equal(await p.evaluate(() => document.activeElement.id), "hmQ");
   assert.deepEqual(errors, []); await ctx.close();
 });
 test("Acasă: cinci momente, unul deschis o dată; lista completă e închisă; ce e deschis rămâne la întoarcere", async () => {

@@ -163,7 +163,13 @@ function start(){if(!F.isAdmin){V.innerHTML=`<p class="ev-file">Doar administrat
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="bani")start()}));
 if(store.get("tab","evenimente")==="bani")start();
 /* pentru asistenta vocală: „am încasat 500 de lei avans de la…”, „am dat 300 de lei pe gheață” */
-window.__bani={async add(x){await loadCfg();const d=x.data&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)?x.data:iso(new Date()),k=d.slice(0,7),id="b"+Date.now().toString(36);
+window.__bani={
+  /* pentru căutarea de pe Acasă: toate sumele notate; deschiderea uneia; formularul gata completat (salvează tot Paul) */
+  async toate(){const FP=firebase.firestore.FieldPath,c=F.fs.collection(`${F.base}/privat`),q=FP?c.where(FP.documentId(),">=","bani-").where(FP.documentId(),"<","bani-a"):c,s=await q.get();
+    return s.docs.flatMap(d=>{const k=(d.id.match(/^bani-(\d{4}-\d{2})$/)||[])[1];return k?Object.entries(d.data().items||{}).filter(([,x])=>x&&x.tip&&x.suma).map(([id,x])=>({...x,id,k,lei:fm(x.suma,x.moneda)})):[]})},
+  async arata(k,id){await loadCfg();if(M[k]&&!M[k][id])delete M[k];await loadMonth(k);month=k;view="luna";await render()},
+  async nou(tip,pre){await loadCfg();const fd=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""),w=fd(pre.nota),cat=CAT[tip].find(c=>c!=="Altele"&&fd(c).split(/[\s,/]+/).some(y=>y.length>3&&w.includes(y)));view="luna";newForm(tip,{...pre,...(cat?{cat}:{})});await render();V.scrollIntoView({block:"start"})},
+  async add(x){await loadCfg();const d=x.data&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)?x.data:iso(new Date()),k=d.slice(0,7),id="b"+Date.now().toString(36);
   const it={tip:x.tip==="out"?"out":"in",suma:Math.round(nr(x.suma)*100)/100,moneda:x.moneda==="EUR"?"EUR":"RON",cat:CAT[x.tip==="out"?"out":"in"].includes(x.cat)?x.cat:"Altele",data:d,firma:x.firma||CFG.firma,met:MET.includes(x.met)?x.met:"numerar",nota:String(x.nota||"").slice(0,200),ref:"",at:new Date().toISOString()};
   if(!(it.suma>0))throw new Error("suma");await ref(k).set({items:{[id]:it}},{merge:true});(M[k]=M[k]||{})[id]=it;if(started)render();return it},
   async month(k){k=k||ym(new Date());await loadCfg();await loadMonth(k);const L=list(k),S=sums(L);return {luna:mLabel(k),incasat:both(S,"in"),cheltuit:both(S,"out"),rămas_lei:Math.round(leiTot(L,"in").s-leiTot(L,"out").s),numar:L.length}},CAT};

@@ -947,6 +947,7 @@ loadData();render();
 /*@include recomandari.js*/
 /*@include cadou.js*/
 /*@include navigatie.js*/
+/*@include cautare.js*/
 /*@include acasa.js*/
 /*@include rezumat.js*/
 /* After a save reloads the page, reopen what was being edited */
